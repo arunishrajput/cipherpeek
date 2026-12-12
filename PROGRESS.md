@@ -4,14 +4,14 @@
 > Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
 ## Current status
-- **Current phase:** none. The planning docs are written and nothing is built yet.
-- **Next action:** start **Phase 0 — Bootstrap & environment** (`docs/BUILD_PLAN.md` → "Phase 0").
+- **Current phase:** 0 — Bootstrap & environment (🟡 in progress).
+- **Next action:** continue Phase 0 from the first unchecked task in `docs/BUILD_PLAN.md`.
 - **Last updated:** 2026-12-12 (planning session)
 
 ## Phase tracker
 | Phase | Title | Status | Tag | Completed |
 |---|---|---|---|---|
-| 0 | Bootstrap & environment | ⬜ | — | — |
+| 0 | Bootstrap & environment | 🟡 | — | — |
 | 1 | Encrypted multiplexed tunnel (Mode 0) | ⬜ | — | — |
 | 2 | Observer capture, trace schema, segmenter, threat-model tests | ⬜ | — | — |
 | 3 | Collector + Mode 0 dataset | ⬜ | — | — |
