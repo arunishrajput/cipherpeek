@@ -4,14 +4,14 @@
 > Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
 ## Current status
-- **Current phase:** 0 — Bootstrap & environment (🟡 in progress).
-- **Next action:** continue Phase 0 from the first unchecked task in `docs/BUILD_PLAN.md`.
-- **Last updated:** 2026-12-12 (planning session)
+- **Current phase:** none in progress. Phase 0 is ✅ (with the first green CI run deferred; see Pending manual actions).
+- **Next action:** start **Phase 1 — Encrypted multiplexed tunnel (Mode 0)** (`docs/BUILD_PLAN.md` → "Phase 1").
+- **Last updated:** 2026-12-12 (Phase 0 session)
 
 ## Phase tracker
 | Phase | Title | Status | Tag | Completed |
 |---|---|---|---|---|
-| 0 | Bootstrap & environment | 🟡 | — | — |
+| 0 | Bootstrap & environment | ✅ (CI run deferred) | `phase-00-done` | 2026-12-12 |
 | 1 | Encrypted multiplexed tunnel (Mode 0) | ⬜ | — | — |
 | 2 | Observer capture, trace schema, segmenter, threat-model tests | ⬜ | — | — |
 | 3 | Collector + Mode 0 dataset | ⬜ | — | — |
@@ -28,27 +28,47 @@
 | S3 | Stretch: leakage estimates + multi-tab | ⬜ | — | — |
 
 ## Pending manual actions (user)
-- [ ] None before Phase 0 starts. During Phase 0 you'll be asked to open Docker Desktop and set its resources (steps in `docs/SETUP.md` §3).
+- [ ] **Fix the GitHub Actions billing hold** (`docs/SETUP.md` §3F). GitHub refuses to start CI jobs on the private repo: "recent account payments have failed or your spending limit needs to be increased". Runs 49006302349 and 49007552551 were never started. Once fixed, tell Claude "billing fixed"; Claude then re-runs CI (`gh run rerun 49007552551` or a new push), confirms it's green with `gh run watch`, and ticks the Phase 0 CI criterion in `docs/BUILD_PLAN.md`. This doesn't block Phase 1, because `make lint test` (exactly what CI runs) is green locally.
+- [ ] **Before Phase 3:** power settings for long runs (`docs/SETUP.md` §3B). Not needed yet.
+- [ ] **Before demo day (Phase 11):** Docker Desktop → Settings → General → "Start Docker Desktop when you sign in" (currently off).
 
 ## Handoff notes for next session
-- Git is **not initialised yet**. Phase 0 task 0.1 runs `git init`, makes the first commit (these docs + the brief) and creates the private GitHub repo `cipherpeek`.
-- Decisions the user made in the planning session (2026-12-12):
-  - Topology: **everything on this MacBook**. Client, exit and observer run in Docker Desktop containers; the browser and console run on the host (ADR-002).
-  - Sites: **Claude proposes** 12 monitored + ~20 unmonitored in `configs/sites.yaml` (Phase 3), and the user approves.
-  - LLM track: **stretch phase S2, self-hosted** model behind TLS.
-  - Repo: **private** GitHub repo named `cipherpeek`.
-- Citations checked on 2026-12-12: Chameleon = arXiv:2608.20160 (it does use radix-trie synchronisation over packet-direction prefixes); the HTTP/2 paper = CCS '26 (arXiv:2609.05119). Details in `docs/RESEARCH.md`.
-- Environment snapshot (2026-12-12): macOS 27.2.1, Apple M4 Pro, 24 GB RAM. Installed: git 2.54, gh 2.107 (logged in), uv 0.13.14, Python 3.11 + 3.15 (we'll pin 3.12 via uv), Docker Desktop 29.10 (installed, **not running**), tshark 5.0, Node 26 / npm / pnpm, UTM. The user is already in the `access_bpf` group, and Playwright Chromium builds are cached.
+- **Repo:** https://github.com/arunishrajput/cipherpeek (private), branch `main`, tag `phase-00-done`. Commits go directly on `main`.
+- **Toolchain (verified):** Python 3.12.14 via uv, all deps locked in `uv.lock` (no pins needed on arm64). Docker Desktop engine 29.10.1 / Compose v5.8.1 / VM kernel 7.0.14-linuxkit, 12 CPUs, 15 GiB. Playwright 1.66.0 → Chromium 160.0.8195.19 (build 1259), launched with `channel="chromium"` (full binary, ADR-011). Full table in `docs/SETUP.md` §1.
+- **Base image:** `cipherpeek/base:dev` (arm64) from `deploy/docker/base.Dockerfile`. It currently has tools only (TShark 4.0.17, iperf3, ethtool, tcpdump, iproute2, procps, curl) and a build context of `deploy/docker`. Phase 1 must add the cipherpeek package, which means switching the build context to the repo root and adding a `.dockerignore` that excludes `.venv`, `data`, `artifacts`, `certs` and `node_modules`.
+- **Offloads are mandatory.** Without `ethtool -K eth0 tso off gso off gro off` on **both** ends, captures show 65 226-byte super-frames. With them off, the maximum is 1514/1448 (`results/spike/mtu_offload.json`). Phase 1's `scripts/net/disable_offloads.sh` must run in the client and exit containers at startup (needs `cap_add: NET_ADMIN`).
+- **For Phase 2 (capture):** (1) tshark live capture writes a temporary pcapng to `/tmp` inside the container, so the observer must not persist it: use `dumpcap -w - | tshark -r -`, or a tmpfs that is wiped. (2) tshark keeps dissecting after SIGINT, so wait for its final `N packets captured` line. Both are recorded in ADR-003.
+- **pytest:** markers are auto-applied by folder (`tests/conftest.py`), so `tests/integration/**` is always `integration` even if a test forgets its marker. `make test-int` / `make test-live` treat "no tests collected" (exit 5) as OK.
+- **Permissions:** `.claude/settings.json` (committed) allowlists routine commands. `make clean` asks; `rm -rf`, force-push and `reset --hard` are denied.
+- Earlier planning decisions still stand: single-Mac topology (ADR-002), Claude proposes sites in P3 for the user to approve, LLM track = stretch S2 self-hosted.
 
 ## Measured results
-_None yet. Only copy numbers from `results/**.json`, and cite the file path next to each one._
+- **P0 MTU/offload spike** (`results/spike/mtu_offload.json`, verdict **PASS**). These are environment-feasibility numbers, not CipherPeek metrics:
+  - Offloads default: max frame.len 65226, max tcp.len 65160 in the data direction (sender and receiver side). Fails the pass condition, as expected.
+  - Offloads off (`tso gso gro off` on both containers): max frame.len 1514, max tcp.len 1448 in both directions; tshark dropped 0 packets. iperf3 throughput 9.12 Gbit/s (b→a) and 9.04 Gbit/s (a→b), versus 82.39 / 80.25 Gbit/s with default offloads.
 
 ## Known issues / tech debt
-_None yet._
+- **CI never ran** because of the GitHub billing hold (see Pending manual actions). The workflow file is untested on GitHub's runners, so the first real run may surface runner-specific issues (e.g. uv cache, `make` on ubuntu-latest).
+- `shellcheck` isn't installed, so shell scripts were only syntax-checked (`bash -n`). Optional: `brew install shellcheck`.
+- The spike takes about 3–4 minutes, mostly tshark draining a ~4 M-packet backlog at full iperf3 rate. That's fine for a one-off check.
 
 ## Session log
 ### 2026-12-12 — Planning session (no phase)
 - Read the brief, checked the machine's toolchain, and got answers to 4 setup questions from the user (topology, sites, LLM track, repo visibility).
 - Verified the two citations the brief flagged.
 - Wrote: CLAUDE.md, PROGRESS.md, README.md, .gitignore, docs/{PRD, ARCHITECTURE, THREAT_MODEL, BUILD_PLAN, EXPERIMENTS, DATASET, DECISIONS, RESEARCH, SETUP, DEMO_RUNBOOK}.md.
-- No code was written and no git repo exists yet (both are Phase 0 work).
+- No code was written and no git repo existed yet (both are Phase 0 work).
+
+### 2026-12-12 — Phase 0: Bootstrap & environment (✅, CI run deferred)
+- User confirmed the private repo `cipherpeek` and the `.claude/settings.json` allowlist. Docker Desktop was already running with enough resources, so manual step A needed no action.
+- Built: git repo + private GitHub repo; `scripts/doctor.sh` + `make doctor`; uv/3.12 project (`pyproject.toml`, `uv.lock`, ruff + pytest config); package skeleton with 9 documented subpackages + typer CLI; Makefile; CI workflow; `scripts/smoke_browser.py`; `deploy/docker/base.Dockerfile`; `deploy/spike/compose.yaml`; `scripts/spike_mtu.sh` + `scripts/spike_mtu_report.py`; `.claude/settings.json`.
+- Evidence:
+  - `gh repo view` → `cipherpeek PRIVATE`, main pushed
+  - `make doctor` → all 11 checks PASS
+  - `make lint test` → ruff clean, 11 passed
+  - `smoke_browser.py` → "Example Domain", Chromium 160.0.8195.19
+  - spike → verdict PASS (`results/spike/mtu_offload.json`)
+  - no forbidden files tracked
+- First spike run: the CSV was truncated because tshark was still draining its backlog. Fixed by waiting for tshark's final summary line and re-ran; the captured count now equals the CSV rows and 0 drops are reported.
+- Deviation: the first green CI run is **deferred** (user decision) because GitHub Actions is blocked by an account billing hold. Recorded as a pending manual action; SETUP.md §3F has the fix steps.
+- Docs updated: SETUP.md (verified versions, surprises, §3F), DECISIONS.md (ADR-002 evidence, ADR-003 → Accepted with evidence + P2 notes), CLAUDE.md command table, BUILD_PLAN checkboxes.

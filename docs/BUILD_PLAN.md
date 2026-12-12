@@ -85,19 +85,19 @@ Stretch phases start only after Phase 11 is ✅, unless the user explicitly reor
   - **If it fails:** try also disabling `sg`, `tx-checksumming` and `rx-gro-hw`, and try capturing on the sender side. If it still fails, mark the phase ⛔, explain the situation to the user, and follow `SETUP.md` §6 (UTM VM fallback). That requires re-planning ADR-002 with the user before continuing.
   - Tear down the spike (`docker compose -f deploy/spike/compose.yaml down`).
 - [x] **0.9 (Only if the user agreed) `.claude/settings.json` allowlist.** Allow: `uv run *`, `uv sync`, `make *` (except `clean`), `docker compose *` (ps/logs/up/down/build/exec), `docker info`, `docker build *`, `git status|diff|log|add|commit|tag|push` (no `--force`), `gh run *`, `gh repo view`, `gh release *`, `pytest`, `tshark -r *`. Never allow `rm -rf`, `git push --force` or `git reset --hard`.
-- [ ] **0.10 Docs.** Update `SETUP.md` with the exact verified versions and steps (and any surprises), ADR-003 with the spike evidence (Accepted or Rejected), and the CLAUDE.md command table. Update PROGRESS.md.
+- [x] **0.10 Docs.** Update `SETUP.md` with the exact verified versions and steps (and any surprises), ADR-003 with the spike evidence (Accepted or Rejected), and the CLAUDE.md command table. Update PROGRESS.md.
 
 ### 👤 Manual steps (Claude gives these at kickoff; details in `SETUP.md` §3)
 - **A. Start Docker Desktop and give it resources:** open Docker Desktop; Settings → Resources → CPUs ≥ 6, Memory ≥ 8 GB, Disk ≥ 64 GB → Apply & restart; wait for "Engine running". Then confirm in chat.
 - **B. Power settings for later long runs:** System Settings → Battery → Options → turn on "Prevent automatic sleeping on power adapter when the display is off", and keep the charger connected during collection phases.
 
 ### Acceptance criteria
-- [ ] `gh repo view --json name,visibility` → `cipherpeek`, `PRIVATE`; `main` pushed.
-- [ ] `make doctor` → all PASS.
-- [ ] `make lint test` green locally; the first CI run on GitHub is green.
-- [ ] `uv run python scripts/smoke_browser.py` prints the title "Example Domain" and a Chromium version.
-- [ ] `results/spike/mtu_offload.json` exists, and its offloads-off condition meets the pass condition in both directions. ADR-003 is updated with that file path.
-- [ ] Tag `phase-00-done` is on origin.
+- [x] `gh repo view --json name,visibility` → `cipherpeek`, `PRIVATE`; `main` pushed.
+- [x] `make doctor` → all PASS.
+- [ ] `make lint test` green locally; the first CI run on GitHub is green. _Local: green. CI: **deferred** (user decision, 2026-12-12). GitHub refused to start the job because of an account billing hold; see PROGRESS.md "Pending manual actions" and SETUP.md §3F._
+- [x] `uv run python scripts/smoke_browser.py` prints the title "Example Domain" and a Chromium version.
+- [x] `results/spike/mtu_offload.json` exists, and its offloads-off condition meets the pass condition in both directions. ADR-003 is updated with that file path.
+- [x] Tag `phase-00-done` is on origin.
 
 ### Outputs
 Repo on GitHub · `pyproject.toml`, `uv.lock`, `Makefile`, `scripts/doctor.sh`, `scripts/smoke_browser.py`, `scripts/spike_mtu.sh`, `deploy/docker/base.Dockerfile`, `deploy/spike/compose.yaml`, `.github/workflows/ci.yml`, `results/spike/*`.
