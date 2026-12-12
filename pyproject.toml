@@ -20,6 +20,7 @@ dependencies = [
     "joblib",
     "matplotlib",
     "playwright",
+    "cryptography>=51.0.1",
 ]
 
 [project.scripts]
@@ -31,6 +32,7 @@ dev = [
     "pytest-asyncio",
     "hypothesis",
     "ruff",
+    "socksio>=1.0.0",
 ]
 
 [build-system]

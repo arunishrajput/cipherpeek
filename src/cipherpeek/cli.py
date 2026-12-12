@@ -3,8 +3,10 @@
 import typer
 
 from cipherpeek import __version__
+from cipherpeek.tunnel.cli import app as tunnel_app
 
 app = typer.Typer(help="CipherPeek: website fingerprinting attack and traffic-morphing defense.")
+app.add_typer(tunnel_app, name="tunnel")
 
 
 @app.callback()

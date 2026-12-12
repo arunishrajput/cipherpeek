@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint fmt test test-int test-live doctor clean
+.PHONY: help setup lint fmt test test-int test-live doctor clean certs
 
 # pytest exits with 5 when it collects no tests. That is expected until a phase adds
 # integration or live tests, so those targets accept it.
@@ -28,6 +28,9 @@ test-int: ## Integration tests (needs the Docker stack)
 
 test-live: ## Live tests (needs internet + real sites)
 	uv run pytest -m live $(NO_TESTS_OK)
+
+certs: ## Create the exit TLS cert + pinned fingerprint in certs/ (keeps existing ones)
+	uv run cipherpeek tunnel gen-certs --if-missing
 
 doctor: ## Check the toolchain and Docker health
 	@./scripts/doctor.sh
