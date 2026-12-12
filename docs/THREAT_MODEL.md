@@ -1,0 +1,79 @@
+# CipherPeek — Threat Model
+
+> Written to be readable by judges as well as builders. Implements brief §4 and §15.
+> **Rule for builders:** if you're unsure whether something is allowed into the observer path, it isn't.
+
+## 1. One-paragraph summary
+A **passive** eavesdropper sits on the link between the user's machine and the tunnel exit, much like an ISP watching a VPN connection. For each packet it can record three things: **when** it was seen, **which direction** it went, and **how long** it was. It cannot decrypt anything, and the DNS lookups, TLS SNI, HTTP headers and real destination IPs are all hidden inside the tunnel. CipherPeek shows that those three fields are still enough to recognise which website is being loaded, then shows a defense that breaks the attack. The defense is tested against an attacker who knows how it works and retrains on its output.
+
+## 2. Parties
+| Party | Role | Trust |
+|---|---|---|
+| User | Browses through the CipherPeek tunnel | Protected party |
+| Tunnel client + exit | Our two-ended tunnel; the exit decrypts and talks to websites | Trusted (operated by the user) |
+| **Observer (attacker)** | Passive, on the client↔exit link | Adversary |
+| Websites | Ordinary third-party HTTPS sites | Out of scope (they see the exit's IP) |
+
+## 3. Observer position
+```
+ user's machine ──[ encrypted tunnel link: 1 TLS 1.3 connection ]── tunnel exit ── internet
+                      ▲
+                      └─ observer taps here (in CipherPeek: tshark on the client's tunnelnet interface)
+```
+The observer **does not** see the browser↔SOCKS hop, which is local to the user's machine and carries hostnames in plaintext. That is exactly why the observed link must be the encrypted tunnel (brief §5.1).
+
+## 4. What the observer gets
+| Field | Allowed? | Notes |
+|---|---|---|
+| `t` — capture time (relative, seconds) | ✅ | Absolute timestamps are converted to trace-relative ones |
+| `direction` — +1 out / −1 in | ✅ | Derived from the tunnel's own endpoints, then the IPs are discarded |
+| `length` — TCP payload bytes | ✅ | ADR-005 |
+| Decrypted payloads | ❌ | Never decrypted on the observer side; snaplen 96 means payload bytes are never even copied |
+| DNS queries / answers | ❌ | Resolved at the exit, inside the tunnel |
+| TLS SNI / certificates of real sites | ❌ | Inside the tunnel |
+| HTTP headers / URLs | ❌ | Inside the tunnel |
+| Real sites' IPs / ports | ❌ | Only the exit knows them |
+| Hostnames of any kind | ❌ | Never in traces, features, models, observer logs or observer WS messages |
+| Tunnel endpoint IPs | ⚠️ used once | Only to compute direction inside the capture parser; never stored or emitted |
+| Site labels | Training only | Ground truth from the *collector*, stored in a separate index the observer never reads |
+
+## 5. Structural enforcement (the observer *can't*, not just *doesn't*)
+1. **Capture scope:** `tshark` listens only on the tunnelnet interface, with the BPF filter `tcp and host <exit> and port 8443`. Other interfaces (including the SOCKS hop on frontnet) are never opened.
+2. **Snaplen 96:** payload bytes are never copied into the capture process.
+3. **Immediate projection:** the parser turns each packet into `PacketEvent(t, direction, length)` and drops everything else. This is the *only* type that crosses the capture boundary (`cipherpeek.capture` public API).
+4. **Schema:** trace files have exactly the columns `t, direction, length`. `tracestore` refuses to write or read anything else.
+5. **Import boundaries:** `features`, `models` and `observer` cannot import `tunnel`, `collector` or `console`. Only `capture` touches tshark output.
+6. **No labels in the observer:** the collector arms recording with an opaque `trace_id` and a path that contains no site name. The observer never sees labels or hostnames.
+7. **Out-of-band operator data:** tunnel counters, mode and Mode 2 template ids travel over the control and stats APIs (host-local ports), **not** over the observed link, and never enter the observer pipeline.
+8. **Logs:** observer logs contain only counts, timings and the three fields.
+
+## 6. Tests that prove it (`tests/threat_model/`)
+| Test | Proves | Phase |
+|---|---|---|
+| `test_schema.py` | `PacketEvent` has exactly (t, direction, length); stored traces have exactly those 3 columns; extra columns are rejected | P2 |
+| `test_import_boundaries.py` | AST scan: forbidden imports absent from `features`/`models`/`observer`; only `capture` uses tshark | P2 |
+| `test_capture_filter.py` (integration) | Observed events match independently counted tunnel packets; nothing from the SOCKS hop (port 1080) or other interfaces is captured | P2 |
+| `test_hostname_never_observed.py` (integration) | A unique marker hostname requested through SOCKS never appears in traces, observer logs or WS output | P2 |
+| `test_feature_inputs.py` | The feature extractor accepts only the 3-column array (signature and dtype checks) | P4 |
+| `test_no_forbidden_in_artifacts.py` | Model metadata and results JSON contain no hostnames or URLs, except site *labels* in label-indexed metrics | P4 |
+
+These tests are never weakened to make a feature pass (CLAUDE.md hard rule 1).
+
+## 7. Attacker knowledge (Kerckhoffs) & what we claim
+- The attacker knows CipherPeek exists, knows every mode's algorithm and parameters, and can generate their own defended traffic. That is why we always evaluate a **defense-aware attacker** retrained on each mode's traces (Exp 2, Exp 3).
+- The attacker is tuned: for each defense we report the strongest hyperparameter-tuned model we found, following the blueprint of the HTTP/2 WF paper (`RESEARCH.md`).
+- In the demo, the **operator** picks which attacker model the observer runs (baseline vs defense-aware) to illustrate the story. A real attacker could infer the mode from the traffic itself.
+- **Mode 2 set-level leakage.** Templates are chosen from the early traffic of a page load, so the *anonymity set* a site belongs to can leak. We therefore claim only that within a set of K sites the attacker should do about 1/K, and we **measure and report set-level identification accuracy** honestly (Exp 3).
+
+## 8. Out of scope (stated limitations)
+- Active attackers (injecting, dropping or delaying packets), endpoint compromise, malicious exits.
+- Global adversaries correlating both sides of the exit, and attacks on the exit↔website link.
+- Multi-tab or background browsing (single-tab only; multi-tab is stretch S3).
+- Open-world beyond our ~20 unmonitored sites. Results are tied to our network, browser build and site versions (drift: brief §6.5–6.6).
+- Browser fingerprinting, cookies and other application-layer tracking.
+
+## 9. Ethics & safety (brief §15)
+- We capture **only our own traffic**, in our own tunnel, inside our own containers. Nothing on the home or expo network is ever sniffed. The capture process physically listens on our private Docker bridge only.
+- We store only `(t, direction, length)`, with no payloads. Chromium net-logs used for leak checks contain hostnames, so they stay local, are gitignored, and are deleted after the check.
+- We browse public landing pages only, with no logins, at modest automated rates.
+- The project is framed as privacy awareness and defense evaluation, with the defense as the headline.

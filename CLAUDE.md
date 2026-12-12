@@ -1,0 +1,85 @@
+# CipherPeek — Claude Code project memory
+
+CipherPeek is two things: (1) a live **website-fingerprinting attack** run by a passive observer that sees only `(time, direction, length)` of an encrypted tunnel, and (2) a **two-ended traffic-morphing tunnel** with Mode 0 (off), Mode 1 (naive padding) and Mode 2 (Chameleon-inspired morphing). The tunnel is evaluated against an attacker that retrains on defended traffic and is shown on a SOC-style live dashboard. Expo: SIT Cybersecurity Project Expo, Team Secura.
+
+**This is a solo project in which the user writes no code. Claude Code builds everything, one phase per session.**
+
+## Where things are
+
+| Need | Read |
+|---|---|
+| What's done, what's next, handoff notes | `PROGRESS.md` (**always read first**) |
+| Current phase tasks + acceptance criteria | `docs/BUILD_PLAN.md` (only your phase's section) |
+| Requirements (FR/NFR IDs) | `docs/PRD.md` |
+| Design: topology, ports, framing, schemas, APIs | `docs/ARCHITECTURE.md` |
+| Threat-model rules + the tests that enforce them | `docs/THREAT_MODEL.md` |
+| Collection protocol, browser flags, data layout | `docs/DATASET.md` |
+| Experiment protocols + metric formulas | `docs/EXPERIMENTS.md` |
+| Why things are the way they are (ADRs) | `docs/DECISIONS.md` |
+| Papers and citation status | `docs/RESEARCH.md` |
+| Machine setup + manual steps | `docs/SETUP.md` |
+| Demo choreography + judge Q&A | `docs/DEMO_RUNBOOK.md` |
+| Original intent (source of truth) | `cipherpeek-project-brief.md` (cited as "brief §N") |
+
+To read only your phase: `grep -n '^## Phase' docs/BUILD_PLAN.md`, then Read with offset/limit.
+
+## Session protocol
+
+### Start ("Start the next phase", "continue", "resume")
+1. Read `PROGRESS.md`.
+2. Run `git status`, `git log --oneline -10` and `git tag` and reconcile them with PROGRESS.md. If a phase is 🟡 or the tree is dirty, **resume** it from its first unchecked task. Never redo checked tasks.
+3. Otherwise the next phase is the first ⬜ row in the tracker. Read its BUILD_PLAN section plus the docs it lists under **Read first**, and nothing more.
+4. Check "Pending manual actions" in PROGRESS.md. If any of them blocks this phase, sort it out with the user first.
+5. Run `make test` (from Phase 0 on). If it fails, fix that before new work and log it.
+6. Post a short kickoff: phase goal, task list, assumptions, and which manual steps you'll need. Ask the phase's **Ask the user** questions now, not halfway through.
+7. Mark the phase 🟡 in PROGRESS.md and commit `chore(progress): start phase N`. In Phase 0, git doesn't exist until task 0.1, so make this commit right after 0.1.
+
+### During the phase
+- Work task by task in BUILD_PLAN order. Tick checkboxes as you go, and make a small, green commit after each task.
+- Push after big milestones as well as at wrap-up.
+- If reality contradicts the plan, stop. Explain the problem, propose a change, record it as an ADR in `docs/DECISIONS.md`, and update BUILD_PLAN/ARCHITECTURE. Never diverge silently.
+- Long jobs (collection, sweeps) run in the background under `caffeinate -i` and must be resumable. Before waiting on one, write its command, log path and resume instructions into the PROGRESS.md handoff notes.
+- If context or time runs short, stop cleanly at a task boundary, commit, and record the exact resume point. Never leave work uncommitted.
+
+### Wrap-up (end of every session, even a partial one)
+1. Verify every acceptance criterion with evidence (commands run, output, file paths).
+2. Update `PROGRESS.md`: the tracker row (✅ + tag + date, or 🟡 + resume point), Current status, Handoff notes (concrete), Pending manual actions, Measured results (copied from `results/**.json`, with the path), Known issues, and a session-log entry.
+3. Update ARCHITECTURE / DECISIONS / DATASET / SETUP if anything changed. Tick BUILD_PLAN checkboxes and extend the command table below.
+4. `make lint test` must be green. Then commit `chore(progress): complete phase N — <title>`.
+5. If the phase is complete: `git tag phase-NN-done && git push origin main --tags`. Otherwise just `git push`.
+6. Final message: what was built, the evidence, any pending manual steps, then: *"You can now `/clear` and say **Start the next phase**."*
+
+**One phase per session.** Don't start the next phase unless the user explicitly asks.
+
+## Hard rules (MUST)
+1. **Threat model.** The observer path (capture → segmenter → features → models → live inference → observer panel) handles only `(t, direction, length)`. Payloads, DNS, SNI, HTTP headers, real-site IPs/ports and hostnames never enter traces, features, models, observer logs or the observer's WebSocket output. Keep `tests/threat_model/` green, and never weaken those tests to make something pass.
+2. **Honest numbers.** Never hard-code, guess or "expect" a metric in code, UI, docs or commit messages. Every number comes from a harness output in `results/`, cited by path. The UI shows "—" until a value has been measured. Label simulated results **SIMULATED** and replayed data **REPLAY**.
+3. **One shared segmenter and one shared feature extractor** for training and live use. Both carry versions (`SEGMENTER_VERSION`, `FEATURE_VERSION`). Changing either bumps its version and invalidates dependent models.
+4. **Split by collection round**, never by random trace.
+5. **Defenses only add** bytes, packets or delay. They never drop or reorder real data. Mode switching happens live, without restarting the browser or the tunnel.
+6. **Ethics.** Capture only our own tunnel traffic in our own containers. Visit public landing pages only, at modest rates. Never sniff the home or expo network.
+7. **Never commit** `data/`, `artifacts/`, `certs/`, pcaps, net-logs or secrets. Datasets and models are backed up as GitHub release assets (see `docs/DATASET.md`).
+8. Make no "first ever" claims, and cite papers exactly as `docs/RESEARCH.md` says.
+
+## Manual steps for the user
+The user relies on you for anything technical. When a human really is needed (GUI apps, OS permissions, accounts, physical actions):
+- Say **why**, then give **numbered** steps with exact clicks or commands. For terminal commands, suggest `! <command>` so the output lands in this session.
+- Wait for the user's confirmation, then **verify it yourself** (e.g. `docker info`).
+- Record anything still open under "Pending manual actions" in PROGRESS.md.
+
+## Engineering conventions
+- Python 3.12 via **uv**, src layout (`src/cipherpeek/`), CLI `uv run cipherpeek <cmd>` (typer).
+- **ruff** for lint and format. Use **pytest** markers `unit` (default), `threat_model`, `integration` (needs the Docker stack), and `live` (needs internet + real sites). Use hypothesis for property tests.
+- Type hints everywhere. Schemas are dataclasses or pydantic. Shared segmenter and feature code is pure functions with no global state.
+- Tunables live in `configs/*.yaml`; no magic numbers in code. Seeds are fixed and recorded in results.
+- Commits follow Conventional Commits (`feat(tunnel): …`, `fix(capture): …`, `test: …`, `docs: …`, `chore: …`), go directly on `main`, and are small and green.
+- The dashboard lives in `dashboard/web` (React + Vite + TS), builds to `dist/`, and is served by the console. No CDNs or remote fonts at runtime.
+- Prefer the boring, simple solution, and build only what the current phase asks for.
+- Skills that help: `frontend-design` for the dashboard (Phase 6), `test-driven-development` for core logic, `debugging-and-error-recovery` when stuck.
+
+## Commands (extend as phases land)
+| Command | Purpose | Since |
+|---|---|---|
+| `make doctor` | Check the toolchain and Docker health | P0 |
+| `make setup` | `uv sync` + Playwright Chromium | P0 |
+| `make lint` / `make fmt` / `make test` | Ruff / format / unit + threat-model tests | P0 |

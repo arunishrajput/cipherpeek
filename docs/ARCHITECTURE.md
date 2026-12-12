@@ -1,0 +1,282 @@
+# CipherPeek — Architecture
+
+> **Status:** planning baseline (2026-12-12). Every phase updates the sections it touches. Items marked **(P#)** are finalized in that phase; items marked **(ADR-xxx)** have their rationale in `DECISIONS.md`.
+> No measured numbers appear here. Values like "1448" are protocol arithmetic or configurable defaults, not results.
+
+## 1. Principles
+1. **The threat model is structural.** The observer's code can't see forbidden fields, because they are never handed to it (see `THREAT_MODEL.md`).
+2. **One code path** for training and live use: the same capture, the same segmenter and the same feature extractor.
+3. **Defenses only add.** Padding, dummy frames and delay are allowed. Dropping or reordering real data is not.
+4. **Vertical slices.** Mode 0 works end to end (browser → tunnel → capture → features → prediction → UI) before Modes 1 and 2 are built.
+5. **Honest numbers.** Everything shown comes from files in `results/` with provenance.
+6. **Boring tech.** Python asyncio, TLS 1.3, Docker Compose, FastAPI. Nothing exotic unless an ADR justifies it.
+
+## 2. Deployment topology (ADR-002)
+
+Everything runs on one MacBook. The client tunnel, exit and observer are Linux containers in Docker Desktop's VM. The browser, collector, console (dashboard) and ML tooling run on the macOS host.
+
+```
+┌──────────────────────────── macOS host ─────────────────────────────────────┐
+│                                                                              │
+│  Playwright Chromium (collector / judge demo)                                │
+│        │ SOCKS5 127.0.0.1:1080   (local hop — NOT the observed link)         │
+│        ▼                                                                     │
+│  ┌ console (FastAPI :8080) ── serves dashboard UI to a normal browser tab ┐  │
+│  │  talks to 127.0.0.1:7001 (client ctl) · :7002 (observer) · :7003 (exit)│  │
+│  └────────────────────────────────────────────────────────────────────────┘  │
+│  collector · train · eval · report   (uv run cipherpeek …)                   │
+└────────┬─────────────────────────────────────────────────────────────────────┘
+         │ Docker Desktop port forwarding (127.0.0.1 only)
+┌────────▼──────────────────── Docker Desktop Linux VM ────────────────────────┐
+│ ┌───────────── shared network namespace "client" ─────────────┐              │
+│ │ client  : SOCKS5 :1080 · control API :7001 · mux · shaper   │              │
+│ │ observer: tshark on tunnel iface only · API/WS :7002        │              │
+│ │   if(frontnet)                    if(tunnelnet) 10.77.0.10  │              │
+│ └──────────────────────────────────────────┬──────────────────┘              │
+│                                            │ ONE TLS 1.3 / TCP connection    │
+│                  tunnelnet: internal bridge, MTU 1500,  ◄── THE OBSERVED LINK │
+│                  TSO/GSO/GRO disabled on both ends                            │
+│ ┌──────────────────────────────────────────▼──────────────────┐              │
+│ │ exit 10.77.0.20 : tunnel :8443 · stats API :7003 · shaper   │──egressnet──► Internet
+│ └─────────────────────────────────────────────────────────────┘              │
+│ (test profile) origin: local HTTPS test server on egressnet                   │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+**Why the client must be in a container.** On macOS, traffic between the host and a container goes through Docker Desktop's userspace proxy and the host's `lo0` (MTU 16 KB), and gets re-segmented. Packet sizes captured there would be meaningless (brief §6.1). Putting the client and exit on a real Linux bridge with MTU 1500, and turning offloads off, makes captured sizes match what a real on-path observer would see. The **Phase 0 spike** proves this works. If it fails, the fallback is a UTM Linux VM (`SETUP.md` §6).
+
+**Optional WAN realism:** a `tc netem` delay on the client's tunnel interface (`configs/tunnel.yaml: netem_delay_ms`, default off). If enabled, it must be the same for training and the demo.
+
+## 3. Components
+
+| Component | Runs where | Package / entrypoint | Responsibility |
+|---|---|---|---|
+| **client** | container | `cipherpeek.tunnel.client` · `cipherpeek tunnel client` | SOCKS5 server, stream mux over one TLS connection, client-side shaper, control API (mode, counters) |
+| **exit** | container | `cipherpeek.tunnel.exit` · `cipherpeek tunnel exit` | TLS server, demux, real TCP connections to sites (DNS resolved here), exit-side shaper (downstream), stats API |
+| **observer** | container (shares client netns) | `cipherpeek.capture` + `cipherpeek.observer` · `cipherpeek observer serve` | Capture the tunnel link → `PacketEvent` → segmenter → features → model → predictions over WS; recording API for the collector; replay source |
+| **console** | host | `cipherpeek.console` · `cipherpeek console serve` | Dashboard backend: aggregates observer, client and exit; serves the UI; mode/attacker switching; launches judge visits |
+| **dashboard UI** | host browser | `dashboard/web` (React + Vite + TS) | SOC-style live console (§14) |
+| **collector** | host | `cipherpeek.collector` · `cipherpeek collect …` | Clean-profile automated browsing through the tunnel, labelled and validated traces, index |
+| **ML / eval** | host | `cipherpeek.features`, `.models`, `.eval` · `cipherpeek train/eval/report` | Feature extraction, training, registry, experiments, plots, write-up |
+| **origin** (tests) | container, `test` profile | nginx or Python HTTPS server | Deterministic pages for integration tests (no internet needed) |
+
+One base image (`deploy/docker/base.Dockerfile`: python:3.12-slim + tshark + tcpdump + ethtool + iproute2 + iperf3 + the package) is used for client, exit and observer, each with a different command.
+
+## 4. Networks & ports
+
+| Network | Type | Members | Purpose |
+|---|---|---|---|
+| `tunnelnet` | internal bridge, MTU 1500, subnet `10.77.0.0/24` | client `.10`, exit `.20` | **The observed link.** Carries only the tunnel connection. |
+| `frontnet` | bridge | client (+ observer via shared netns) | Publishes ports to the host (Docker Desktop needs a non-internal network) |
+| `egressnet` | bridge | exit (+ origin in tests) | Exit's internet access; publishes the exit stats port |
+
+| Port | Listener | Published to host | Notes |
+|---|---|---|---|
+| 1080 | client SOCKS5 | `127.0.0.1:1080` | Browser → client (local hop, not observed) |
+| 7001 | client control API | `127.0.0.1:7001` | mode, status, counters |
+| 7002 | observer API + WS | `127.0.0.1:7002` | Declared on the `client` service because the observer uses `network_mode: service:client` |
+| 7003 | exit stats API | `127.0.0.1:7003` | Out of band: **never** sent over the tunnel |
+| 8443 | exit tunnel listener | not published | tunnelnet only |
+| 8080 | console (host process) | n/a | Dashboard |
+
+All published ports bind to `127.0.0.1` only.
+
+## 5. Tunnel framing protocol (P1, ADR-001)
+
+The transport is **one TLS 1.3 connection over TCP** from client to exit, with `TCP_NODELAY` on both ends. Inside TLS, a stream of typed, length-prefixed frames:
+
+| Field | Size | Meaning |
+|---|---|---|
+| `type` | 1 B | see below |
+| `flags` | 1 B | e.g. `FIN` (half-close); reserved bits must be 0 |
+| `stream_id` | 4 B | 0 = connection-level (PAD, CONTROL) |
+| `payload_len` | 2 B | bytes of real payload |
+| `pad_len` | 2 B | bytes of zero padding after the payload (stripped by receiver) |
+| payload | `payload_len` | |
+| padding | `pad_len` | zeros |
+
+Header = 10 B. Types: `OPEN` (payload: host + port; hostnames travel **only inside TLS**), `OPEN_OK`, `OPEN_ERR`, `DATA`, `WINDOW` (per-stream flow-control credit, if needed; decided in P1), `CLOSE`, `PAD` (dummy/cover traffic, discarded), `CONTROL` (JSON payload: mode sync, Mode 2 template selection).
+
+**Frame-size budget.** With MTU 1500, MSS = 1500 − 20 (IP) − 20 (TCP) − 12 (TCP timestamps) = **1448 B**. A TLS 1.3 record adds 5 B header + 1 B inner content type + 16 B AEAD tag = 22 B. So the largest frame that fits in one segment is **1426 B**, leaving 1416 B for payload + padding. Shaped modes (1 and 2) emit frames ≤ this budget so that one frame ≈ one record ≈ one packet. Mode 0 may use larger frames (up to the TLS record limit), and TCP segments them naturally.
+**P1 must verify** that each frame write becomes exactly one TLS record and is not coalesced by asyncio's SSL transport. If it is coalesced, use `ssl.SSLObject` + `MemoryBIO` with explicit per-frame writes.
+
+## 6. Tunnel internals
+
+### 6.1 Client (P1)
+- SOCKS5: no auth, `CONNECT` only, ATYP domain/IPv4/IPv6. `BIND` and `UDP ASSOCIATE` are rejected (which also keeps QUIC out of the tunnel). Domain names are forwarded in `OPEN` frames, so DNS resolution happens at the exit.
+- Mux: one persistent tunnel connection. Stream ids are allocated by the client. On tunnel loss, open streams fail cleanly and the client reconnects with backoff.
+- Pinned exit certificate (SHA-256 fingerprint in `certs/exit.fingerprint`), self-signed ECDSA P-256, generated by `make certs`.
+
+### 6.2 Exit (P1)
+- TLS server on `:8443`. Handles `OPEN` by connecting out with a timeout, then pumps data both ways. Half-close is supported. Per-stream backpressure means one slow stream can't exhaust memory.
+
+### 6.3 Shaping engine (P7)
+Both ends have a per-direction **shaper** between the mux and the TLS writer:
+
+```
+mux (real frames) ──► Shaper[policy] ──► TLS writer ──► TCP
+                         ▲
+              policy: Mode0Passthrough | Mode1NaivePadding | Mode2Morphing
+```
+- The policy decides the wire frame sizes (padding), when PAD frames are injected, and when frames are released (delay).
+- **Invariant:** all real bytes go out, in order, per stream. Policies may only add padding, PAD frames and delay.
+- **Activity rule:** defenses emit cover traffic only while a direction is *active* (real data within the last `active_window_ms`) and during a defined tail. They are silent while idle, so idle-gap segmentation still works (§9). This is a deliberate, documented limitation.
+- **Mode 1** (P7): pad each frame up to the next bucket in `configs/tunnel.yaml` (default buckets 512 / 1024 / 1426 B), plus Poisson PAD frames at rate λ while active, in both directions.
+- **Mode 2** (P8/P9): see §6.6.
+
+### 6.4 Control & live mode switching (P7)
+- `PUT /mode` on the client control API swaps the client policy at the next frame boundary and sends `CONTROL{op:"set_mode", mode, config_id, seq}` to the exit, which swaps its own policy and acknowledges.
+- Open streams are never interrupted, and neither the browser nor the tunnel is restarted. `GET /status` reports `mode_client`, `mode_exit` and `synced`.
+
+### 6.5 Counters & overhead (P1 skeleton, P7 complete)
+- The client sees **every** frame in both directions after decryption, so it can count everything itself: `up_real`, `up_wire`, `down_real`, `down_wire`, `pad_bytes`, `dummy_bytes`, and frame counts.
+- Each end tracks the **shaping delay** it adds: the time from a frame being ready to it being sent, beyond Mode 0 behaviour. The exit reports its share via `/stats` (out of band).
+- Live BO/TO gauge formulas are defined in `EXPERIMENTS.md` §3.4. Offline BO/TO come from stored traces and page-load times.
+
+### 6.6 Mode 2 — Chameleon-inspired morphing (sketch; finalized in ADR-007, P8)
+- **Representation:** traces as burst sequences (runs of the same direction, with byte counts and timing).
+- **Anonymity sets:** the 12 monitored sites are grouped into sets of size **K** (look-alikes together, to minimise overhead).
+- **Templates:** for each set, a pool of **P** target templates built from *our own* Mode 0 traces. Each is a supersequence that dominates its members, with randomized many-to-many mapping in the spirit of Chameleon.
+- **Radix trie** over normalized packet-direction prefixes. As the first packets of a page load go out, the client narrows the candidate templates, picks one, and sends `CONTROL{op:"template", id}` to the exit. Each end then shapes its own direction toward the template. This is the same mechanism Chameleon uses to synchronize pluggable-transport endpoints, adapted to our HTTPS tunnel.
+- **Overflow:** if real data outgrows the template, the flow continues with a regularized tail (constant-size frames at a fixed rate until idle).
+- **Knobs:** `K`, pool size `P`, delay budget. These are swept offline in a simulator (results labelled SIMULATED), and 2–3 chosen operating points are then run live (labelled LIVE) (ADR-008).
+- **Honest leakage:** template choice depends on early traffic, so the *set* can leak. We claim only "≈1/K within a set" and measure set-level accuracy (`THREAT_MODEL.md` §7).
+
+## 7. Capture path (P2, ADR-003, ADR-005)
+- The observer runs `tshark` in the client's network namespace, on the **tunnelnet interface only** (detected by subnet):
+  `tshark -i <tunnel_if> -s 96 -f "tcp and host 10.77.0.20 and port 8443" -l -n -T fields -e frame.time_epoch -e ip.src -e tcp.len -E separator=,`
+- The parser turns `ip.src` into a direction immediately: client → exit = **+1** (outgoing), exit → client = **−1** (incoming). The IP string never leaves the parsing function.
+- `length` = **TCP payload bytes** of the segment. Zero-payload segments (pure ACK/SYN/FIN) are dropped (ADR-005, revisited in P2 with data).
+- Output: an async stream of `PacketEvent(t, direction, length)`. **This is the only type that crosses the capture boundary.**
+- A snaplen of 96 B means payload bytes are never even copied into the capture process.
+- Offloads (TSO/GSO/GRO) are disabled on the tunnel interfaces of both client and exit (`scripts/net/disable_offloads.sh`, NET_ADMIN), so lengths match wire packets. The P0 spike and a P2 test check that max `length` ≤ MSS.
+
+## 8. Trace schema & storage (P2)
+- **Trace file:** one Parquet file per trace with **exactly three columns**:
+
+  | column | dtype | meaning |
+  |---|---|---|
+  | `t` | float64 | seconds since the trace's first packet (first row = 0.0) |
+  | `direction` | int8 | +1 outgoing (client→exit), −1 incoming |
+  | `length` | int32 | TCP payload bytes |
+
+- **Path:** `data/traces/<env>/<mode_tag>/<round_id>/<trace_id>.parquet`. Example mode tags: `m0`, `m1-<cfg>`, `m2-<cfg>`. Paths contain no site names.
+- **Index:** `data/index.jsonl`, append-only and written only by the collector. It holds labels and operator metadata (schema in `DATASET.md` §7). Labels come from the collector's ground truth, never from the traffic. The observer never reads the index.
+- `cipherpeek.common.tracestore` is the only reader/writer. It validates the schema on read and write.
+
+## 9. Segmentation (P2, ADR-004)
+- One **streaming** `Segmenter` state machine (`cipherpeek.observer.segmenter`, versioned `SEGMENTER_VERSION`), configured in `configs/observer.yaml`:
+  - a trace **starts** at the first packet after ≥ `idle_gap_s` of silence;
+  - it **ends** at the first gap ≥ `idle_gap_s`, or when `max_trace_s` or `max_packets` is reached (a cap-hit flag is set);
+  - segments with fewer than `min_packets` are discarded as noise.
+- Initial defaults (to be tuned in P2 with evidence): `idle_gap_s=2.0`, `max_trace_s=30`, `max_packets=20000`, `min_packets=50`.
+- `segment_batch(events)` just runs the streaming machine over a list, which guarantees batch == live. A property test checks this.
+- **Training traces are cut by the live segmenter itself.** The collector *arms* the observer's recording API, and the observer writes the next complete segment to disk (§10).
+- **Early prediction:** `features.truncate(trace, n)` (first `n` packets) is used both for training the early-prefix model and for live early predictions, with the same `n` from `configs/live.yaml`.
+
+## 10. Observer service & live inference (P2 skeleton, P5 complete)
+Pipeline: `Source (Live | Replay) → Segmenter → [early: truncate+features+early model] → [final: features+model] → top-3 + unknown → WS`.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /health`, `GET /status` | capturing?, iface, packets seen, drops, idle seconds, segmenter state, loaded models, source |
+| `GET /idle` | seconds since last tunnel packet (the collector waits on this) |
+| `POST /record/arm {trace_id, rel_path, timeout_s}` | write the next complete segment to `data/<rel_path>`; no labels involved |
+| `GET /record/{trace_id}` | status + stats (n_packets, bytes_out/in, duration_s, cap_hit) |
+| `POST /model {mode_tag, attacker}` · `GET /models` | hot-swap the active model (all configured models preloaded) |
+| `POST /source {kind: live\|replay, …}` | switch the source; every WS message carries `source` |
+| `WS /ws/events` | batched packet events, segment start/end, predictions `{top3:[{label,p}], unknown, stage: early\|final, latency_ms, model_id, source}` |
+
+- **Unknown rule:** output "unknown" if the top class is `unmonitored` or max monitored probability < threshold (threshold from model metadata, set in P4 Exp 4).
+- **Latency target:** < 100 ms from segment cutoff to prediction (NFR-1), measured and stored in `results/perf/`.
+- The observer can also run **on the host** with `--source replay`, for when Docker is down (fallback ladder, `DEMO_RUNBOOK.md`).
+
+## 11. Collector & browser launcher (P3)
+- `cipherpeek.collector.browser` is the **single** Chromium launcher, shared by the collector and the judge demo launcher. Every visit gets a fresh profile, the same flags (`DATASET.md` §3), SOCKS5 proxy, remote DNS only, QUIC disabled, and service workers blocked.
+- Visit lifecycle: wait for observer idle → arm recording → launch a fresh browser → navigate → wait for the load event → dwell → close → fetch the segment result → validate → append to the index (ok / quarantined + reason).
+- Rounds are interleaved and shuffled with a fixed seed. Collection is resumable, because the index is the state. Each site is visited at a modest rate.
+- Leak check: a Chromium net-log mode that asserts every socket goes to the SOCKS proxy (no direct, DNS or QUIC connections).
+
+## 12. Features & models (P4)
+- `cipherpeek.features.tabular.extract(trace) → np.ndarray` plus `FEATURE_NAMES` and `FEATURE_VERSION`. It's a pure function of the 3-column array only. About 60 features in the k-FP spirit, in groups: counts, bytes, size histograms, bursts, timing (IATs), cumulative-size samples (CUMUL-like), early-packet features, and ordering/concentration. The `timing` group can be switched off to test robustness to network drift.
+- `cipherpeek.features.sequence`: fixed-length (5000) direction and direction×length channels, for the stretch CNN (S1).
+- Models: Random Forest (scikit-learn) and XGBoost (core); DF-style 1D-CNN (PyTorch, MPS) as a stretch goal.
+- CV: **leave-one-round-out** over 5 rounds, with a site-disjoint unmonitored split for open-world (`EXPERIMENTS.md` §2). Hyperparameters are tuned with inner LORO on the training rounds only.
+
+## 13. Model registry & live mapping (P4/P5)
+- `artifacts/models/<model_id>/model.joblib` + `meta.json`. The metadata records: algo, attacker kind (`baseline` = trained on m0 | `aware` = trained on the given mode), train mode tag, data selector + hash, FEATURE_VERSION, SEGMENTER_VERSION, classes, open-world threshold, CV metrics path, git sha, created_at.
+- `configs/live.yaml` maps `(mode_tag, attacker) → model_id`, plus the early-prediction `n` and the threshold source.
+- The live service refuses a model whose versions don't match the running feature extractor and segmenter.
+
+## 14. Console & dashboard (P6)
+- **Console backend** (host, FastAPI, `:8080`): subscribes to observer WS, polls client `/status` and exit `/stats`, and fans one WS out to the UI (packets ~20 Hz, counters ~2 Hz). REST: `POST /api/mode`, `POST /api/attacker`, `POST /api/visit {site_id}` (launches the shared browser launcher, headed), `POST /api/source`, `GET /api/results`, `GET /api/sites`. If a component is down, its panel shows "disconnected" instead of crashing.
+- **UI panels:** encrypted packet waveform (sizes over time, coloured by direction, up/down mirrored, segment markers) · top-3 predictions with confidence bars, early/final badge and an UNKNOWN state · "What the observer sees" panel (the 3 fields live, with DNS/SNI/IP/payload/headers crossed out) · mode switch 0/1/2 · attacker switch (baseline / defense-aware) · BO and TO gauges ("—" until measured) · judge site picker · results view (PNG + JSON from `results/`, each showing its source path) · health bar · unmissable REPLAY banner.
+- Dark SOC theme, readable from 3 m on a projector, colour-blind-safe direction colours, 1920×1080 and 1366×768 layouts. All assets bundled locally, no CDN.
+
+## 15. Evaluation harness & results layout (P4 → P10)
+- `cipherpeek eval <exp>` and `make eval` (everything). Deterministic seeds, and features cached by `(FEATURE_VERSION, data hash)`.
+- `results/<exp>/metrics.json` + figures `*.png`. Every JSON carries `{experiment, label: LIVE|SIMULATED|REPLAY, git_sha, data_selector, data_hash, versions, seeds, created_at}`.
+- `results/index.json` lists every artifact (used by the dashboard results view). `docs/RESULTS.md` is **generated** from JSON (P10); no number in it is typed by hand.
+
+## 16. Configuration files
+| File | Contents | Created |
+|---|---|---|
+| `configs/tunnel.yaml` | ports, IPs, frame sizes, Mode 1/2 params, netem | P1 (P7, P9) |
+| `configs/observer.yaml` | capture iface subnet, BPF, snaplen, segmenter params | P2 |
+| `configs/sites.yaml` | monitored + unmonitored sites (id, url, kind, notes) | P3 |
+| `configs/collector.yaml` | browser flags/prefs, timeouts, dwell, quality thresholds, rounds, seeds | P3 |
+| `configs/models.yaml` | feature groups, algorithms, search spaces | P4 |
+| `configs/live.yaml` | model mapping, early-n, thresholds | P5 |
+| `configs/experiments.yaml` | experiment definitions, data selectors | P4 |
+| `configs/mode2_points.yaml` | chosen Mode 2 operating points | P8 |
+
+## 17. Repository layout
+```
+cipherpeek/
+├── CLAUDE.md  PROGRESS.md  README.md  cipherpeek-project-brief.md
+├── Makefile  pyproject.toml  uv.lock  .python-version  .gitignore  .gitattributes
+├── .github/workflows/ci.yml          # lint + unit tests on push (P0)
+├── configs/                          # YAML configs (§16)
+├── deploy/
+│   ├── compose.yaml                  # client, exit, observer, origin(test)
+│   ├── docker/base.Dockerfile
+│   └── spike/                        # Phase 0 MTU/offload spike
+├── scripts/                          # doctor.sh, preflight.py, net/disable_offloads.sh, smoke_browser.py
+├── src/cipherpeek/
+│   ├── cli.py                        # typer root: tunnel, observer, collect, data, train, eval, report, console, demo
+│   ├── common/                       # config, schema (PacketEvent, TRACE_COLUMNS), tracestore, paths, logging
+│   ├── tunnel/                       # framing, client (socks5, mux), exit, shaper, policies/, control_api, certs
+│   ├── capture/                      # tshark source, iface detection (ONLY code that sees IPs)
+│   ├── observer/                     # segmenter, sources (live/replay), pipeline, inference, api
+│   ├── collector/                    # browser launcher, visit, quality, rounds, leakcheck, report/pack
+│   ├── features/                     # tabular, sequence, truncate
+│   ├── models/                       # dataset, cv, train, registry
+│   ├── eval/                         # exp1..exp5, simulate_mode2, plots, report
+│   └── console/                      # aggregator, api, demo-visit bridge
+├── dashboard/web/                    # React + Vite + TS (dist/ gitignored)
+├── tests/{unit,threat_model,integration,live}/
+├── docs/
+├── results/                          # committed JSON + PNG outputs
+├── data/  artifacts/  certs/         # gitignored
+```
+Import rules (enforced by `tests/threat_model/test_import_boundaries.py`): `features`, `models` and `observer` never import `tunnel`, `collector` or `console`. Only `capture` touches tshark output or IP fields, and its public API returns `PacketEvent` only.
+
+## 18. Tech stack
+Python 3.12 (uv-managed) · asyncio + `ssl` (TLS 1.3) · FastAPI + uvicorn + websockets · pydantic · numpy · pandas · pyarrow · scikit-learn · xgboost · joblib · matplotlib · playwright (Chromium) · typer · pyyaml · httpx · pytest + pytest-asyncio + hypothesis · ruff · Docker Desktop + Compose v2 · tshark · React + Vite + TypeScript (dashboard) · PyTorch (stretch S1). Exact versions are pinned in `uv.lock` and `package-lock.json`.
+
+## 19. Testing strategy
+| Layer | Marker | Needs | Examples |
+|---|---|---|---|
+| Unit | `unit` (default) | nothing | framing round-trip, segmenter, features, policies, trie |
+| Threat model | `threat_model` | nothing (static) / Docker (integration subset) | schema = 3 columns, import boundaries, hostname never observed |
+| Integration | `integration` | Docker stack + `origin` | byte-exact downloads through the tunnel, mode switch mid-download, capture filter |
+| Live | `live` | internet | Chromium loads real sites, leak check, live end-to-end prediction |
+
+`make test` runs unit + static threat-model tests (also in CI). `make test-int` and `make test-live` are run by Claude during the phases that need them.
+
+## 20. Open items (decided in their phases)
+- Flow-control design (WINDOW frames vs. read-pausing) — P1.
+- Whether asyncio's SSL transport keeps the 1 frame : 1 record mapping — P1.
+- Final `idle_gap_s` and whether to keep pure ACKs — P2 (with data).
+- Headless vs headed Chromium parity between collection and demo — P3/P5 (ADR-011).
+- Mode 2 algorithm details — P8 (ADR-007).
