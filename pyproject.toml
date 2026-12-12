@@ -52,6 +52,7 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 testpaths = ["tests"]
 addopts = ["-m", "not integration and not live", "--strict-markers"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 markers = [
     "unit: pure tests with no external dependencies (the default)",
     "threat_model: tests that enforce docs/THREAT_MODEL.md",
