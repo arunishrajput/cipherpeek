@@ -1,0 +1,12 @@
+# Allowlist: the image gets only what it needs. Everything else (certs/, data/, artifacts/, .venv,
+# results/, node_modules/, .git, pcaps, net-logs) is excluded by the first rule.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!.python-version
+!src/
+!configs/
+!scripts/net/
+**/__pycache__
+**/*.pyc

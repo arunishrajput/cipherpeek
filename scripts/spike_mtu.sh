@@ -32,7 +32,7 @@ in_a() { "${COMPOSE[@]}" exec -T a "$@"; }
 in_b() { "${COMPOSE[@]}" exec -T b "$@"; }
 
 log "building cipherpeek/base:dev"
-docker build -q -t cipherpeek/base:dev -f deploy/docker/base.Dockerfile deploy/docker >/dev/null
+docker build -q -t cipherpeek/base:dev -f deploy/docker/base.Dockerfile . >/dev/null
 
 log "starting containers"
 "${COMPOSE[@]}" up -d --wait >/dev/null 2>&1

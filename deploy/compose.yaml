@@ -1,0 +1,97 @@
+# CipherPeek stack (docs/ARCHITECTURE.md §2, §4).
+#
+#   host browser --SOCKS5 127.0.0.1:1080--> client ==ONE TLS 1.3 conn on tunnelnet==> exit --> internet
+#
+# tunnelnet is the observed link: an internal MTU-1500 bridge carrying only the tunnel, with
+# TSO/GSO/GRO turned off on both ends by scripts/net/entrypoint.sh. Addresses and ports mirror
+# configs/tunnel.yaml (tests/unit/test_tunnel_config.py checks that they agree).
+# Published ports bind to 127.0.0.1 only. `make up` starts client + exit; `make test-int` adds the
+# `test` profile (origin).
+name: cipherpeek
+
+x-base: &base
+  image: cipherpeek/base:dev
+  build:
+    context: ..
+    dockerfile: deploy/docker/base.Dockerfile
+  init: true # tini as PID 1: forwards SIGTERM so the tunnel shuts down cleanly
+
+x-tunnel-end: &tunnel-end
+  <<: *base
+  entrypoint: ["/app/scripts/net/entrypoint.sh"]
+  cap_add: [NET_ADMIN] # ethtool -K (offloads); NET_RAW is in Docker's default set
+  environment:
+    TUNNEL_SUBNET: 10.77.0.0/24
+    CIPHERPEEK_LOG_LEVEL: INFO
+
+services:
+  exit:
+    <<: *tunnel-end
+    command: ["cipherpeek", "tunnel", "exit", "--certs-dir", "/certs"]
+    networks:
+      tunnelnet:
+        ipv4_address: 10.77.0.20
+      egressnet: {}
+    ports:
+      - "127.0.0.1:7003:7003" # stats API (out of band; never over the tunnel)
+    volumes:
+      - { type: bind, source: ../certs/exit.crt, target: /certs/exit.crt, read_only: true, bind: { create_host_path: false } }
+      - { type: bind, source: ../certs/exit.key, target: /certs/exit.key, read_only: true, bind: { create_host_path: false } }
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:7003/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+
+  client:
+    <<: *tunnel-end
+    command: ["cipherpeek", "tunnel", "client", "--certs-dir", "/certs"]
+    depends_on:
+      exit:
+        condition: service_healthy
+    networks:
+      tunnelnet:
+        ipv4_address: 10.77.0.10
+      frontnet: {}
+    ports:
+      - "127.0.0.1:1080:1080" # SOCKS5 for the host browser (local hop, not observed)
+      - "127.0.0.1:7001:7001" # control API
+      - "127.0.0.1:7002:7002" # reserved: observer API/WS (P2, network_mode: service:client)
+    volumes: # the client gets the pinned cert + fingerprint, never the exit's key
+      - { type: bind, source: ../certs/exit.crt, target: /certs/exit.crt, read_only: true, bind: { create_host_path: false } }
+      - { type: bind, source: ../certs/exit.fingerprint, target: /certs/exit.fingerprint, read_only: true, bind: { create_host_path: false } }
+    healthcheck: # /health is 503 until the tunnel is connected
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:7001/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+
+  origin: # deterministic HTTPS test site for integration tests (no internet needed)
+    <<: *base
+    profiles: [test]
+    command: ["python", "/origin/server.py"]
+    networks: [egressnet]
+    volumes:
+      - { type: bind, source: ../tests/integration/origin, target: /origin, read_only: true }
+    healthcheck:
+      test: ["CMD", "curl", "-kfsS", "-o", "/dev/null", "https://127.0.0.1/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 60s
+      start_interval: 1s
+
+networks:
+  tunnelnet:
+    internal: true
+    driver_opts:
+      com.docker.network.driver.mtu: "1500"
+    ipam:
+      config:
+        - subnet: 10.77.0.0/24
+  frontnet: {}
+  egressnet: {}
