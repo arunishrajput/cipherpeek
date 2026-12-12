@@ -4,15 +4,15 @@
 > Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
 ## Current status
-- **Current phase:** none in progress. Phase 0 is ✅ (with the first green CI run deferred; see Pending manual actions).
-- **Next action:** start **Phase 1 — Encrypted multiplexed tunnel (Mode 0)** (`docs/BUILD_PLAN.md` → "Phase 1").
-- **Last updated:** 2026-12-12 (Phase 0 session)
+- **Current phase:** 🟡 Phase 1 — Encrypted multiplexed tunnel (Mode 0), started 2026-12-12.
+- **Next action:** continue Phase 1 from its first unchecked task in `docs/BUILD_PLAN.md`.
+- **Last updated:** 2026-12-12 (Phase 1 session)
 
 ## Phase tracker
 | Phase | Title | Status | Tag | Completed |
 |---|---|---|---|---|
 | 0 | Bootstrap & environment | ✅ (CI run deferred) | `phase-00-done` | 2026-12-12 |
-| 1 | Encrypted multiplexed tunnel (Mode 0) | ⬜ | — | — |
+| 1 | Encrypted multiplexed tunnel (Mode 0) | 🟡 | — | — |
 | 2 | Observer capture, trace schema, segmenter, threat-model tests | ⬜ | — | — |
 | 3 | Collector + Mode 0 dataset | ⬜ | — | — |
 | 4 | Features, models, Exp 1 + Exp 4 (Mode 0) | ⬜ | — | — |
