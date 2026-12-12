@@ -1,0 +1,49 @@
+# CipherPeek tunnel configuration (docs/ARCHITECTURE.md §4–§6). Both ends read this same file.
+# Every value here is a protocol constant, a configured default or a tunable, never a measured result.
+# deploy/compose.yaml repeats the addresses and ports; tests/unit/test_tunnel_config.py keeps them in sync.
+
+network:
+  tunnel_subnet: 10.77.0.0/24   # tunnelnet: the observed link
+  client_ip: 10.77.0.10
+  exit_ip: 10.77.0.20
+  mtu: 1500
+  ip_header_bytes: 20           # IPv4, no options
+  tcp_header_bytes: 20
+  tcp_options_bytes: 12         # TCP timestamps (enabled in the Docker Desktop VM kernel; P0 spike)
+  tls_record_overhead_bytes: 22 # TLS 1.3 record: 5 B header + 1 B inner content type + 16 B AEAD tag
+
+framing:
+  max_frame_bytes: 16384        # one frame must fit in one TLS record (2^14 B plaintext limit, RFC 8446 §5.1)
+
+exit:
+  tunnel_port: 8443             # listens on network.exit_ip only (tunnelnet), never on egressnet
+  stats_host: 0.0.0.0
+  stats_port: 7003
+  connect_timeout_s: 10         # OPEN → outbound TCP connect to the site
+  happy_eyeballs_delay_s: 0.25  # RFC 8305 fallback between resolved addresses
+
+client:
+  socks_host: 0.0.0.0
+  socks_port: 1080
+  control_host: 0.0.0.0
+  control_port: 7001
+  socks_handshake_timeout_s: 10 # the browser must finish the SOCKS5 handshake within this
+  open_timeout_s: 20            # wait for OPEN_OK / OPEN_ERR (longer than exit.connect_timeout_s)
+  tunnel_wait_s: 5              # a new SOCKS request waits this long for the tunnel to (re)connect
+  tunnel_connect_timeout_s: 5   # TCP + TLS handshake to the exit
+  reconnect_initial_s: 0.5      # backoff after the tunnel drops; doubles up to reconnect_max_s
+  reconnect_max_s: 10
+
+flow:
+  initial_window_bytes: 524288  # per-stream, per-direction credit for DATA payload bytes
+  window_update_ratio: 0.5      # return credit once this fraction of the window has been delivered
+
+keepalive:                      # detects a dead peer on an idle tunnel; probes carry no payload
+  idle_s: 15
+  interval_s: 5
+  count: 3
+
+certs:
+  dir: certs                    # relative to the repo root (the containers mount single files)
+  common_name: cipherpeek-exit
+  validity_days: 825
