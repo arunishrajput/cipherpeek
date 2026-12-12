@@ -133,12 +133,12 @@ Repo on GitHub · `pyproject.toml`, `uv.lock`, `Makefile`, `scripts/doctor.sh`, 
 - [x] **1.12 Docs:** ARCHITECTURE §5–§6 (final frame layout, flow control), ADR-001 → Accepted with evidence, the CLAUDE.md command table (`make up/down/logs/certs/test-int/test-live`).
 
 ### Acceptance criteria
-- [ ] `make test` green (framing unit + property tests).
-- [ ] `make certs && make up` → both services healthy (`make ps`).
-- [ ] `curl -s -o /dev/null -w '%{http_code}' --socks5-hostname 127.0.0.1:1080 https://example.com` → `200`.
-- [ ] `make test-int` green, including the frame→record check (1.5).
-- [ ] `uv run pytest -m live -k browser_smoke` green.
-- [ ] `curl 127.0.0.1:7001/status` shows growing counters after browsing.
+- [x] `make test` green (framing unit + property tests).
+- [x] `make certs && make up` → both services healthy (`make ps`).
+- [x] `curl -s -o /dev/null -w '%{http_code}' --socks5-hostname 127.0.0.1:1080 https://example.com` → `200`.
+- [x] `make test-int` green, including the frame→record check (1.5).
+- [x] `uv run pytest -m live -k browser_smoke` green.
+- [x] `curl 127.0.0.1:7001/status` shows growing counters after browsing.
 
 ### Risks & notes
 - Head-of-line blocking on one TCP connection is inherent and acceptable; document it.
