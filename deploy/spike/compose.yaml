@@ -1,0 +1,21 @@
+# Phase 0 MTU/offload feasibility spike (scripts/spike_mtu.sh). Two containers on an internal
+# MTU-1500 bridge, mirroring the client<->exit link planned for tunnelnet (ARCHITECTURE §2).
+name: cipherpeek-spike
+
+services:
+  a:
+    image: cipherpeek/base:dev
+    command: ["sleep", "infinity"]
+    cap_add: [NET_ADMIN, NET_RAW]
+    networks: [spikenet]
+  b:
+    image: cipherpeek/base:dev
+    command: ["sleep", "infinity"]
+    cap_add: [NET_ADMIN, NET_RAW]
+    networks: [spikenet]
+
+networks:
+  spikenet:
+    internal: true
+    driver_opts:
+      com.docker.network.driver.mtu: "1500"

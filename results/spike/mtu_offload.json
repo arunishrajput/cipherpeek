@@ -1,0 +1,236 @@
+{
+  "generated_at": "2026-12-12T18:01:07+00:00",
+  "generated_by": "scripts/spike_mtu.sh",
+  "environment": {
+    "docker_engine": "29.10.1",
+    "kernel": "7.0.14-linuxkit",
+    "iface": "eth0",
+    "iface_mtu": {
+      "a": 1500,
+      "b": 1500
+    },
+    "iperf_seconds": 5,
+    "capture_point": "container a, eth0 (snaplen 96)"
+  },
+  "pass_condition": {
+    "max_frame_len": 1514,
+    "max_tcp_len": 1448
+  },
+  "conditions": {
+    "offloads_default": {
+      "ethtool": {
+        "a": {
+          "tx-checksumming": "on",
+          "scatter-gather": "on",
+          "tcp-segmentation-offload": "on",
+          "generic-segmentation-offload": "on",
+          "generic-receive-offload": "off",
+          "rx-gro-hw": "off [fixed]"
+        },
+        "b": {
+          "tx-checksumming": "on",
+          "scatter-gather": "on",
+          "tcp-segmentation-offload": "on",
+          "generic-segmentation-offload": "on",
+          "generic-receive-offload": "off",
+          "rx-gro-hw": "off [fixed]"
+        }
+      },
+      "runs": {
+        "b_to_a": {
+          "data_direction": "b_to_a",
+          "capture_side": "receiver",
+          "iperf": {
+            "received_gbit_per_s": 82.39,
+            "retransmits": 181
+          },
+          "tshark": {
+            "captured": 2102748,
+            "dropped": 0
+          },
+          "directions": {
+            "a_to_b": {
+              "packets": 926024,
+              "data_packets": 4,
+              "frame_len": {
+                "max": 78,
+                "p50": 66,
+                "p99": 66
+              },
+              "tcp_len": {
+                "max": 1,
+                "p50": 1,
+                "p99": 1
+              }
+            },
+            "b_to_a": {
+              "packets": 1176724,
+              "data_packets": 1176718,
+              "frame_len": {
+                "max": 65226,
+                "p50": 65226,
+                "p99": 65226
+              },
+              "tcp_len": {
+                "max": 65160,
+                "p50": 65160,
+                "p99": 65160
+              }
+            }
+          }
+        },
+        "a_to_b": {
+          "data_direction": "a_to_b",
+          "capture_side": "sender",
+          "iperf": {
+            "received_gbit_per_s": 80.25,
+            "retransmits": 0
+          },
+          "tshark": {
+            "captured": 2161752,
+            "dropped": 0
+          },
+          "directions": {
+            "a_to_b": {
+              "packets": 1146271,
+              "data_packets": 1146266,
+              "frame_len": {
+                "max": 65226,
+                "p50": 65226,
+                "p99": 65226
+              },
+              "tcp_len": {
+                "max": 65160,
+                "p50": 65160,
+                "p99": 65160
+              }
+            },
+            "b_to_a": {
+              "packets": 1015481,
+              "data_packets": 4,
+              "frame_len": {
+                "max": 204,
+                "p50": 66,
+                "p99": 66
+              },
+              "tcp_len": {
+                "max": 138,
+                "p50": 37,
+                "p99": 138
+              }
+            }
+          }
+        }
+      },
+      "pass": false
+    },
+    "offloads_off": {
+      "ethtool": {
+        "a": {
+          "tx-checksumming": "on",
+          "scatter-gather": "on",
+          "tcp-segmentation-offload": "off",
+          "generic-segmentation-offload": "off",
+          "generic-receive-offload": "off",
+          "rx-gro-hw": "off [fixed]"
+        },
+        "b": {
+          "tx-checksumming": "on",
+          "scatter-gather": "on",
+          "tcp-segmentation-offload": "off",
+          "generic-segmentation-offload": "off",
+          "generic-receive-offload": "off",
+          "rx-gro-hw": "off [fixed]"
+        }
+      },
+      "runs": {
+        "b_to_a": {
+          "data_direction": "b_to_a",
+          "capture_side": "receiver",
+          "iperf": {
+            "received_gbit_per_s": 9.12,
+            "retransmits": 53
+          },
+          "tshark": {
+            "captured": 4207426,
+            "dropped": 0
+          },
+          "directions": {
+            "a_to_b": {
+              "packets": 248279,
+              "data_packets": 4,
+              "frame_len": {
+                "max": 78,
+                "p50": 66,
+                "p99": 66
+              },
+              "tcp_len": {
+                "max": 1,
+                "p50": 1,
+                "p99": 1
+              }
+            },
+            "b_to_a": {
+              "packets": 3959147,
+              "data_packets": 3959140,
+              "frame_len": {
+                "max": 1514,
+                "p50": 1514,
+                "p99": 1514
+              },
+              "tcp_len": {
+                "max": 1448,
+                "p50": 1448,
+                "p99": 1448
+              }
+            }
+          }
+        },
+        "a_to_b": {
+          "data_direction": "a_to_b",
+          "capture_side": "sender",
+          "iperf": {
+            "received_gbit_per_s": 9.04,
+            "retransmits": 89
+          },
+          "tshark": {
+            "captured": 4112822,
+            "dropped": 0
+          },
+          "directions": {
+            "a_to_b": {
+              "packets": 3923817,
+              "data_packets": 3923812,
+              "frame_len": {
+                "max": 1514,
+                "p50": 1514,
+                "p99": 1514
+              },
+              "tcp_len": {
+                "max": 1448,
+                "p50": 1448,
+                "p99": 1448
+              }
+            },
+            "b_to_a": {
+              "packets": 189005,
+              "data_packets": 5,
+              "frame_len": {
+                "max": 204,
+                "p50": 66,
+                "p99": 66
+              },
+              "tcp_len": {
+                "max": 138,
+                "p50": 37,
+                "p99": 138
+              }
+            }
+          }
+        }
+      },
+      "pass": true
+    }
+  },
+  "verdict": "PASS"
+}
