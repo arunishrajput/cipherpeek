@@ -83,8 +83,15 @@ The user relies on you for anything technical. When a human really is needed (GU
 | `make doctor` | Check the toolchain and Docker health | P0 |
 | `make setup` | `uv sync` + Playwright Chromium | P0 |
 | `make lint` / `make fmt` / `make test` | Ruff / format / unit + threat-model tests | P0 |
-| `make test-int` / `make test-live` | Integration (Docker stack) / live (internet) tests; "no tests collected" is OK until a phase adds them | P0 |
+| `make test-int` | Starts the stack + test `origin` (compose profile `test`), then runs the integration tests | P0, P1 |
+| `make test-live` | Live tests (need `make up` + internet), e.g. `uv run pytest -m live -k browser_smoke` | P0, P1 |
 | `make help` / `make clean` | List targets / remove caches only (never `data/`, `artifacts/`, `certs/`) | P0 |
 | `uv run cipherpeek version` | CLI smoke check | P0 |
 | `uv run python scripts/smoke_browser.py` | Playwright Chromium loads example.com directly; prints title + version | P0 |
 | `./scripts/spike_mtu.sh` | Re-run the Docker MTU/offload spike (~3–4 min) → `results/spike/` | P0 |
+| `make certs` | Create the exit cert/key + pinned fingerprint in `certs/` (keeps existing ones; `uv run cipherpeek tunnel gen-certs --force` replaces them) | P1 |
+| `make up` / `make down` | Build (cached) + start client & exit, returning once the tunnel is up / stop and remove everything | P1 |
+| `make ps` / `make logs` / `make rebuild` | Status + health / last 200 log lines (`make logs ARGS=-f` to follow) / rebuild the image + recreate containers | P1 |
+| `curl -s 127.0.0.1:7001/status` · `curl -s 127.0.0.1:7003/stats` | Client tunnel state, streams, counters · exit sessions, streams, counters | P1 |
+| `curl -s --socks5-hostname 127.0.0.1:1080 https://example.com` | Browse through the tunnel by hand | P1 |
+| `uv run cipherpeek tunnel client\|exit` | The tunnel processes (compose runs them in the containers) | P1 |

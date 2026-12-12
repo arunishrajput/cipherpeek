@@ -6,12 +6,20 @@
 ---
 
 ## ADR-001 — Tunnel transport: TLS 1.3 over a single TCP connection, custom framing
-- **Status:** Proposed (to be Accepted in P1 once the frame→record mapping is verified).
+- **Status:** Accepted (P1, 2026-12-13): the frame→record mapping was verified on the real link.
 - **Context:** Padding and dummy traffic only work inside our own tunnel (brief §5.1). We need typed frames (data / padding / dummy / control), live policy changes, and per-packet size control in shaped modes.
 - **Decision:** Python asyncio + stdlib `ssl` (TLS 1.3 only), one connection client→exit, a custom 10-byte frame header (`ARCHITECTURE.md` §5), `TCP_NODELAY` on both ends, and a pinned self-signed exit certificate.
 - **Alternatives:** WireGuard (kernel-level, no app framing for padding); QUIC/aioquic (exact packet control, but much more complexity); an SSH tunnel (no padding control); Tor pluggable transports (overkill, off-topic).
 - **Consequences:** simple to build and test. Head-of-line blocking is inherent. TCP may coalesce or segment frames, so shaped modes keep frames ≤ 1426 B. **Risk:** asyncio's SSL transport could merge frames into one record, which P1 checks; the fallback is `ssl.SSLObject` + `MemoryBIO`.
-- **Evidence:** _P1: link to the frame→record test._
+- **P1 refinements:**
+  - Flow control is per-stream credit (`WINDOW` frames), not read-pausing, so one stalled browser socket can't stall the shared connection (`ARCHITECTURE.md` §5.1).
+  - The client trusts only the pinned cert and also checks its fingerprint; no SNI is sent; the exit sends no session tickets; the client container never receives the exit key.
+- **Evidence (P1):**
+  - `tests/integration/test_frame_record.py` (green on 2026-12-13) captures tunnelnet in the client container while a probe sends payloads of 1, 100, 517, 1000 and 1416 B through the tunnel to the origin echo.
+    - In both directions, each frame (payload + 10 B header) appeared as exactly one TCP segment of frame + 22 B carrying exactly one TLS record of length frame + 17 (segments 33, 132, 549, 1032, 1448).
+    - A 1417 B payload (a 1427 B frame) split into 1448 + 1, confirming the 1426 B budget is exact.
+    - The `SSLObject`/`MemoryBIO` fallback was not needed: asyncio's SSL transport calls `SSL_write` once per `write()`.
+  - Also green: unit tests `tests/unit/test_framing.py`, `test_session.py`, `test_tunnel_loopback.py`, `test_certs.py`; integration tests `test_tunnel_transfers.py` and `test_tunnel_resilience.py`.
 
 ## ADR-002 — Topology: single Mac, Docker Desktop containers for client/exit/observer
 - **Status:** Accepted (user decision, 2026-12-12).

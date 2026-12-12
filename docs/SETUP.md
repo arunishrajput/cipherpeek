@@ -13,7 +13,7 @@
 | Python | **3.12.14** (uv-managed, pinned by `.python-version` = `3.12`). Host also has 3.11 and 3.15, unused |
 | Key Python packages | from `uv.lock`: playwright 1.66.0, xgboost 3.4.1, pyarrow 26.0.1, scikit-learn 1.10.0, pandas 3.1.2, numpy 2.5.5, fastapi 0.168.0, pydantic 2.14.4, typer 0.29.3, pytest 9.2.0, ruff 0.17.7, hypothesis 6.173.2. All arm64 wheels installed with no pins needed |
 | Docker | Docker Desktop, engine **29.10.1**, Compose **v5.8.1**, VM kernel `7.0.14-linuxkit`. Resources: 12 CPUs, 15 360 MiB memory (`docker info` reports 14.6 GiB), disk limit left at the Docker Desktop default. "Start when you sign in" is **off** (turn it on before demo day, §3A step 6) |
-| Base image | `cipherpeek/base:dev` (arm64) from `python:3.12-slim-bookworm`: Python 3.12.16, TShark 4.0.17, iperf 3.12, ethtool 6.1, plus tcpdump, iproute2, procps, curl |
+| Base image | `cipherpeek/base:dev` (arm64) from `python:3.12-slim-bookworm`: Python 3.12.16, TShark 4.0.17, iperf 3.12, ethtool 6.1, plus tcpdump, iproute2, procps, curl. Since P1 it also holds the cipherpeek package + locked deps (uv 0.13.14), built from the repo root by `make up`; the first build takes ~2.5 min |
 | tshark (host) | 5.0.0. Host capture isn't used; capture runs inside containers |
 | BPF permission | user is in `access_bpf` (ChmodBPF installed) |
 | Node | v26.8.2, npm 11.19.1, pnpm 11.21.0 |
@@ -83,6 +83,12 @@ GitHub refuses to start Actions jobs on private repos while the account has a fa
 - Docker Compose now reports version 5.x (v5.8.1). It is still the Compose v2 plugin CLI (`docker compose`).
 
 
+### Phase 1 notes (2026-12-13)
+- **Image size.** `docker image ls` reports ~3 GB for `cipherpeek/base:dev`. Docker Desktop's containerd image store counts both the compressed layers and the unpacked snapshot; the venv itself is ~1 GB. xgboost's Linux-only GPU dependency `nvidia-nccl-cu13` (~200 MB) is skipped in the image (`--no-install-package`). A CPU fit was checked to work without it.
+- **Certificates are bind-mounted as single files** with `create_host_path: false`, so `make up` fails clearly if `certs/` is missing instead of Docker creating empty directories. `make up` and `make test-int` run `make certs` first, which keeps existing certs.
+- **Docker Desktop's published-port proxy** sits between the host and the client container. It is the local SOCKS hop, not the observed link. Tests that measure packet sizes run their probe *inside* the client container, so this proxy can't re-chunk writes.
+- **Live smoke site list.** The first run used gnu.org, which answered HTTP 429 (anti-crawler rate limiting) to a single headless visit, so it was replaced with debian.org. Phase 3 still asks the user to approve the real dataset sites.
+
 ## 5. Fresh-machine quickstart (finalized in Phase 11)
 ```bash
 # prerequisites: Docker Desktop running, gh logged in
@@ -90,7 +96,7 @@ git clone https://github.com/<you>/cipherpeek.git && cd cipherpeek
 make setup          # uv sync + Playwright Chromium
 make doctor         # all PASS
 make certs          # tunnel TLS certificate (P1+)
-make up             # client + exit + observer containers (P1+)
+make up             # client + exit containers, returns once the tunnel is up (observer from P2)
 # restore datasets / models from GitHub releases (see docs/DATASET.md §9)
 make preflight      # demo readiness (P11)
 ```

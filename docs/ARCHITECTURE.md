@@ -60,7 +60,7 @@ Everything runs on one MacBook. The client tunnel, exit and observer are Linux c
 | **ML / eval** | host | `cipherpeek.features`, `.models`, `.eval` · `cipherpeek train/eval/report` | Feature extraction, training, registry, experiments, plots, write-up |
 | **origin** (tests) | container, `test` profile | nginx or Python HTTPS server | Deterministic pages for integration tests (no internet needed) |
 
-One base image (`deploy/docker/base.Dockerfile`: python:3.12-slim + tshark + tcpdump + ethtool + iproute2 + iperf3 + the package) is used for client, exit and observer, each with a different command.
+One base image is used for client, exit and observer (and the test origin), each with a different command. It's built from `deploy/docker/base.Dockerfile`: python:3.12-slim + tshark + tcpdump + ethtool + iproute2 + iperf3 + the package, installed from `uv.lock` into `/app/.venv`. The build context is the repo root with an allowlist `.dockerignore`, so `certs/`, `data/` and `.venv` can never enter the image. The client and exit start through `scripts/net/entrypoint.sh`, which turns offloads off on the tunnelnet interface (found by subnet) and refuses to start if it can't.
 
 ## 4. Networks & ports
 
@@ -68,7 +68,7 @@ One base image (`deploy/docker/base.Dockerfile`: python:3.12-slim + tshark + tcp
 |---|---|---|---|
 | `tunnelnet` | internal bridge, MTU 1500, subnet `10.77.0.0/24` | client `.10`, exit `.20` | **The observed link.** Carries only the tunnel connection. |
 | `frontnet` | bridge | client (+ observer via shared netns) | Publishes ports to the host (Docker Desktop needs a non-internal network) |
-| `egressnet` | bridge | exit (+ origin in tests) | Exit's internet access; publishes the exit stats port |
+| `egressnet` | bridge | exit (+ origin in tests) | Exit's internet access; publishes the exit stats port. The test `origin` (HTTPS :443, TCP echo :9000) is reachable through the tunnel as `origin` |
 
 | Port | Listener | Published to host | Notes |
 |---|---|---|---|
@@ -81,34 +81,75 @@ One base image (`deploy/docker/base.Dockerfile`: python:3.12-slim + tshark + tcp
 
 All published ports bind to `127.0.0.1` only.
 
-## 5. Tunnel framing protocol (P1, ADR-001)
+## 5. Tunnel framing protocol (P1 — final, ADR-001)
 
-The transport is **one TLS 1.3 connection over TCP** from client to exit, with `TCP_NODELAY` on both ends. Inside TLS, a stream of typed, length-prefixed frames:
+The transport is **one TLS 1.3 connection over TCP** from client to exit, with `TCP_NODELAY` and TCP keepalive (`keepalive.*`) on both ends. The exit presents a self-signed ECDSA P-256 certificate. The client trusts only that certificate and re-checks its SHA-256 fingerprint after the handshake (`cipherpeek.tunnel.certs`). The client dials an IP, so no SNI is sent, and the exit sends no session tickets. Inside TLS runs a stream of typed, length-prefixed, big-endian frames (`cipherpeek.tunnel.framing`):
 
 | Field | Size | Meaning |
 |---|---|---|
 | `type` | 1 B | see below |
-| `flags` | 1 B | e.g. `FIN` (half-close); reserved bits must be 0 |
-| `stream_id` | 4 B | 0 = connection-level (PAD, CONTROL) |
+| `flags` | 1 B | `FIN` = 0x01 (half-close, DATA only); reserved bits must be 0 |
+| `stream_id` | 4 B | 0 = connection-level (PAD, CONTROL); every other type needs a nonzero id |
 | `payload_len` | 2 B | bytes of real payload |
-| `pad_len` | 2 B | bytes of zero padding after the payload (stripped by receiver) |
+| `pad_len` | 2 B | bytes of zero padding after the payload (verified and stripped by the receiver) |
 | payload | `payload_len` | |
 | padding | `pad_len` | zeros |
 
-Header = 10 B. Types: `OPEN` (payload: host + port; hostnames travel **only inside TLS**), `OPEN_OK`, `OPEN_ERR`, `DATA`, `WINDOW` (per-stream flow-control credit, if needed; decided in P1), `CLOSE`, `PAD` (dummy/cover traffic, discarded), `CONTROL` (JSON payload: mode sync, Mode 2 template selection).
+Header = 10 B. Frame types (final):
 
-**Frame-size budget.** With MTU 1500, MSS = 1500 − 20 (IP) − 20 (TCP) − 12 (TCP timestamps) = **1448 B**. A TLS 1.3 record adds 5 B header + 1 B inner content type + 16 B AEAD tag = 22 B. So the largest frame that fits in one segment is **1426 B**, leaving 1416 B for payload + padding. Shaped modes (1 and 2) emit frames ≤ this budget so that one frame ≈ one record ≈ one packet. Mode 0 may use larger frames (up to the TLS record limit), and TCP segments them naturally.
-**P1 must verify** that each frame write becomes exactly one TLS record and is not coalesced by asyncio's SSL transport. If it is coalesced, use `ssl.SSLObject` + `MemoryBIO` with explicit per-frame writes.
+| Type | Value | Direction | Payload |
+|---|---|---|---|
+| `OPEN` | 1 | client → exit | port (u16) + host (ASCII, 1–255 B: DNS name or IP literal). Hostnames travel **only inside TLS** |
+| `OPEN_OK` | 2 | exit → client | empty |
+| `OPEN_ERR` | 3 | exit → client | 1 B SOCKS5 reply code (1–255) |
+| `DATA` | 4 | both | stream bytes; `FIN` marks the sender's half-close (the payload may then be empty) |
+| `WINDOW` | 5 | both | u32 flow-control credit increment, > 0 (§5.1) |
+| `CLOSE` | 6 | both | empty; aborts the stream |
+| `PAD` | 7 | both | empty payload, padding only: a dummy frame, discarded |
+| `CONTROL` | 8 | both | JSON (mode sync in P7, template id in P9); ignored in P1 |
+
+**Validation.** The encoder and the decoder apply the same rules. Each of the following is a protocol error, and the receiver drops the whole session (over TLS it can only mean a bug):
+- an unknown type or reserved flag bits;
+- `FIN` on anything other than DATA;
+- a wrong `stream_id` for the type, or a malformed payload;
+- non-zero padding;
+- a frame larger than `framing.max_frame_bytes` (16 384, the TLS record plaintext limit). Oversized frames are rejected from the header alone.
+
+**Frame-size budget.** With MTU 1500, MSS = 1500 − 20 (IP) − 20 (TCP) − 12 (TCP timestamps) = **1448 B**. A TLS 1.3 record adds 5 B header + 1 B inner content type + 16 B AEAD tag = 22 B. So the largest frame that fits in one segment is **1426 B** (`network.max_shaped_frame`, computed from `configs/tunnel.yaml`), leaving 1416 B for payload + padding. Shaped modes (1 and 2) emit frames ≤ this budget so that one frame = one record = one packet. Mode 0 uses frames up to 16 384 B, which TCP segments naturally.
+**Verified in P1** (`tests/integration/test_frame_record.py`, on tunnelnet):
+- Each frame the session writes is exactly **one TLS record** (record length field = frame + 17).
+- Frames ≤ 1426 B are exactly **one TCP segment** (frame + 22 B of TCP payload) in both directions. A 1427 B frame splits 1448 + 1.
+- asyncio's SSL transport calls `SSL_write` once per `write()`, so the `ssl.SSLObject` + `MemoryBIO` fallback was not needed. `Session.send` is the single write path, and it writes each frame with one `write()`.
+- Under congestion TCP itself may put several records in one segment (records are never merged). Shaped modes pace their frames (P7).
+
+### 5.1 Flow control (P1 decision: per-stream credit, not read-pausing)
+- Every stream has its own credit in each direction. A sender may have at most `flow.initial_window_bytes` (512 KiB) of DATA payload unacknowledged. The receiver returns credit with `WINDOW` once it has written `flow.window_update_ratio` (½) of the window to its local socket. Padding and non-DATA frames use no credit.
+- **Why not read-pausing:** all streams share one TCP connection. Pausing the tunnel reader while one local socket is slow (a stalled tab, a paused video) would stall *every* stream. With credits the tunnel reader never blocks, per-stream buffering is bounded by the window, and backpressure reaches the slow site through its own TCP connection. Test: `tests/unit/test_tunnel_loopback.py::test_stalled_stream_does_not_block_others`.
+- A peer that exceeds its window, or sends DATA after FIN, gets that stream closed with `CLOSE`.
+- `WINDOW` frames are small frames on the observed link, like HTTP/2 `WINDOW_UPDATE`. They are part of Mode 0 traffic, identically in training and live use.
+- Head-of-line blocking at the TCP level is inherent to one connection and accepted (ADR-001).
+
+### 5.2 Stream lifecycle
+- `OPEN` → `OPEN_OK` | `OPEN_ERR`. The client sends the SOCKS5 reply only after that, so the browser's bytes never race the open.
+- A local EOF sends `DATA+FIN`. A received FIN half-closes the local socket once buffered data has been written. The stream ends cleanly when both directions have sent FIN.
+- A local socket error, a `CLOSE` or a protocol violation aborts the stream. The side that saw the error sends `CLOSE`.
+- Frames for unknown (already closed) stream ids are ignored. Tunnel loss aborts every stream on both ends.
 
 ## 6. Tunnel internals
 
 ### 6.1 Client (P1)
-- SOCKS5: no auth, `CONNECT` only, ATYP domain/IPv4/IPv6. `BIND` and `UDP ASSOCIATE` are rejected (which also keeps QUIC out of the tunnel). Domain names are forwarded in `OPEN` frames, so DNS resolution happens at the exit.
-- Mux: one persistent tunnel connection. Stream ids are allocated by the client. On tunnel loss, open streams fail cleanly and the client reconnects with backoff.
-- Pinned exit certificate (SHA-256 fingerprint in `certs/exit.fingerprint`), self-signed ECDSA P-256, generated by `make certs`.
+- **SOCKS5:** no auth, `CONNECT` only, ATYP domain/IPv4/IPv6. Domain names are forwarded in `OPEN` frames, so DNS resolution happens at the exit. Error replies:
+  - `BIND` and `UDP ASSOCIATE` → 0x07 (which also keeps QUIC out of the tunnel); an unknown ATYP → 0x08; no acceptable auth method → 0xFF.
+  - Connect failures at the exit come back as SOCKS codes: refused 0x05, DNS failure or timeout 0x04, network unreachable 0x03, anything else 0x01.
+  - If the tunnel isn't up within `client.tunnel_wait_s`, the reply is 0x01.
+- **Mux:** one persistent tunnel connection, and stream ids are allocated by the client.
+  - On tunnel loss, open streams are aborted (the browser sees a reset) and the client reconnects with jittered exponential backoff (`client.reconnect_initial_s` → `reconnect_max_s`).
+  - `GET /health` returns 503 until the tunnel is up, so a healthy compose `client` means "tunnel established".
+- **Pinned exit certificate:** SHA-256 fingerprint in `certs/exit.fingerprint`, self-signed ECDSA P-256, generated by `make certs`. The client container mounts only `exit.crt` + `exit.fingerprint`, never the key.
 
 ### 6.2 Exit (P1)
-- TLS server on `:8443`. Handles `OPEN` by connecting out with a timeout, then pumps data both ways. Half-close is supported. Per-stream backpressure means one slow stream can't exhaust memory.
+- TLS server on `network.exit_ip:8443` only (tunnelnet, never egressnet). `OPEN` → `asyncio.open_connection` with happy-eyeballs fallback and `exit.connect_timeout_s` → `OPEN_OK`/`OPEN_ERR`, then pumps data both ways with half-close and per-stream credit (§5.1).
+- Neither end logs hostnames above DEBUG; INFO logs carry only session and connection events. Verified after the P1 live browser smoke: 0 hostname matches in the client and exit logs.
 
 ### 6.3 Shaping engine (P7)
 Both ends have a per-direction **shaper** between the mux and the TLS writer:
@@ -129,7 +170,12 @@ mux (real frames) ──► Shaper[policy] ──► TLS writer ──► TCP
 - Open streams are never interrupted, and neither the browser nor the tunnel is restarted. `GET /status` reports `mode_client`, `mode_exit` and `synced`.
 
 ### 6.5 Counters & overhead (P1 skeleton, P7 complete)
-- The client sees **every** frame in both directions after decryption, so it can count everything itself: `up_real`, `up_wire`, `down_real`, `down_wire`, `pad_bytes`, `dummy_bytes`, and frame counts.
+- The client sees **every** frame in both directions after decryption, so it can count everything itself. **P1 definitions:**
+  - Both ends keep cumulative counters per direction (`up` = client→exit, `down` = exit→client).
+  - `*_real` is the header + payload of non-PAD frames; `*_wire` is every frame byte; `*_pad` is padding inside real frames; `*_dummy` is whole PAD frames; `*_frames` is the frame count.
+  - `wire = real + pad + dummy`, so Mode 0 has `wire == real` by construction (unit + integration tests).
+  - Counts are frame (TLS plaintext) bytes; each record adds 22 B on the wire (§5).
+  - Served at client `GET /counters` and `/status`, and at exit `GET /stats`.
 - Each end tracks the **shaping delay** it adds: the time from a frame being ready to it being sent, beyond Mode 0 behaviour. The exit reports its share via `/stats` (out of band).
 - Live BO/TO gauge formulas are defined in `EXPERIMENTS.md` §3.4. Offline BO/TO come from stored traces and page-load times.
 
@@ -275,8 +321,8 @@ Python 3.12 (uv-managed) · asyncio + `ssl` (TLS 1.3) · FastAPI + uvicorn + web
 `make test` runs unit + static threat-model tests (also in CI). `make test-int` and `make test-live` are run by Claude during the phases that need them.
 
 ## 20. Open items (decided in their phases)
-- Flow-control design (WINDOW frames vs. read-pausing) — P1.
-- Whether asyncio's SSL transport keeps the 1 frame : 1 record mapping — P1.
+- ~~Flow-control design (WINDOW frames vs. read-pausing) — P1.~~ Decided in P1: per-stream credit `WINDOW` frames (§5.1).
+- ~~Whether asyncio's SSL transport keeps the 1 frame : 1 record mapping — P1.~~ Verified in P1: yes (§5, `tests/integration/test_frame_record.py`).
 - Final `idle_gap_s` and whether to keep pure ACKs — P2 (with data).
 - Headless vs headed Chromium parity between collection and demo — P3/P5 (ADR-011).
 - Mode 2 algorithm details — P8 (ADR-007).
