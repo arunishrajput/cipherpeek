@@ -67,7 +67,7 @@ Stretch phases start only after Phase 11 is ✅, unless the user explicitly reor
 
 ### Tasks
 - [x] **0.1 Git + GitHub.** `git init -b main`. Check that `.gitignore` exists, then add `.gitattributes` (`* text=auto eol=lf`; `*.parquet *.png *.joblib binary`). First commit: `docs: planning documents and project brief`. Then `gh repo create cipherpeek --private --source . --remote origin --push` and verify with `gh repo view --json name,visibility,url`.
-- [ ] **0.2 Doctor script.** Write `scripts/doctor.sh`, which prints a PASS/FAIL table for: git, gh auth, uv, Python 3.12 available via uv, Docker daemon running, `docker compose version` (v2), Docker Desktop CPUs/memory (`docker info`), tshark, node/npm, free disk ≥ 20 GB. Exit non-zero on any FAIL. Add the Make target `make doctor`.
+- [x] **0.2 Doctor script.** Write `scripts/doctor.sh`, which prints a PASS/FAIL table for: git, gh auth, uv, Python 3.12 available via uv, Docker daemon running, `docker compose version` (v2), Docker Desktop CPUs/memory (`docker info`), tshark, node/npm, free disk ≥ 20 GB. Exit non-zero on any FAIL. Add the Make target `make doctor`.
 - [ ] **0.3 Python project.** `uv python install 3.12`; `.python-version` = `3.12`. `pyproject.toml` (src layout, package `cipherpeek`, console script `cipherpeek = "cipherpeek.cli:app"`) with dependencies:
   - runtime: fastapi, uvicorn[standard], websockets, httpx, pydantic, pyyaml, typer, numpy, pandas, pyarrow, scikit-learn, xgboost, joblib, matplotlib, playwright;
   - dev group: pytest, pytest-asyncio, hypothesis, ruff.
