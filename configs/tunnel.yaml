@@ -19,6 +19,7 @@ exit:
   tunnel_port: 8443             # listens on network.exit_ip only (tunnelnet), never on egressnet
   stats_host: 0.0.0.0
   stats_port: 7003
+  tls_handshake_timeout_s: 10   # a tunnel client must finish the TLS handshake within this
   connect_timeout_s: 10         # OPEN → outbound TCP connect to the site
   happy_eyeballs_delay_s: 0.25  # RFC 8305 fallback between resolved addresses
 

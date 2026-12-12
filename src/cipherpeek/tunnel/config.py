@@ -43,6 +43,7 @@ class ExitConfig(_Strict):
     tunnel_port: int = Field(ge=0, le=65535)
     stats_host: str
     stats_port: int = Field(ge=0, le=65535)
+    tls_handshake_timeout_s: PositiveFloat
     connect_timeout_s: PositiveFloat
     happy_eyeballs_delay_s: PositiveFloat
 
