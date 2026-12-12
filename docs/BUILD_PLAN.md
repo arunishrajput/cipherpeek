@@ -84,7 +84,7 @@ Stretch phases start only after Phase 11 is ✅, unless the user explicitly reor
   - **Pass condition:** with offloads off, max `frame.len` ≤ 1514 and max `tcp.len` ≤ 1448 in both directions.
   - **If it fails:** try also disabling `sg`, `tx-checksumming` and `rx-gro-hw`, and try capturing on the sender side. If it still fails, mark the phase ⛔, explain the situation to the user, and follow `SETUP.md` §6 (UTM VM fallback). That requires re-planning ADR-002 with the user before continuing.
   - Tear down the spike (`docker compose -f deploy/spike/compose.yaml down`).
-- [ ] **0.9 (Only if the user agreed) `.claude/settings.json` allowlist.** Allow: `uv run *`, `uv sync`, `make *` (except `clean`), `docker compose *` (ps/logs/up/down/build/exec), `docker info`, `docker build *`, `git status|diff|log|add|commit|tag|push` (no `--force`), `gh run *`, `gh repo view`, `gh release *`, `pytest`, `tshark -r *`. Never allow `rm -rf`, `git push --force` or `git reset --hard`.
+- [x] **0.9 (Only if the user agreed) `.claude/settings.json` allowlist.** Allow: `uv run *`, `uv sync`, `make *` (except `clean`), `docker compose *` (ps/logs/up/down/build/exec), `docker info`, `docker build *`, `git status|diff|log|add|commit|tag|push` (no `--force`), `gh run *`, `gh repo view`, `gh release *`, `pytest`, `tshark -r *`. Never allow `rm -rf`, `git push --force` or `git reset --hard`.
 - [ ] **0.10 Docs.** Update `SETUP.md` with the exact verified versions and steps (and any surprises), ADR-003 with the spike evidence (Accepted or Rejected), and the CLAUDE.md command table. Update PROGRESS.md.
 
 ### 👤 Manual steps (Claude gives these at kickoff; details in `SETUP.md` §3)
