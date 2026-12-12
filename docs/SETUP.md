@@ -1,22 +1,24 @@
 # CipherPeek — Machine Setup & Manual Steps
 
-> Phase 0 verifies every step here and corrects this file with exact versions. Steps marked 👤 need **you** (the user). Claude will pause, show the steps and wait for your "done".
+> Phase 0 verified every step here on 2026-12-12 (exact versions in §1). Steps marked 👤 need **you** (the user). Claude will pause, show the steps and wait for your "done".
 > Tip: if Claude asks you to run a terminal command, type it in the Claude Code prompt with a leading `!` (e.g. `! docker info`). The output then appears in the session automatically.
 
-## 1. Machine snapshot (checked 2026-12-12, planning session)
-| Item | Found |
+## 1. Machine snapshot (verified 2026-12-12, Phase 0)
+| Item | Verified |
 |---|---|
 | macOS | 27.2.1, Apple M4 Pro (arm64), 24 GB RAM |
-| git | 2.54.0, user.name set, default branch `main` |
-| GitHub CLI | gh 2.107.0, logged in (keyring), HTTPS protocol |
+| git | 2.54.0, default branch `main` |
+| GitHub CLI | gh 2.107.0, logged in (keyring), HTTPS protocol. Repo: private `cipherpeek` |
 | uv | 0.13.14 (Homebrew) |
-| Python | 3.11.16 and 3.15.3 present. The project pins **3.12**, which uv downloads automatically |
-| Docker | Docker Desktop installed (engine 29.10.1), **not running** at check time |
-| tshark | 5.0.0 (host). Host capture isn't used; capture runs inside containers |
+| Python | **3.12.14** (uv-managed, pinned by `.python-version` = `3.12`). Host also has 3.11 and 3.15, unused |
+| Key Python packages | from `uv.lock`: playwright 1.66.0, xgboost 3.4.1, pyarrow 26.0.1, scikit-learn 1.10.0, pandas 3.1.2, numpy 2.5.5, fastapi 0.168.0, pydantic 2.14.4, typer 0.29.3, pytest 9.2.0, ruff 0.17.7, hypothesis 6.173.2. All arm64 wheels installed with no pins needed |
+| Docker | Docker Desktop, engine **29.10.1**, Compose **v5.8.1**, VM kernel `7.0.14-linuxkit`. Resources: 12 CPUs, 15 360 MiB memory (`docker info` reports 14.6 GiB), disk limit left at the Docker Desktop default. "Start when you sign in" is **off** (turn it on before demo day, §3A step 6) |
+| Base image | `cipherpeek/base:dev` (arm64) from `python:3.12-slim-bookworm`: Python 3.12.16, TShark 4.0.17, iperf 3.12, ethtool 6.1, plus tcpdump, iproute2, procps, curl |
+| tshark (host) | 5.0.0. Host capture isn't used; capture runs inside containers |
 | BPF permission | user is in `access_bpf` (ChmodBPF installed) |
 | Node | v26.8.2, npm 11.19.1, pnpm 11.21.0 |
-| Browsers | Playwright Chromium builds cached; Google Chrome, Brave and Firefox installed |
-| VM | UTM installed (fallback only, §6) |
+| Browser | Playwright Chromium build 1259 = **Chromium 160.0.8195.19**, launched as full Chromium (`channel="chromium"`, ADR-011) |
+| VM | UTM installed (fallback only, §6). Not needed: the Phase 0 spike passed |
 
 ## 2. Tools required
 | Tool | Why | Install if missing |
@@ -61,8 +63,25 @@
 2. Run the demo following `DEMO_RUNBOOK.md`.
 3. Stop with the ■ button in the menu bar. The video is saved to the Desktop. Keep it outside the repo, or ask Claude to upload it as a release asset.
 
+### F. GitHub Actions billing hold (only if CI runs are "not started")
+GitHub refuses to start Actions jobs on private repos while the account has a failed payment or a spending limit of $0 with no free minutes left.
+1. Open **github.com → your avatar (top right) → Settings → Billing and licensing** (or go to `https://github.com/settings/billing`).
+2. If a banner says a payment failed, click it and update the payment method, or remove the failed charge/plan.
+3. Under **Budgets and alerts** (or **Spending limits**), check that Actions isn't capped at $0 if the free minutes are used up. Private repos on the Free plan include 2 000 Actions minutes per month.
+4. Tell Claude "billing fixed". Claude re-runs CI with `gh run rerun --failed` / a new push and checks it with `gh run watch`.
+
 ## 4. Verification
-After Phase 0: `make doctor` prints a PASS/FAIL table for every tool and for Docker's resources. Every row must be PASS.
+- `make doctor` prints a PASS/FAIL table for every tool and for Docker's resources. Every row must be PASS. Thresholds (env-overridable): Docker CPUs ≥ 6, Docker memory ≥ 7.5 GiB (an 8 GB setting shows as ~7.6 GiB), free disk ≥ 20 GB.
+- `make setup` then `uv run python scripts/smoke_browser.py` prints `title: Example Domain` and the Chromium version.
+- `./scripts/spike_mtu.sh` (about 3–4 minutes) re-runs the MTU/offload spike and rewrites `results/spike/`. Its verdict must be PASS.
+
+### Phase 0 surprises (2026-12-12)
+- **Offloads matter a lot on Docker Desktop.** With default offloads (TSO/GSO on), captures on the bridge show 65 226-byte "frames" on both the sender and the receiver side. Turning TSO/GSO/GRO off on **both** containers gives a maximum frame.len of 1514 and tcp.len of 1448. Throughput drops from about 80 to about 9 Gbit/s, still far above browsing needs. Evidence: `results/spike/mtu_offload.json`.
+- **tshark's live capture writes a temporary pcapng** (`/tmp/wireshark_<if>XXXX.pcapng`) inside the container. The spike deletes it. Phase 2's observer must avoid storing it (e.g. `dumpcap -w - | tshark -r -`, or a tmpfs that is wiped).
+- **tshark keeps dissecting after SIGINT.** At ~4 M packets per run it took over a minute to drain its backlog, so scripts must wait for its final `N packets captured` line before reading the output.
+- **GitHub Actions was blocked by account billing** on the first push ("recent account payments have failed or your spending limit needs to be increased"). The fix is in §3F.
+- Docker Compose now reports version 5.x (v5.8.1). It is still the Compose v2 plugin CLI (`docker compose`).
+
 
 ## 5. Fresh-machine quickstart (finalized in Phase 11)
 ```bash

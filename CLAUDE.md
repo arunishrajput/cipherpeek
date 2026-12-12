@@ -83,3 +83,8 @@ The user relies on you for anything technical. When a human really is needed (GU
 | `make doctor` | Check the toolchain and Docker health | P0 |
 | `make setup` | `uv sync` + Playwright Chromium | P0 |
 | `make lint` / `make fmt` / `make test` | Ruff / format / unit + threat-model tests | P0 |
+| `make test-int` / `make test-live` | Integration (Docker stack) / live (internet) tests; "no tests collected" is OK until a phase adds them | P0 |
+| `make help` / `make clean` | List targets / remove caches only (never `data/`, `artifacts/`, `certs/`) | P0 |
+| `uv run cipherpeek version` | CLI smoke check | P0 |
+| `uv run python scripts/smoke_browser.py` | Playwright Chromium loads example.com directly; prints title + version | P0 |
+| `./scripts/spike_mtu.sh` | Re-run the Docker MTU/offload spike (~3–4 min) → `results/spike/` | P0 |
