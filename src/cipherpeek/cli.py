@@ -4,6 +4,7 @@ import typer
 
 from cipherpeek import __version__
 from cipherpeek.collector.cli import collect_app, data_app
+from cipherpeek.models.cli import models_app, train_command
 from cipherpeek.observer.cli import app as observer_app
 from cipherpeek.tunnel.cli import app as tunnel_app
 
@@ -12,6 +13,8 @@ app.add_typer(tunnel_app, name="tunnel")
 app.add_typer(observer_app, name="observer")
 app.add_typer(collect_app, name="collect")
 app.add_typer(data_app, name="data")
+app.add_typer(models_app, name="models")
+app.command("train")(train_command)
 
 
 @app.callback()
