@@ -35,6 +35,7 @@
 - [ ] **Before demo day (Phase 11):** Docker Desktop → Settings → General → "Start Docker Desktop when you sign in" (currently off).
 
 ## Handoff notes for next session
+- **P5 in progress: parity collection (task 5.6).** Command: `caffeinate -i ./scripts/collect_parity.sh > logs/collect-parity.log 2>&1` (12 monitored sites × 6 rounds, pattern H L L H H L, kind `parity`, tag `parity-m0`). Resumable: re-run the same command. Then `uv run cipherpeek eval parity`. Nothing else may use the tunnel while it runs.
 - **Models for P5** (ARCHITECTURE §12–§13, ADR-013):
   - `configs/live.yaml` maps `(m0, baseline, rf|xgb)` → `final` + `early` model ids in `artifacts/models/`.
   - Load with `cipherpeek.models.registry.load(model_id, segmenter_version)`, passing the **running** segmenter's version (`observer.segmenter.segmenter_version(cfg)`). It refuses feature/segmenter mismatches.
