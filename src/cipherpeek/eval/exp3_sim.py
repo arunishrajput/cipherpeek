@@ -670,10 +670,18 @@ def _write_points(report: dict[str, Any], design: Mode2Design) -> None:
         "# Roles: knee = farthest from the line between the front's extremes (axes scaled to\n"
         "# the front); lowest_bo = the cheapest front point; most_private_demo = the lowest\n"
         "# top-1 on the front with delay_ms <= the demo limit. Design: configs/mode2.yaml.\n"
-        "# Phase 9 runs these live; the user picks the primary point before then.\n"
+        "# Phase 9 runs these live: `primary` (the user's choice, kept across re-runs) gets 5\n"
+        '# rounds x 6 visits and Act 3; the others 3 x 4 ("reduced").\n'
     )
-    body = yaml.safe_dump({"points": points}, sort_keys=False, allow_unicode=True)
-    (configs_dir() / "mode2_points.yaml").write_text(head + body, encoding="utf-8")
+    path = configs_dir() / "mode2_points.yaml"
+    old = yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else None
+    doc: dict[str, Any] = {}
+    if old and old.get("primary") in points:  # the user's choice survives a re-run
+        doc["primary"] = old["primary"]
+        doc["primary_chosen"] = old.get("primary_chosen")
+    doc["points"] = points
+    body = yaml.safe_dump(doc, sort_keys=False, allow_unicode=True)
+    path.write_text(head + body, encoding="utf-8")
 
 
 def _figure(report: dict[str, Any], out_dir: Path) -> str:

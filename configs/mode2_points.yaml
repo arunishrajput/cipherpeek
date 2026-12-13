@@ -4,7 +4,10 @@
 # Roles: knee = farthest from the line between the front's extremes (axes scaled to
 # the front); lowest_bo = the cheapest front point; most_private_demo = the lowest
 # top-1 on the front with delay_ms <= the demo limit. Design: configs/mode2.yaml.
-# Phase 9 runs these live; the user picks the primary point before then.
+# Phase 9 runs these live: `primary` (the user's choice, kept across re-runs) gets 5
+# rounds x 6 visits and Act 3; the others 3 x 4 ("reduced").
+primary: K3-P2-D500-q1
+primary_chosen: user, 2026-12-14 (Phase 8)
 points:
   K3-P2-D500-q1:
     K: 3
