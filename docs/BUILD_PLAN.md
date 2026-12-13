@@ -158,7 +158,7 @@ Repo on GitHub · `pyproject.toml`, `uv.lock`, `Makefile`, `scripts/doctor.sh`, 
 
 ### Tasks
 - [x] **2.1 Schema** (`cipherpeek.common.schema`): frozen, slotted `PacketEvent(t: float, direction: int, length: int)`; `TRACE_COLUMNS = ("t", "direction", "length")` and dtypes.
-- [x] **2.2 Capture** (`cipherpeek.capture`): `TsharkSource` spawns tshark exactly as in ARCHITECTURE §7. It auto-detects the tunnel iface by subnet, parses lines into direction (IPs dropped inside the parser) and drops zero-length segments. Output is an async iterator of `PacketEvent`, fed through a bounded queue with a drop counter. Unit tests use canned tshark output lines.
+- [x] **2.2 Capture** (`cipherpeek.capture`): `TsharkSource` spawns tshark exactly as in ARCHITECTURE §7. It auto-detects the tunnel iface by subnet, parses lines into direction (IPs dropped inside the parser) and drops zero-length segments. Output is an async iterator of `PacketEvent`, fed through a bounded queue with a drop counter. Unit tests use canned tshark output lines. *(Built: `tcpdump --immediate-mode -U … -w - | tshark -r -`, ADR-003 P2 amendment.)*
 - [x] **2.3 Observer container:** an `observer` service (`network_mode: service:client`, `cap_add: [NET_RAW, NET_ADMIN]`, `./data` rw, `./artifacts` ro, port 7002 declared on `client`) running `cipherpeek observer serve`.
 - [x] **2.4 Segmenter** (`cipherpeek.observer.segmenter`): a streaming state machine (`feed(event)`, `tick(now)`, `SEGMENTER_VERSION`, config from `configs/observer.yaml`) plus `segment_batch(events)`, which runs the same machine. Unit tests cover gaps, caps, `min_packets` discard and determinism. A **hypothesis property test** checks batch == stream.
 - [x] **2.5 Trace store** (`cipherpeek.common.tracestore`): write/read per-trace Parquet with exactly `TRACE_COLUMNS` and `t` relative to the first packet; a path builder (`data/traces/<env>/<mode_tag>/<round>/<trace_id>.parquet`); schema validation on both read and write.
@@ -167,14 +167,14 @@ Repo on GitHub · `pyproject.toml`, `uv.lock`, `Makefile`, `scripts/doctor.sh`, 
 - [x] **2.8 Threat-model tests** (`tests/threat_model/`, see `THREAT_MODEL.md` §6): `test_schema.py`, `test_import_boundaries.py` (AST scan), `test_capture_filter.py` (integration: observer event count == an independent tshark count on the tunnel 5-tuple; zero events from the SOCKS hop or other ifaces), and `test_hostname_never_observed.py` (integration: request a unique marker hostname via SOCKS through the origin service; grep trace files, observer logs and recorded WS output → not found).
 - [x] **2.9 Max-length check:** an integration assertion that the max captured `length` ≤ 1448 during a bulk download (offloads really are off).
 - [x] **2.10 Segmentation probe:** load ~5 real sites ×3 through Chromium while the observer records gap statistics. Write `results/phase2/segmentation_probe.json` (inter-packet gap distribution within loads, quiet-period lengths between loads, cap-hit counts). Choose `idle_gap_s`/`max_trace_s` from it, and record the reasoning and evidence path in ADR-004. Revisit ADR-005 (pure ACKs) with the same data.
-- [ ] **2.11 Docs:** ARCHITECTURE §7–§10 final, ADR-003/004/005 → Accepted, CLAUDE.md commands (`observer tail`).
+- [x] **2.11 Docs:** ARCHITECTURE §7–§10 final, ADR-003/004/005 → Accepted, CLAUDE.md commands (`observer tail`).
 
 ### Acceptance criteria
-- [ ] `make test` green, including the static threat-model tests and the batch == stream property test.
-- [ ] `make up` brings up client, exit and observer, all healthy. `curl 127.0.0.1:7002/status` shows `capturing: true` on the tunnel iface.
-- [ ] `make test-int` green, including `test_capture_filter`, `test_hostname_never_observed` and the max-length check.
-- [ ] One Chromium page load through the tunnel, with recording armed, produces exactly one trace file, which has exactly 3 columns (show `pyarrow` schema output).
-- [ ] `results/phase2/segmentation_probe.json` exists and ADR-004 cites it.
+- [x] `make test` green, including the static threat-model tests and the batch == stream property test.
+- [x] `make up` brings up client, exit and observer, all healthy. `curl 127.0.0.1:7002/status` shows `capturing: true` on the tunnel iface.
+- [x] `make test-int` green, including `test_capture_filter`, `test_hostname_never_observed` and the max-length check.
+- [x] One Chromium page load through the tunnel, with recording armed, produces exactly one trace file, which has exactly 3 columns (show `pyarrow` schema output).
+- [x] `results/phase2/segmentation_probe.json` exists and ADR-004 cites it.
 
 **Wrap-up:** commit `chore(progress): complete phase 2 — observer & threat model`; tag `phase-02-done`; push.
 

@@ -6,8 +6,8 @@
 One page load, as seen by the observer on the tunnel link: a sequence of `(t, direction, length)` rows cut by the shared segmenter (`ARCHITECTURE.md` §9). The trace is stored as one Parquet file with exactly those three columns (§7). Labels and metadata live separately in the index.
 
 ## 2. Visit lifecycle (one slot)
-1. Wait until the observer reports the tunnel idle ≥ `idle_gap_s` + margin (`GET /idle`).
-2. Arm recording: `POST /record/arm {trace_id, rel_path}`. The path contains no site name.
+1. Wait until the observer reports the tunnel idle ≥ `idle_gap_s` + margin (`GET /idle`). `/idle` counts only packets already parsed, so confirm with a second reading one drain margin later (ARCHITECTURE §10). `idle_gap_s` is 2.5 s (ADR-004).
+2. Arm recording: `POST /record/arm {trace_id, rel_path, timeout_s}`. The path (`traces/<env>/<mode_tag>/<round_id>/<trace_id>.parquet`) contains no site name. The observer records the next kept segment that starts after arming.
 3. Launch a **fresh** Chromium (new temp profile) through SOCKS5.
 4. Navigate to the site URL (timeout); wait for the `load` event; dwell for `dwell_s`.
 5. Read page metadata: HTTP status, whether the final host matches, `page_load_ms` (Navigation Timing), and consent/captcha heuristics (booleans).
