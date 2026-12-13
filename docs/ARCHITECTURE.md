@@ -252,11 +252,25 @@ Pipeline: `Source (Live | Replay) → Segmenter → recorder + WS` (P2). P5 adds
 - **Latency target:** < 100 ms from segment cutoff to prediction (NFR-1), measured and stored in `results/perf/` (P5).
 - The observer can also run **on the host** with `--source replay`, for when Docker is down (fallback ladder, `DEMO_RUNBOOK.md`) — P5.
 
-## 11. Collector & browser launcher (P3)
-- `cipherpeek.collector.browser` is the **single** Chromium launcher, shared by the collector and the judge demo launcher. Every visit gets a fresh profile, the same flags (`DATASET.md` §3), SOCKS5 proxy, remote DNS only, QUIC disabled, and service workers blocked.
-- Visit lifecycle: wait for observer idle → arm recording → launch a fresh browser → navigate → wait for the load event → dwell → close → fetch the segment result → validate → append to the index (ok / quarantined + reason).
-- Rounds are interleaved and shuffled with a fixed seed. Collection is resumable, because the index is the state. Each site is visited at a modest rate.
-- Leak check: a Chromium net-log mode that asserts every socket goes to the SOCKS proxy (no direct, DNS or QUIC connections).
+## 11. Collector & browser launcher (P3 — final, ADR-011, ADR-012)
+Host-side package `cipherpeek.collector` (CLI `cipherpeek collect …` / `cipherpeek data …`). It talks to the stack only over the client (:7001) and observer (:7002) HTTP APIs, and to sites only through the SOCKS5 proxy (:1080).
+
+| Module | Role |
+|---|---|
+| `config` | `configs/collector.yaml` (endpoints, browser, visit, quality, rounds, probe, leak check) and `configs/sites.yaml` schemas; `collector_version()` |
+| `browser` | the **single** Chromium launcher, shared by the collector and the judge demo: fresh profile + prefs + Local State, SOCKS5 with remote DNS, ONE merged `--disable-features`, headed UA in both modes, preflight on `chrome://version` / `chrome://prefs-internals` (`DATASET.md` §3) |
+| `apis` | observer/client HTTP clients: health, confirmed idle wait, arm/poll recording, counter snapshots; `InfraError` for stack problems |
+| `visit` | one attempt: idle → arm → launch → navigate → load → page metadata → adaptive dwell → close → recording result (`DATASET.md` §2) |
+| `quality` | pure rules → `ok` or `quarantined` + reason (`DATASET.md` §5) |
+| `index` | append-only `data/index.jsonl`, strict `IndexRecord` (`DATASET.md` §7) |
+| `plan` / `run` | seeded per-round slot plan, resume from the index, scheduler (site gap, spread-out retries, attempt budgets, blocked sites, infra waits), progress log with ETA |
+| `probe` | `collect probe`: candidate sites × N visits → `results/phase3/site_probe.json` |
+| `leakcheck` | `collect leakcheck`: net-log idle browser + visits → `results/phase3/leakcheck.json` |
+| `report` / `pack` | `data report` → `results/dataset/report_<tag>.json` + PNGs; `data pack` / `data unpack` (`.tar.zst` + sha256, `DATASET.md` §9) |
+
+- **Clock:** observer timestamps (`started_at`) are converted to the host clock with an offset measured at session start (lowest-RTT `/status` sample).
+- **Segmenter parameters** (`idle_gap_s`, version) are read from the observer's `/status`, never copied. The confirm-idle margin `idle_confirm_s` equals the observer's `tick_lag_s` (unit test).
+- **Import rules:** the collector is operator-side. The observer path never imports it (`tests/threat_model/test_import_boundaries.py`), and it never hands the observer a label: only a random trace id and a label-free path.
 
 ## 12. Features & models (P4)
 - `cipherpeek.features.tabular.extract(trace) → np.ndarray` plus `FEATURE_NAMES` and `FEATURE_VERSION`. It's a pure function of the 3-column array only. About 60 features in the k-FP spirit, in groups: counts, bytes, size histograms, bursts, timing (IATs), cumulative-size samples (CUMUL-like), early-packet features, and ordering/concentration. The `timing` group can be switched off to test robustness to network drift.
