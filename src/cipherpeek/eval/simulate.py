@@ -4,9 +4,12 @@ Everything it outputs is **SIMULATED**. The simulator only adds padding, cells a
 are carried first-in first-out per direction, never dropped or reordered, and in Mode 2 never held
 longer than the delay budget (property tests: `tests/unit/test_simulate.py`).
 
-**Mode 2** (`simulate_mode2`, ADR-007) runs the book's schedule per direction (`morph.engine`):
-the global schedule until `decide_ms`, then the template picked from the trie by the client's view
-of the real traffic so far (or, as an ablation, the true set's template: `routing: oracle`).
+**Mode 2** (`simulate_mode2`, ADR-007) runs the book's schedule per direction (`morph.engine`).
+With `routing: destination` (the design) the load takes a random template of its site's set and
+follows it from slot 0; the simulator knows the site as the live client knows the destination it
+connects to. With `routing: trie` (the fallback for sites not in the book; an ablation here) it
+follows the global schedule until `decide_ms`, then the template the trie picks from the client's
+view of the real traffic so far.
 
 **Mode 1** (`simulate_mode1`, for the validity check against live Mode 1) works per packet:
 - each m0 packet of ℓ bytes carries a frame of ℓ − 22 bytes (one TLS record per packet), padded
@@ -47,6 +50,8 @@ APPROXIMATIONS = [
     "the simulated time overhead is a lower bound",
     "Mode 2 cells of a slot leave back to back at the slot start (burst_gap_us apart), up first",
     "Mode 2 template sync is instantaneous (live: one CONTROL message inside TLS)",
+    "Mode 2 destination routing uses the trace's site label, standing in for the destination the "
+    "live client connects to (never on the wire); the attacker never sees it",
     "Mode 1 cover is skipped within busy_ms after a real packet of the same direction (stand-in "
     "for the live rule: no PAD while the transport holds unsent bytes)",
 ]
@@ -66,7 +71,7 @@ class Mode2Result:
     trace: np.ndarray  # the defended trace (TRACE_DTYPE, t from its first cell)
     template_id: str
     routed_set: int
-    trie_depth: int  # symbols of the key the trie matched (-1 for oracle routing)
+    trie_depth: int  # symbols of the key the trie matched (-1: routed by destination)
     runs: tuple[DirectionRun, DirectionRun]  # up, down
     max_delay_s: float  # over every real event, from arrival to the slot start that carried it
     last_real_s: float  # the m0 trace's last event (from its first)
@@ -92,14 +97,16 @@ def nonce_for(trace_id: str, seed: int) -> str:
 def simulate_mode2(
     trace: np.ndarray, book: Book, nonce: str, true_set: int | None = None
 ) -> Mode2Result:
-    """Shape one m0 trace with `book`. `true_set` is used only when `routing` is `oracle`."""
+    """Shape one m0 trace with `book`. `true_set` (the destination's set) is used by destination
+    routing."""
     p = book.params
-    if p.routing == "oracle":
-        if true_set is None:
-            raise ValueError("oracle routing needs the true set")
-        tid, depth = book.oracle(true_set, nonce), -1
-    else:
+    by_trie = p.routing == "trie"
+    if by_trie:
         tid, depth = book.route(prefix_key(trace, book.global_plan[1], p), nonce)
+    else:
+        if true_set is None:
+            raise ValueError("destination routing needs the destination's set")
+        tid, depth = book.pick_in_set(true_set, nonce), -1
     runs = []
     max_delay, last_delivery = 0.0, 0.0
     for row, direction in enumerate((OUT, IN)):
@@ -108,7 +115,7 @@ def simulate_mode2(
         run = run_direction(
             t,
             length,
-            book.plan(tid, row),
+            book.plan(tid, row, by_trie),
             p.slot_s,
             p.d,
             p.cell_wire,

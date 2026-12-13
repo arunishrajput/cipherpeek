@@ -1,11 +1,13 @@
 """Template books and anonymity sets from our own m0 traces (tasks 8.3–8.5, ADR-007).
 
 A **book** is everything one Mode 2 configuration needs at both tunnel ends:
-- the global schedule (cells per slot per direction) before the decision time;
+- the global schedule (cells per slot per direction) before the trie's decision time (used only
+  for loads the trie routes: destinations not in the book);
 - the templates: per set s and pool index p, id `s<s>p<p>`, the per-slot quantile of the demand
   of the traces dealt to (s, p). Each member site's traces are dealt at random (seeded) into the P
   subsets, so every template is shared by the K sites of its set (many-to-many);
-- the radix trie: every training trace's client-view prefix key → its template id, pruned.
+- the radix trie: every training trace's client-view prefix key → its template id, pruned (the
+  router for destinations not in the book; `routing: trie` routes every load with it).
 
 Books carry set *indices* only, never site names; `sets_K<k>.json` maps indices to sites. Building
 needs labels (which site a trace is), so this module is operator-side; the observer path never
@@ -125,19 +127,22 @@ class Book:
             self.trie.insert(key, tid)
         self.trie.prune(self.params.prefix.min_support)
 
-    def plan(self, template_id: str, row: int) -> np.ndarray:
-        """Cells per slot for direction row 0 (up) / 1 (down): global, then the template."""
+    def plan(self, template_id: str, row: int, routed_by_trie: bool) -> np.ndarray:
+        """Cells per slot for direction row 0 (up) / 1 (down). A load routed by its destination
+        follows the template from slot 0; one routed by the trie follows the global schedule
+        until the decision slot, then the template."""
+        if not routed_by_trie:
+            return self.templates[template_id][row]
         kd = self.params.k_decide
-        tail = self.templates[template_id][row, kd:]
-        return np.concatenate([self.global_plan[row], tail])
+        return np.concatenate([self.global_plan[row], self.templates[template_id][row, kd:]])
 
     def route(self, key: tuple[int, ...], nonce: str) -> tuple[str, int]:
         """Template id drawn from the trie's deepest supported match, and the match depth."""
         m = self.trie.lookup(key, self.params.prefix.min_support)
         return choose(m.counts, self.params.seed, nonce), m.depth
 
-    def oracle(self, set_index: int, nonce: str) -> str:
-        """Simulator-only ablation: a template of the true set, uniformly."""
+    def pick_in_set(self, set_index: int, nonce: str) -> str:
+        """Destination routing: a template of the destination's set, uniformly (many-to-many)."""
         ids = Counter({t: 1 for t, s in self.template_set.items() if s == set_index})
         return choose(ids, self.params.seed, nonce)
 
@@ -187,14 +192,14 @@ def build_book(recs: list[TraceRec], partition: list[tuple[str, ...]], params: M
     per_template = {}
     for tid in templates:
         members = [i for i, t in assign.items() if t == tid]
-        full = [np.concatenate([global_plan, book.templates[tid][:, kd:]], axis=1)]
+        full = [book.templates[tid]]
         dominated = sum(_dominated(dem[i], full[0]) for i in members)
         per_template[tid] = {
             "set": template_set[tid],
             "n_traces": len(members),
             "slots": int(templates[tid].shape[1]),
             "cells": {"up": int(full[0][0].sum()), "down": int(full[0][1].sum())},
-            "dominated_share": dominated / len(members),
+            "dominated_share": dominated / len(members),  # in every slot, from slot 0
         }
     book.stats = {
         "n_training_traces": len(recs),

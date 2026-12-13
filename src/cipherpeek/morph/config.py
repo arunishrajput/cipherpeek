@@ -27,6 +27,7 @@ class TailParams(StrictModel):
 
 class SetsParams(StrictModel):
     delay_ms: PositiveInt
+    quantile: float
 
 
 class Mode2Design(StrictModel):
@@ -39,14 +40,14 @@ class Mode2Design(StrictModel):
     burst_gap_us: PositiveInt
     prefix: PrefixParams
     tail: TailParams
-    routing: Literal["trie", "oracle"]
+    routing: Literal["destination", "trie"]
     seed: int
     sets: SetsParams
 
     @model_validator(mode="after")
     def _check(self) -> "Mode2Design":
-        if not 0 < self.quantile <= 1:
-            raise ValueError("quantile must be in (0, 1]")
+        if not (0 < self.quantile <= 1 and 0 < self.sets.quantile <= 1):
+            raise ValueError("quantiles must be in (0, 1]")
         for name in ("decide_ms",):
             if getattr(self, name) % self.slot_ms:
                 raise ValueError(f"{name} must be a multiple of slot_ms")

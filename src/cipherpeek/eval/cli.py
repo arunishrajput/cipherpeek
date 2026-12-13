@@ -1,5 +1,5 @@
-"""`cipherpeek eval exp1|exp2|exp4|latency|parity|live-e2e|baselines`: regenerate results/
-(live-e2e browses)."""
+"""`cipherpeek eval exp1|exp2|exp4|latency|parity|live-e2e|baselines|sim-validity|exp3-sim`:
+regenerate results/ (live-e2e browses)."""
 
 import logging
 from typing import Annotated
@@ -172,3 +172,50 @@ def baselines_command() -> None:
         f"wrote results/{'/'.join(baselines.OUT)}: {len(sites)} sites, "
         f"{report['provenance']['n_traces']} traces"
     )
+
+
+@eval_app.command("sim-validity")
+def sim_validity_command() -> None:
+    """Task 8.8: Mode 1 SIMULATED on the m0 traces vs LIVE Mode 1 → results/exp3_sim/."""
+    from cipherpeek.eval.exp3_sim import sim_validity
+
+    report = sim_validity(load_experiments_config().sim_validity, load_models_config())
+    for algo, r in report["attack"].items():
+        a, z = r["aware_loro"], r["zero_shot"]
+        typer.echo(
+            f"{algo}: aware top-1 sim {a['sim']['mean']['top1']:.4f} vs live "
+            f"{a['live']['mean']['top1']:.4f}; zero-shot sim {z['sim']['mean']['top1']:.4f} vs "
+            f"live {z['live']['mean']['top1']:.4f}; trained on sim, tested on live "
+            f"{r['train_sim_test_live']['pooled']['top1']:.4f}"
+        )
+    t = report["traffic"]
+    typer.echo(
+        f"BO total (mean over sites): sim {t['sim_vs_m0']['mean_over_sites']['bytes_total']:.4f}"
+        f" vs live {t['live_vs_m0']['mean_over_sites']['bytes_total']:.4f}"
+    )
+    typer.echo("wrote results/exp3_sim/sim_validity.json")
+
+
+@eval_app.command("exp3-sim")
+def exp3_sim_command(
+    fresh: Annotated[bool, typer.Option(help="recompute cached points")] = False,
+    only: Annotated[list[str] | None, typer.Option(help="run only these points")] = None,
+) -> None:
+    """Task 8.9: the SIMULATED Mode 2 sweep → results/exp3_sim/pareto.{json,png} and
+    configs/mode2_points.yaml. Resumable: finished points are cached in artifacts/exp3_sim/."""
+    from cipherpeek.eval.exp3_sim import sweep
+    from cipherpeek.morph.config import load_mode2_design
+
+    report = sweep(
+        load_experiments_config().exp3_sim,
+        load_mode2_design(),
+        load_models_config(),
+        fresh=fresh,
+        only=only,
+        log=typer.echo,
+    )
+    if only:
+        return
+    typer.echo(f"front: {report['front']}")
+    typer.echo(f"operating points: {report['operating_points']}")
+    typer.echo("wrote results/exp3_sim/pareto.json + pareto.png, configs/mode2_points.yaml")

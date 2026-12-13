@@ -49,3 +49,25 @@ live_e2e:                        # task 5.7: every monitored site through the de
 
 baselines:                       # task 6.1: the live TO gauge's reference (EXPERIMENTS §3.4)
   page_load: {env: home-wifi, mode_tag: m0, kinds: [monitored, unmonitored]}
+
+sim_validity:                    # task 8.8: simulated Mode 1 on the m0 traces vs live Mode 1 (EXPERIMENTS §4)
+  m0: {env: home-wifi, mode_tag: m0, kinds: [monitored]}
+  m1: {env: home-wifi, mode_tag: m1-62992b9a, kinds: [monitored]}   # must match configs/tunnel.yaml mode1
+  algos: [rf, xgb]
+  busy_ms: 1.0                   # cover skipped this soon after a real packet of the same direction
+  seed: 0                        # Mode 1 cover draws per trace (the live defense is unseeded)
+
+exp3_sim:                        # task 8.9: SIMULATED sweep of Mode 2 (ADR-007, EXPERIMENTS Exp 3)
+  selector: {env: home-wifi, mode_tag: m0, kinds: [monitored]}
+  algos: [rf, xgb]               # the strongest (highest mean top-1) is the point's attacker
+  K: [2, 3, 4, 6]                # set size
+  P: [1, 2, 4]                   # templates per set
+  delay_ms: [100, 250, 500]      # delay budget (multiples of configs/mode2.yaml slot_ms)
+  quantile: [0.9, 1.0]           # template coverage per slot (added with the destination-routing decision)
+  ablations:                     # one design change each, at the reference point; not on the front
+    reference: {K: 3, P: 2, delay_ms: 250, quantile: 1.0}
+    variants:
+      trie_routing: {routing: trie}                       # every load routed by the prefix trie
+      trie_routing_decide_1000ms: {routing: trie, decide_ms: 1000}
+      quantile_0.75: {quantile: 0.75}
+  demo_max_delay_ms: 500         # rule (c): the most private front point with at most this budget

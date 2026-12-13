@@ -201,9 +201,12 @@ def test_build_book_templates_and_trie(tmp_path) -> None:
     # every template is shared by both sites of its set (many-to-many)
     per = {t: s["n_traces"] for t, s in book.stats["templates"].items()}
     assert sum(per.values()) == len(recs)
-    # plan = global schedule, then the template from the decision slot on
-    plan = book.plan("s0p0", 1)
+    # trie routing: the global schedule, then the template from the decision slot on;
+    # destination routing: the template from slot 0
+    plan = book.plan("s0p0", 1, routed_by_trie=True)
     assert plan[: params.k_decide].tolist() == book.global_plan[1].tolist()
+    assert plan[params.k_decide :].tolist() == book.templates["s0p0"][1, params.k_decide :].tolist()
+    assert book.plan("s0p0", 1, routed_by_trie=False).tolist() == book.templates["s0p0"][1].tolist()
     # deterministic: same inputs, same book
     again = build_book(recs, [("big", "mid"), ("small", "tiny")], params)
     assert {t: a.tolist() for t, a in again.templates.items()} == {

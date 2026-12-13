@@ -1,6 +1,7 @@
 """Schema of `configs/experiments.yaml`."""
 
 from pathlib import Path
+from typing import Any
 
 from pydantic import field_validator
 
@@ -103,6 +104,34 @@ class BaselinesConfig(StrictModel):
     page_load: SelectorConfig
 
 
+class SimValidityConfig(StrictModel):
+    """Task 8.8: simulated Mode 1 on m0 traces vs live Mode 1 (EXPERIMENTS §4)."""
+
+    m0: SelectorConfig
+    m1: SelectorConfig  # the live Mode 1 dataset whose parameters the simulator reproduces
+    algos: tuple[Algo, ...]
+    busy_ms: float  # cover is skipped this soon after a real packet of the same direction
+    seed: int
+
+
+class Exp3SimAblations(StrictModel):
+    reference: dict[str, float]  # K, P, delay_ms, quantile of the point the variants change
+    variants: dict[str, dict[str, Any]]  # name -> Mode 2 design overrides
+
+
+class Exp3SimConfig(StrictModel):
+    """Task 8.9: the SIMULATED sweep K x P x delay budget (EXPERIMENTS Exp 3, ADR-007)."""
+
+    selector: SelectorConfig
+    algos: tuple[Algo, ...]
+    K: tuple[int, ...]
+    P: tuple[int, ...]
+    delay_ms: tuple[int, ...]
+    quantile: tuple[float, ...]
+    ablations: Exp3SimAblations
+    demo_max_delay_ms: int  # operating-point rule (c): fixed before the sweep ran
+
+
 class ExperimentsConfig(StrictModel):
     exp1: Exp1Config
     exp2: Exp2Config
@@ -112,6 +141,8 @@ class ExperimentsConfig(StrictModel):
     parity: ParityConfig
     live_e2e: LiveE2EConfig
     baselines: BaselinesConfig
+    sim_validity: SimValidityConfig
+    exp3_sim: Exp3SimConfig
 
 
 def load_experiments_config(path: str | Path = "experiments") -> ExperimentsConfig:

@@ -67,20 +67,27 @@ def test_engine_only_adds(case) -> None:
     assert np.array_equal(again.carried, run.carried) and np.array_equal(again.kind, run.kind)
 
 
-BOOK = build_book(
-    toy_recs(), [("big", "mid"), ("small", "tiny")], make_params(DESIGN, K=2, P=2, delay_ms=200)
-)
-ORACLE_BOOK = build_book(
+BOOK = build_book(  # every load routed by the prefix trie (the fallback)
     toy_recs(),
     [("big", "mid"), ("small", "tiny")],
-    make_params(DESIGN, K=2, P=2, delay_ms=200, routing="oracle"),
+    make_params(DESIGN, K=2, P=2, delay_ms=200, routing="trie"),
+)
+DEST_BOOK = build_book(
+    toy_recs(),
+    [("big", "mid"), ("small", "tiny")],
+    make_params(DESIGN, K=2, P=2, delay_ms=200, routing="destination"),
 )
 
 
 @settings(max_examples=60, deadline=None)
-@given(traces(max_n=80, span=6.0), st.text(min_size=1, max_size=8))
-def test_mode2_preserves_real_bytes_within_budget(trace: np.ndarray, nonce: str) -> None:
-    res = simulate_mode2(trace, BOOK, nonce)
+@given(
+    traces(max_n=80, span=6.0),
+    st.text(min_size=1, max_size=8),
+    st.sampled_from(["trie", "destination"]),
+)
+def test_mode2_preserves_real_bytes_within_budget(trace: np.ndarray, nonce: str, how: str) -> None:
+    book = BOOK if how == "trie" else DEST_BOOK
+    res = simulate_mode2(trace, book, nonce, true_set=0)
     validate_trace(res.trace)
     assert set(np.unique(res.trace["length"]).tolist()) == {CELL}  # only cells on the wire
     for run, direction in zip(res.runs, (OUT, IN), strict=True):
@@ -88,19 +95,19 @@ def test_mode2_preserves_real_bytes_within_budget(trace: np.ndarray, nonce: str)
         assert int(run.carried.sum()) == real
         assert run.n_cells * CELL >= real  # add-only on the wire
         assert int(np.sum(res.trace["direction"] == direction)) == run.n_cells
-    assert res.max_delay_s <= BOOK.params.delay_ms / 1000 + 1e-9
-    assert res.routed_set == BOOK.template_set[res.template_id]
-    again = simulate_mode2(trace, BOOK, nonce)
+    assert res.max_delay_s <= book.params.delay_ms / 1000 + 1e-9
+    assert res.routed_set == book.template_set[res.template_id]
+    again = simulate_mode2(trace, book, nonce, true_set=0)
     assert again.template_id == res.template_id
     assert np.array_equal(again.trace, res.trace)
 
 
-def test_mode2_routing_follows_the_nonce_and_oracle_the_true_set() -> None:
+def test_mode2_routing_follows_the_nonce_and_destination_the_true_set() -> None:
     trace = toy_recs(seed=1)[0].trace
     picks = {simulate_mode2(trace, BOOK, nonce_for(f"x{i}", 0)).template_id for i in range(40)}
     assert len(picks) > 1  # many-to-many: the same trace maps to several templates
     for i in range(20):
-        res = simulate_mode2(trace, ORACLE_BOOK, nonce_for(f"x{i}", 0), true_set=1)
+        res = simulate_mode2(trace, DEST_BOOK, nonce_for(f"x{i}", 0), true_set=1)
         assert res.routed_set == 1 and res.trie_depth == -1
 
 
