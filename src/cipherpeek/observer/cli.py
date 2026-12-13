@@ -46,3 +46,26 @@ def serve(config: ConfigOpt = None, log_level: LogOpt = None) -> None:
     asyncio.run(run())
     if failed:
         raise typer.Exit(1)
+
+
+@app.command("tail")
+def tail_cmd(
+    url: Annotated[
+        str | None, typer.Option(help="WS URL (default: ws://127.0.0.1:<service.port>/ws/events)")
+    ] = None,
+    packets: Annotated[bool, typer.Option(help="one line per packet instead of per batch")] = False,
+    count: Annotated[int | None, typer.Option(help="exit after this many messages")] = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Print live packet events and segment boundaries from the observer's WebSocket."""
+    from cipherpeek.observer.tail import tail
+
+    if url is None:
+        url = f"ws://127.0.0.1:{load_observer_config(config).service.port}/ws/events"
+    try:
+        asyncio.run(tail(url, packets, count))
+    except KeyboardInterrupt:
+        pass
+    except OSError as exc:
+        typer.echo(f"cannot connect to {url}: {exc}", err=True)
+        raise typer.Exit(1) from exc
