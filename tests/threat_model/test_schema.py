@@ -2,8 +2,11 @@
 exactly those three columns. Never weaken these tests to make a feature pass (CLAUDE.md rule 1)."""
 
 import dataclasses
+from pathlib import Path
 
 import numpy as np
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 
 from cipherpeek.common.schema import (
@@ -14,6 +17,7 @@ from cipherpeek.common.schema import (
     PacketEvent,
     to_trace,
 )
+from cipherpeek.common.tracestore import TraceSchemaError, read_trace, write_events, write_trace
 
 ALLOWED = ("t", "direction", "length")
 
@@ -64,3 +68,56 @@ def test_to_trace_is_relative_and_three_columns() -> None:
 def test_to_trace_rejects_empty() -> None:
     with pytest.raises(ValueError):
         to_trace([])
+
+
+# --- stored traces (cipherpeek.common.tracestore is the only reader/writer) -----------------------
+
+
+def _events() -> list[PacketEvent]:
+    return [PacketEvent(10.0 + i * 0.01, OUT if i % 2 else IN, 100 + i) for i in range(20)]
+
+
+def test_stored_trace_has_exactly_three_columns(tmp_path: Path) -> None:
+    path = tmp_path / "t.parquet"
+    write_events(path, _events())
+    schema = pq.read_schema(path)
+    assert tuple(schema.names) == ALLOWED
+    assert [str(f.type) for f in schema] == ["double", "int8", "int32"]
+
+
+def test_write_rejects_extra_columns(tmp_path: Path) -> None:
+    extra = np.zeros(3, dtype=[*TRACE_DTYPE.descr, ("src", "U16")])
+    with pytest.raises(TraceSchemaError):
+        write_trace(tmp_path / "t.parquet", extra)  # type: ignore[arg-type]
+    assert not (tmp_path / "t.parquet").exists()
+
+
+def _write_raw(path: Path, columns: dict[str, pa.Array]) -> None:
+    pq.write_table(pa.table(columns), path)
+
+
+def _ok_columns() -> dict[str, pa.Array]:
+    return {
+        "t": pa.array([0.0, 0.5], pa.float64()),
+        "direction": pa.array([1, -1], pa.int8()),
+        "length": pa.array([10, 20], pa.int32()),
+    }
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda c: {**c, "hostname": pa.array(["a.example", "b.example"])},  # extra column
+        lambda c: {k: v for k, v in c.items() if k != "length"},  # missing column
+        lambda c: {"direction": c["direction"], "t": c["t"], "length": c["length"]},  # reordered
+        lambda c: {**c, "length": pa.array([10, 20], pa.int64())},  # wrong type
+        lambda c: {**c, "length": pa.array([10, None], pa.int32())},  # null
+    ],
+)
+def test_read_rejects_anything_but_the_three_columns(tmp_path: Path, mutate) -> None:
+    path = tmp_path / "t.parquet"
+    _write_raw(path, _ok_columns())
+    assert read_trace(path).dtype == TRACE_DTYPE  # the control file is accepted
+    _write_raw(path, mutate(_ok_columns()))
+    with pytest.raises(TraceSchemaError):
+        read_trace(path)

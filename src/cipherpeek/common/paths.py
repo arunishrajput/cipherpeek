@@ -23,3 +23,8 @@ def resolve(path: str | Path) -> Path:
     """Resolve a repo-relative path (absolute paths pass through)."""
     p = Path(path)
     return p if p.is_absolute() else repo_root() / p
+
+
+def data_dir() -> Path:
+    """`data/` (gitignored): traces, quarantine, the collector's index."""
+    return repo_root() / "data"
