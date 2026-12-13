@@ -230,3 +230,29 @@ spares:
     kind: unmonitored
     group_hint: news
     notes: News front page; heavy.
+  # added after the first probe: replacement candidates for gitlab (code group)
+  - id: launchpad
+    url: https://launchpad.net/
+    kind: monitored
+    group_hint: code
+    notes: Spare for the code group; Canonical's code hosting.
+  - id: gitea
+    url: https://gitea.com/
+    kind: monitored
+    group_hint: code
+    notes: Spare for the code group; Gitea's hosted forge.
+  - id: pagure
+    url: https://pagure.io/
+    kind: monitored
+    group_hint: code
+    notes: Spare for the code group; Fedora's forge.
+  - id: sourceforge
+    url: https://sourceforge.net/
+    kind: monitored
+    group_hint: code
+    notes: Spare for the code group; long-running project host, has ads.
+  - id: bitbucket
+    url: https://bitbucket.org/
+    kind: monitored
+    group_hint: code
+    notes: Spare for the code group; may redirect logged-out visitors off-site.
