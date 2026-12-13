@@ -117,6 +117,13 @@ def final_for(p: Page, site: str) -> bool:
     return f"opened {site}" in p.locator(".truth").inner_text()
 
 
+def guess_for(p: Page, site: str) -> bool:
+    """A guess (early or final) on the load of this visit's site is on screen."""
+    if p.locator(".reading").count() or not p.locator(".stage-early, .stage-final").count():
+        return False
+    return p.locator(".truth").count() > 0 and f"opened {site}" in p.locator(".truth").inner_text()
+
+
 def replayed_final(p: Page) -> bool:
     if not p.locator(".stage-final").count() or not p.locator(".truth").count():
         return False
@@ -182,11 +189,7 @@ def act1(s: Shots, url: str, sites: list[str]) -> dict:
         wait_for(p, lambda q, x=site: visit_of(q, x) and not visit_done(q), 30, f"{site} to start")
         t_early = t_final = None
         while time.time() - t0 < 120:
-            if (
-                t_early is None
-                and p.locator(".stage-early, .stage-final").count()
-                and not p.locator(".reading").count()
-            ):
+            if t_early is None and guess_for(p, site):
                 t_early = time.time() - t0
             if final_for(p, site):
                 t_final = time.time() - t0
