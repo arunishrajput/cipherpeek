@@ -1,0 +1,248 @@
+{
+  "provenance": {
+    "experiment": "phase7-mode1-size-hist",
+    "label": "LIVE",
+    "created_at": "2026-12-13T19:26:17+00:00",
+    "git_sha": "4ec46a854aa6dec0297c746627d6cb9b33ac8d95",
+    "data_selector": {
+      "m0": {
+        "env": "home-wifi",
+        "mode_tag": "m0",
+        "kind": [
+          "monitored",
+          "unmonitored"
+        ],
+        "status": "ok"
+      },
+      "m1": {
+        "env": "home-wifi",
+        "mode_tag": "m1-62992b9a",
+        "kind": [
+          "monitored",
+          "unmonitored"
+        ],
+        "status": "ok"
+      }
+    },
+    "data_hash": {
+      "m0": "54f5a23c752d9b2e3b263af649eb5766b8b7b77730bacfe2836346e9ab05627c",
+      "m1": "2f4b377a7860bcf7696bd1d90b3873041a389835b35057a4989b4a2ccc546e06"
+    },
+    "n_traces": {
+      "m0": 560,
+      "m1": 460
+    }
+  },
+  "what": "TCP payload length per packet in the stored traces, per direction (up = client to exit). A bucket of b bytes is a packet of b + 22 B (one frame = one TLS record = one segment, ARCHITECTURE \u00a75)",
+  "buckets": [
+    512,
+    1024,
+    1426
+  ],
+  "bucket_packet_lengths": [
+    534,
+    1046,
+    1448
+  ],
+  "directions": {
+    "up": {
+      "m0": {
+        "packets": 55852,
+        "on_bucket": 11128,
+        "on_bucket_share": 0.19924085082002435,
+        "per_bucket": {
+          "534": 35,
+          "1046": 0,
+          "1448": 11093
+        },
+        "distinct_lengths": 1111,
+        "top_off_bucket": [
+          {
+            "length": 63,
+            "count": 3739
+          },
+          {
+            "length": 36,
+            "count": 2606
+          },
+          {
+            "length": 71,
+            "count": 1728
+          },
+          {
+            "length": 96,
+            "count": 1681
+          },
+          {
+            "length": 32,
+            "count": 1578
+          },
+          {
+            "length": 124,
+            "count": 780
+          },
+          {
+            "length": 106,
+            "count": 758
+          },
+          {
+            "length": 51,
+            "count": 692
+          },
+          {
+            "length": 112,
+            "count": 613
+          },
+          {
+            "length": 54,
+            "count": 576
+          }
+        ]
+      },
+      "m1": {
+        "packets": 89300,
+        "on_bucket": 89290,
+        "on_bucket_share": 0.9998880179171332,
+        "per_bucket": {
+          "534": 38955,
+          "1046": 25749,
+          "1448": 24586
+        },
+        "distinct_lengths": 8,
+        "top_off_bucket": [
+          {
+            "length": 132,
+            "count": 4
+          },
+          {
+            "length": 242,
+            "count": 3
+          },
+          {
+            "length": 644,
+            "count": 1
+          },
+          {
+            "length": 776,
+            "count": 1
+          },
+          {
+            "length": 1178,
+            "count": 1
+          }
+        ]
+      }
+    },
+    "down": {
+      "m0": {
+        "packets": 736961,
+        "on_bucket": 569180,
+        "on_bucket_share": 0.7723339498290954,
+        "per_bucket": {
+          "534": 34,
+          "1046": 49,
+          "1448": 569097
+        },
+        "distinct_lengths": 1448,
+        "top_off_bucket": [
+          {
+            "length": 1196,
+            "count": 29137
+          },
+          {
+            "length": 1338,
+            "count": 22011
+          },
+          {
+            "length": 478,
+            "count": 21168
+          },
+          {
+            "length": 1054,
+            "count": 9439
+          },
+          {
+            "length": 912,
+            "count": 8805
+          },
+          {
+            "length": 32,
+            "count": 7525
+          },
+          {
+            "length": 628,
+            "count": 4355
+          },
+          {
+            "length": 770,
+            "count": 3802
+          },
+          {
+            "length": 344,
+            "count": 2572
+          },
+          {
+            "length": 486,
+            "count": 1912
+          }
+        ]
+      },
+      "m1": {
+        "packets": 634689,
+        "on_bucket": 634594,
+        "on_bucket_share": 0.9998503203931375,
+        "per_bucket": {
+          "534": 49233,
+          "1046": 58819,
+          "1448": 526542
+        },
+        "distinct_lengths": 18,
+        "top_off_bucket": [
+          {
+            "length": 644,
+            "count": 29
+          },
+          {
+            "length": 132,
+            "count": 23
+          },
+          {
+            "length": 1068,
+            "count": 10
+          },
+          {
+            "length": 1178,
+            "count": 10
+          },
+          {
+            "length": 666,
+            "count": 8
+          },
+          {
+            "length": 242,
+            "count": 4
+          },
+          {
+            "length": 154,
+            "count": 2
+          },
+          {
+            "length": 776,
+            "count": 2
+          },
+          {
+            "length": 82,
+            "count": 1
+          },
+          {
+            "length": 374,
+            "count": 1
+          }
+        ]
+      }
+    }
+  },
+  "figures": [
+    "results/phase7/mode1_size_hist.png"
+  ]
+}

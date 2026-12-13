@@ -332,8 +332,8 @@ Repo on GitHub · `pyproject.toml`, `uv.lock`, `Makefile`, `scripts/doctor.sh`, 
 - [x] **7.3 Mode 1 policy:** bucket padding (buckets from `configs/tunnel.yaml`) plus Poisson PAD frames at rate λ while active, in both directions. The param set gets a `config_id` hash, and the mode tag is `m1-<config_id>`.
 - [x] **7.4 Counters & gauges:** padding/dummy bytes and shaping delay on both ends; exit `/stats`; live BO/TO per EXPERIMENTS §3.4 (generate `results/baselines/page_load_m0.json`, the per-site median m0 page-load time from the index, with `cipherpeek data baselines`; *as built: `cipherpeek eval baselines`, P6*); dashboard gauges wired and the mode switch enabled for 0/1.
 - [x] **7.5 Tests:** unit (bucket sizes only; no data loss; PAD discarded by the receiver); integration (byte-exact downloads in Mode 1; switching 0→1→0 repeatedly **during** a 50 MB download without corruption or reconnect); live (Chromium loads every monitored site in Mode 1).
-- [ ] **7.6 Capture evidence:** the Mode 1 size histogram clusters at the buckets → `results/phase7/mode1_size_hist.{png,json}`.
-- [ ] **7.7 Mode 1 dataset:** `cipherpeek collect run --mode-tag m1-<cfg> --rounds 5 --visits 6` (monitored; unmonitored 5 × 1 optional) in the background; report; pack; release.
+- [x] **7.6 Capture evidence:** the Mode 1 size histogram clusters at the buckets → `results/phase7/mode1_size_hist.{png,json}`.
+- [x] **7.7 Mode 1 dataset:** `cipherpeek collect run --mode-tag m1-<cfg> --rounds 5 --visits 6` (monitored; unmonitored 5 × 1 optional) in the background; report; pack; release.
 - [ ] **7.8 Exp 2** (`cipherpeek eval exp2`): baseline m0 models zero-shot on Mode 1 vs defense-aware models trained on Mode 1 (LORO); accuracy drop and rebound; feature-importance shift m0 → m1; BO/TO of Mode 1 from traces and page-load times → `results/exp2/`.
 - [ ] **7.9 Register** the `m1` aware models and update `configs/live.yaml`. The dashboard attacker switch works in Mode 1.
 - [ ] **7.10 Act 2 rehearsal** from the dashboard, without restarting anything. Update DEMO_RUNBOOK.
