@@ -1,6 +1,6 @@
 # CipherPeek — Demo Runbook
 
-> **Status: DRAFT.** Written from the brief (§2, §9, §10) during planning. Phases 6, 7 and 9 add the real UI steps; Phase 11 finalizes it after a cold-start dry run.
+> **Status: DRAFT.** Written from the brief (§2, §9, §10) during planning. Act 1 has the real UI steps since Phase 6 (rehearsed from the dashboard: `results/phase6/act1_rehearsal.json`); Phases 7 and 9 add Acts 2/3; Phase 11 finalizes it after a cold-start dry run.
 > Every Q&A answer below must be **re-checked against what was actually built** before the expo (checkboxes in §6).
 
 ## 1. Before the demo (night before)
@@ -15,18 +15,28 @@
 1. Connect to the venue Wi-Fi, or the phone hotspot if the Wi-Fi blocks or throttles.
 2. `make up` → `make preflight`.
 3. *(If venue access was granted earlier)* use the calibration model trained via `make calibrate ENV=venue` (Phase 11).
-4. Open the dashboard at `http://127.0.0.1:8080` in a normal browser window, full screen on the projector.
-5. Set **Mode 0** and **Attacker: baseline**, and do one warm-up visit.
+4. `make web` (once per checkout), then `uv run cipherpeek console serve`. Open `http://127.0.0.1:8080` in a normal browser window, full screen on the projector.
+5. Check the health bar: every dot filled (console, tunnel client, exit, observer, capture, models, browser). The source chip says **LIVE**.
+6. Set **Tunnel mode 0 · Off**, **Attacker: Baseline**, **Model: RF**, and do one warm-up visit (the first visit also runs the browser preflight, so it takes a few seconds longer).
+
+### Act 1 on the dashboard (P6)
+1. The judge clicks a site in **Pick a site** (12 monitored sites; "Not in the training set" opens a background site to show UNKNOWN). Clicks are refused while a visit runs or while replaying.
+2. The status line under the picker walks through *Waiting for a quiet tunnel → Loading in a fresh browser → Loaded in x s → Done*. A headed Chromium opens on the Mac's screen and closes on its own once the observer has cut the load.
+3. On the waveform the load appears as amber (outgoing, above) and azure (incoming, below) bars in a shaded band. A dashed **early** pin appears first, then the solid **final** pin with ✓/✗ against the judge's pick.
+4. **The observer's guess** shows the site name, the top-3 bars against the threshold τ (red tick), and **EARLY · provisional** turning into **FINAL**. Point at **What the observer sees**: the same packets as three numbers, with DNS / SNI / IP / URL / payload struck out.
+5. **Ground truth** (grey chip) is the operator's knowledge, never sent to the observer. Say so if asked.
+6. BO shows 0.0 % in Mode 0 (no shaping by construction). TO compares this load with the site's median during collection, and in Mode 0 its caption says it is only site/network variation.
+7. Wait for the final verdict before the next pick. In the rehearsal it came 7.35–13.39 s after the click.
 
 ## 3. The 3-minute script
 | Time | Act | Operator does | Say (short) |
 |---|---|---|---|
 | 0:00 | Intro | Point at the "What the observer sees" panel | "An eavesdropper on an encrypted VPN-like tunnel sees only *when*, *which way*, and *how big* each packet is. No DNS, no SNI, no IPs, no content." |
-| 0:20 | **Act 1** | Judge picks a site in the site picker → the fresh browser opens it | "Watch the encrypted waveform… and the observer names the site, with confidence." |
+| 0:20 | **Act 1** | Judge clicks a site in **Pick a site** → a fresh browser opens it; wait for the **FINAL** badge (steps above) | "Watch the encrypted waveform… and the observer names the site, with confidence." |
 | 1:00 | **Act 2a** | Switch **Mode 1** (naive padding), judge picks a site | "We pad every packet to fixed sizes and add random dummies. The original attacker is confused." |
 | 1:25 | **Act 2b** | Switch **Attacker → defense-aware**, judge picks again | "But an attacker who retrains on padded traffic gets it back. Volume and burst structure still leak." |
 | 1:55 | **Act 3** | Switch **Mode 2** (morphing) with the defense-aware attacker, judge picks a site | "Now sites in a group are reshaped toward the same shared templates. Even the retrained attacker is near chance inside the group. These gauges show the bandwidth and time we pay for it." |
-| 2:35 | Close | Open the results view (Pareto + confusion matrices) | "Every number here comes from our own measurements. Here's the privacy-vs-overhead trade-off." |
+| 2:35 | Close | Click **Results** (top right): every value shows the file it came from | "Every number here comes from our own measurements. Here's the privacy-vs-overhead trade-off." |
 
 Wait for each prediction (final badge) before switching modes. Mode switches apply live, so there's no restart.
 
@@ -35,8 +45,8 @@ Wait for each prediction (final badge) before switching modes. Mode switches app
 |---|---|---|
 | A. Live (venue Wi-Fi) | normal | as above |
 | A′. Live (phone hotspot) | venue Wi-Fi blocks/throttles | switch the Mac's Wi-Fi to the hotspot; `make preflight` |
-| B. Replay (Docker) | no usable internet | dashboard → Source: **Replay** → choose the act playlist (the **REPLAY** banner shows). Until P6: `curl -s -XPOST 127.0.0.1:7002/source -H 'content-type: application/json' -d '{"kind":"replay","playlist":"<act>"}'` |
-| C. Replay (host only) | Docker broken | `make down` (if anything is half up), then `uv run cipherpeek observer serve --source replay --playlist data/playlists/<act>.json [--loop]` + `uv run cipherpeek console serve` (P6). Playlists come from `uv run cipherpeek demo playlist <act> --env home-wifi --sites …` |
+| B. Replay (Docker) | no usable internet | dashboard control strip → Source: pick the act's playlist and speed → **Replay**. The magenta **REPLAY** banner and frame show, and the ground truth line reads "Replayed trace was …". **Back to live** returns. (CLI equivalent: `curl -s -XPOST 127.0.0.1:7002/source -H 'content-type: application/json' -d '{"kind":"replay","playlist":"<act>"}'`) |
+| C. Replay (host only) | Docker broken | `make down` (if anything is half up), then `uv run cipherpeek observer serve --source replay --playlist data/playlists/<act>.json [--loop]` + `uv run cipherpeek console serve`. The health bar then shows tunnel client and exit as unreachable (expected); the REPLAY banner shows. Playlists come from `uv run cipherpeek demo playlist <act> --env home-wifi --sites …` |
 | D. Video | laptop/projector failure | play the backup video |
 
 Always say it out loud when you're in replay: "This is a recorded session replayed through the same pipeline."
@@ -47,6 +57,10 @@ Always say it out loud when you're in replay: "This is a recorded session replay
 | No predictions appear | Check the health bar; `make preflight`; is the observer capturing? |
 | Page doesn't load in demo browser | `curl --socks5-hostname 127.0.0.1:1080 https://example.com`; check the exit's internet |
 | Gauges show "—" | Expected until a page load completes in that mode |
+| Health bar: a component shows "unreachable" | That component's API is down: `make ps`, `make logs`; `make up` restarts the stack. The dashboard reconnects on its own |
+| Site buttons are greyed out | A visit is running, the source is Replay ("Switch the source to Live…"), or the observer is disconnected |
+| "Reading a page load…" never ends | The segment is still open (a site with a long tail): wait up to ~30 s (the segmenter's cap). The tunnel must be quiet for 2.5 s before a load is cut |
+| A visit fails ("Visit failed: …") | The browser session is rebuilt on the next click. Check the exit's internet: `curl --socks5-hostname 127.0.0.1:1080 https://example.com` |
 
 ## 6. Judge Q&A (from brief §10; ☐ = re-verify against the build in Phase 11)
 - ☐ **"Doesn't DNS or SNI already reveal the site?"** On plain HTTPS, yes. Our threat model is an encrypted tunnel (VPN, corporate proxy, or DoH + ECH), where DNS, SNI and destination IPs are hidden. Our observer is locked to the tunnel link and structurally can't read hostnames. Our tests prove it.

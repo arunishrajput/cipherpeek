@@ -168,6 +168,7 @@ mux (real frames) ──► Shaper[policy] ──► TLS writer ──► TCP
 ### 6.4 Control & live mode switching (P7)
 - `PUT /mode` on the client control API swaps the client policy at the next frame boundary and sends `CONTROL{op:"set_mode", mode, config_id, seq}` to the exit, which swaps its own policy and acknowledges.
 - Open streams are never interrupted, and neither the browser nor the tunnel is restarted. `GET /status` reports `mode_client`, `mode_exit` and `synced`.
+- Since P6 the client's `/status` also lists `supported_modes` (P1–P6: `[0]`); the dashboard enables its mode buttons from it.
 
 ### 6.5 Counters & overhead (P1 skeleton, P7 complete)
 - The client sees **every** frame in both directions after decryption, so it can count everything itself. **P1 definitions:**
@@ -329,16 +330,47 @@ Host-side package `cipherpeek.collector` (CLI `cipherpeek collect …` / `cipher
 - **`configs/live.yaml`** (written by `cipherpeek train`) maps `(mode_tag, attacker, algo)` → `final` + `early` model ids; `threshold_source: model_meta`. The threshold **and the early model's n** are read from each model's meta, so live use can never disagree with training. `cipherpeek models check` loads every entry with the live version checks (segmenter version from `configs/observer.yaml`); `cipherpeek models list` lists the registry.
 - **Live default (P5, ADR-014):** `configs/observer.yaml` → `inference.default_model` = m0 / baseline / **rf**; XGB is one `POST /model` away.
 
-## 14. Console & dashboard (P6)
-- **Console backend** (host, FastAPI, `:8080`): subscribes to observer WS, polls client `/status` and exit `/stats`, and fans one WS out to the UI (packets ~20 Hz, counters ~2 Hz). REST: `POST /api/mode`, `POST /api/attacker`, `POST /api/visit {site_id}` (launches the shared browser launcher, headed), `POST /api/source`, `GET /api/results`, `GET /api/sites`. If a component is down, its panel shows "disconnected" instead of crashing.
-- **UI panels:** encrypted packet waveform (sizes over time, coloured by direction, up/down mirrored, segment markers) · top-3 predictions with confidence bars, early/final badge and an UNKNOWN state · "What the observer sees" panel (the 3 fields live, with DNS/SNI/IP/payload/headers crossed out) · mode switch 0/1/2 · attacker switch (baseline / defense-aware) · BO and TO gauges ("—" until measured) · judge site picker · results view (PNG + JSON from `results/`, each showing its source path) · health bar · unmissable REPLAY banner.
-- Dark SOC theme, readable from 3 m on a projector, colour-blind-safe direction colours, 1920×1080 and 1366×768 layouts. All assets bundled locally, no CDN.
+## 14. Console & dashboard (P6 — final, ADR-015)
+**Console backend** (`cipherpeek.console`, host process, `cipherpeek console serve`, `127.0.0.1:8080`, `configs/console.yaml`). It reaches the stack only over the host-local APIs and serves the built UI from `dashboard/web/dist`.
+
+| Module | Role |
+|---|---|
+| `links` | the observer WebSocket (reconnects with backoff), the ~2 Hz poll of client `/status`, exit `/stats`, observer `/status` + `/models`, the ~20 Hz packet flush, and `Control` (mode → client `PUT /mode`; attacker/algo → observer `POST /model`; source → observer `POST /source`) |
+| `hub` | the one aggregated state, fanned out to every UI client (bounded queue each; a slow UI loses messages, never the console). Observer messages are forwarded in order: pending packets are flushed before any other message. Every component can be down: its part is `null` + an error, and the UI shows "disconnected" |
+| `stream` | pure logic: packet batching + display thinning (evenly spaced, the count is reported), the 30 s packet history for a UI that (re)connects, the ground-truth binder, `bo_live` / `to_live`, attacker → model tag |
+| `visits` | judge visits on **one worker thread** that owns the Playwright session (the shared launcher, headed, `collector.run.open_session` + `collector.demo.demo_visit`, ADR-011/012); one visit at a time; tunnel counters read at launch and after close; a broken session is rebuilt for the next visit |
+| `labels` | replay ground truth: `replay_item.trace_id` joined with `data/index.jsonl` (operator side, never in the observer) |
+| `results` | results-view cards: values read from `results/` at request time by JSON pointer (`configs/console.yaml` → `results.cards`), each with its source `<file>#<pointer>` and the file's provenance label |
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/state` | UI settings (`ui` in console.yaml), the picker's sites, attackers, the current status |
+| `GET /api/sites` | `{id, kind, group}` per configured site, monitored first, `sites.yaml` order. **Never URLs or hosts** |
+| `POST /api/visit {site_id}` | 202 and the visit starts on the worker; 404 unknown site, 503 observer unreachable, 409 replaying or a visit already running |
+| `POST /api/mode {mode}` | forwarded to the client; its 409 for an unsupported mode is passed through |
+| `POST /api/attacker {attacker: baseline\|aware, algo?}` | → observer `POST /model {mode_tag, attacker, algo}`, mode tag = `m0` for the baseline attacker, `m<current mode>` for the defense-aware one (THREAT_MODEL §7) |
+| `POST /api/source {kind: live}` · `{kind: replay, playlist, speed?, loop?}` | forwarded to the observer (playlist = a plain name in `data/playlists/`) |
+| `GET /api/playlists` · `GET /api/results` | playlist names · result cards |
+| `WS /ws` | `snapshot` on connect (30 s packet history, recent segments/predictions/truths, status), then: `packets {source, events, thinned}` (≤ 20 Hz), the observer's `segment_start/end`, `prediction`, `model`, `source`, `replay_item`, `hello` (unchanged), `truth {seg_id, label, kind, via: visit\|replay}`, `visit {stage, …}`, `observer_link`, `status` (~2 Hz: health, client/exit/observer summaries, models, gauges, visit) |
+| `GET /results/<path>` · `GET /` | figures/JSON from `results/` · the built UI |
+
+- **Ground truth (operator side).** A judge visit announces its site when the browser launches; a replay announces its trace id. The next `segment_start` is bound to it (a `truth` message). If that segment is discarded (too short), the truth waits for the next one, but only while its visit or replay item is active, so it never lands on unrelated traffic. Truth goes to the UI only; `tests/threat_model/test_console_label_free.py` checks that no label, URL or host reaches the observer's API.
+- **Gauges (EXPERIMENTS §3.4).** BO = `(Δwire − Δraw) / Δraw` over both directions of the client's tunnel counters between the visit's launch and close (live while it runs). TO = this visit's Navigation Timing load vs the site's median m0 load in `results/baselines/page_load_m0.json` (`cipherpeek eval baselines`). Both are "—" until a visit has been measured. The visit records its tunnel mode; in Mode 0 the TO caption says it is only site/network variation.
+- **Waveform clock.** Live packet times are the observer's epoch; replayed times are virtual. The UI extrapolates the observer's clock from the 2 Hz status (`clock`, `clock_rate` = 1 live, the replay speed in replay), never steps back, and clears the waveform on a source switch.
+- **Mode buttons** come from the client's `/status` → `supported_modes`, the attacker and model buttons from the loaded `/models` pairs; anything unavailable is disabled with the reason as its tooltip.
+
+**UI** (`dashboard/web`, React 19 + Vite + TypeScript, `make web` → `dist/`, `make web-dev` = Vite on :5173 proxying the console). Fonts are bundled from `@fontsource` (B612, B612 Mono, Barlow Condensed); nothing loads from a CDN. Direction **A · Seismograph** (chosen by the user in P6): navy ink, amber = outgoing (above the line), azure = incoming (below), a colour-blind-safe pair always paired with ▲/▼; magenta only for REPLAY.
+- **Live view:** health bar (console link, tunnel client, exit, observer, capture, models, browser, each with a word) · control strip (mode, attacker, model, source) · the waveform (canvas, rolling 30 s, per-2-px column the largest packet per direction, page loads shaded, the early/final guess **pinned onto its load** with ✓/✗ against ground truth) · "What the observer sees" (the last rows of t/direction/length from the packet stream, the forbidden fields struck out and redacted) · the observer's guess (top-3 bars with τ, EARLY provisional / FINAL, UNKNOWN with its reason, ground truth, recent loads; a short segment such as the browser's close burst doesn't replace the last verdict) · site picker (12 monitored sites + a menu of background sites) · BO/TO gauges · the REPLAY banner (full width, magenta frame on the waveform).
+- **Results view:** one card per configured result file (values with `± std` / `x of n`, figures with a lightbox, source path, created_at, git sha).
+- **Layout:** root size `clamp(13px, min(0.95vw, 1.7vh), 22px)` (18 px at 1920×1080, 13 px at 1366×768); grid rows controls / waveform (the rest) / lower row. Screenshots of every state: `docs/screenshots/p6-*.png` (`scripts/dashboard_screens.py`).
 
 ## 15. Evaluation harness & results layout (P4 → P10)
 - `cipherpeek eval <exp>` (P4: `exp1`, `exp4`, `latency`) and `make eval` (everything, P10). Experiment definitions and data selectors are in `configs/experiments.yaml`; search spaces and seeds in `configs/models.yaml`. Features are cached by `(FEATURE_VERSION, data hash)`.
 - `cipherpeek.eval`: `harness` (provenance block, mean ± std, per-variant datasets), `exp1`, `exp4`, `latency`, `plots` (static PNGs: dataviz reference palette, light surface, LIVE / SIMULATED / REPLAY corner badge).
 - `results/<exp>/metrics.json` + figures `*.png`. Every JSON carries `provenance` = `{experiment, label: LIVE|SIMULATED|REPLAY, created_at, git_sha, data_selector, data_hash, n_traces, versions, seeds}`. Re-running an experiment on the same data reproduces its JSON except `created_at` / `git_sha` (P4: checked for Exp 1 and Exp 4, and by unit tests).
 - `results/perf/inference_latency.json`: per-model extraction + predict time per trace (warm, single-threaded), with machine info (no host name).
+- `results/baselines/page_load_m0.json` (P6, `cipherpeek eval baselines`): median m0 page-load time per site, the live TO gauge's reference.
+- `results/phase6/act1_rehearsal.json` (P6, `scripts/dashboard_screens.py --act1`): the Act 1 rehearsal from the dashboard (small n, rehearsal evidence).
 - `results/index.json` lists every artifact (used by the dashboard results view). `docs/RESULTS.md` is **generated** from JSON (P10); no number in it is typed by hand.
 
 ## 16. Configuration files
@@ -350,7 +382,8 @@ Host-side package `cipherpeek.collector` (CLI `cipherpeek collect …` / `cipher
 | `configs/collector.yaml` | browser flags/prefs, timeouts, dwell, quality thresholds, rounds, seeds | P3 |
 | `configs/models.yaml` | `early_n`, seeds, search budget + metrics, algorithms + search spaces (the feature set itself is versioned code) | P4 |
 | `configs/live.yaml` | `(mode_tag, attacker, algo)` → final + early model ids, written by `cipherpeek train`; thresholds and early n come from model meta | P4 (P5 reads it) |
-| `configs/experiments.yaml` | experiment definitions: data selectors, algorithms, variants, figure options; P5: `parity` (selector, models, pre-registered flag rule) and `live_e2e` (model, visits, NFR-1 target) | P4 (P5) |
+| `configs/experiments.yaml` | experiment definitions: data selectors, algorithms, variants, figure options; P5: `parity` (selector, models, pre-registered flag rule) and `live_e2e` (model, visits, NFR-1 target); P6: `baselines.page_load` (the TO reference selector) | P4 (P5, P6) |
+| `configs/console.yaml` | console bind + dist + playlist dir, stack endpoints, UI stream rates/limits, UI settings, the TO baseline path, results-view cards (file + JSON pointers) | P6 |
 | `configs/mode2_points.yaml` | chosen Mode 2 operating points | P8 |
 
 ## 17. Repository layout
@@ -382,7 +415,7 @@ cipherpeek/
 ├── results/                          # committed JSON + PNG outputs
 ├── data/  artifacts/  certs/         # gitignored
 ```
-Import rules (enforced by `tests/threat_model/test_import_boundaries.py`): `features`, `models` and `observer` never import `tunnel`, `collector` or `console`. Only `capture` touches tshark output, IP fields or capture tools, and its public API returns `PacketEvent` only.
+Import rules (enforced by `tests/threat_model/test_import_boundaries.py`): `features`, `models` and `observer` never import `tunnel`, `collector` or `console`. `console` imports only `common` and `collector` and talks to the stack over HTTP/WS (`tests/threat_model/test_console_label_free.py`). Only `capture` touches tshark output, IP fields or capture tools, and its public API returns `PacketEvent` only.
 
 ## 18. Tech stack
 Python 3.12 (uv-managed) · asyncio + `ssl` (TLS 1.3) · FastAPI + uvicorn + websockets · pydantic · numpy · pandas · pyarrow · scikit-learn · xgboost · joblib · matplotlib · playwright (Chromium) · typer · pyyaml · httpx · pytest + pytest-asyncio + hypothesis · ruff · Docker Desktop + Compose v2 · tcpdump + tshark · React + Vite + TypeScript (dashboard) · PyTorch (stretch S1). Exact versions are pinned in `uv.lock` and `package-lock.json`.

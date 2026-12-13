@@ -126,6 +126,13 @@ GitHub refuses to start Actions jobs on private repos while the account has a fa
 - **`observer tail` into a file:** set `PYTHONUNBUFFERED=1`, or the lines sit in Python's buffer until the process exits.
 - **Host-only replay** binds `127.0.0.1:7002`, the same port the stack publishes, so stop the stack first (`make down`).
 
+### Phase 6 notes (2026-12-13)
+- **Dashboard toolchain:** Node v26.8.2 / npm 11.19.1 (already checked by `make doctor`). `dashboard/web` pins Vite 8.4, React 19.3, TypeScript 7.0 and the `@fontsource` fonts (B612, B612 Mono, Barlow Condensed) in `package-lock.json`; `make web` runs `npm ci` + `npm run build` (type-check + Vite) into `dashboard/web/dist/` (gitignored). No runtime CDN: fonts and assets are bundled.
+- **Run it:** `make up`, `make web`, then `uv run cipherpeek console serve` (or `make console`) and open `http://127.0.0.1:8080` in a normal browser tab (full screen on the projector). `make web-dev` serves the UI with hot reload on :5173 and proxies `/api`, `/ws`, `/results` to a running console.
+- **Judge visits from the site picker** open the headed demo Chromium on the Mac's main screen (one window per visit, closed automatically). The first visit after `console serve` takes a few seconds longer (the launcher preflight).
+- **After this phase, `make up` once:** the client's `/status` gained `supported_modes` (the image must be rebuilt for the dashboard's mode buttons to read it; until then the console assumes the current mode only).
+- **Screenshots:** `uv run python scripts/dashboard_screens.py` (stack up, internet, ~3 min; two headed visits) rewrites `docs/screenshots/p6-*.png`; `--act1 github,rust,debian` repeats the Act 1 rehearsal → `results/phase6/act1_rehearsal.json`.
+
 ## 5. Fresh-machine quickstart (finalized in Phase 11)
 ```bash
 # prerequisites: Docker Desktop running, gh logged in

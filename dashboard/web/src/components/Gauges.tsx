@@ -32,11 +32,13 @@ export function Gauges({ status }: { status: Status | null }) {
       <div className="gauge">
         <div className="gauge-head">
           <h3>Bandwidth overhead</h3>
-          <span className="gauge-val">{clientDown ? "disconnected" : isNum(bo) ? signedPct(bo) : DASH}</span>
+          <span className="gauge-val">{isNum(bo) ? signedPct(bo) : DASH}</span>
         </div>
         <Meter value={bo} />
         <p className="sub">
-          {isNum(bo)
+          {clientDown
+            ? "the tunnel client is disconnected, so nothing can be measured"
+            : isNum(bo)
             ? `${g!.bo.live ? "this page load, so far" : `last page load (${g!.bo.site_id})`} · extra bytes on the wire vs real data`
             : "measured on the next page load · extra bytes on the wire vs real data"}
         </p>

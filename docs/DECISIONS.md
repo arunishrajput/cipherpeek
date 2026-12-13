@@ -218,3 +218,35 @@
   - **Parity:** ADR-011 outcome above.
   - **Replay:** unit tests (`tests/unit/test_observer_replay.py`: replayed predictions equal offline predictions; segments equal the stored traces) and integration (`tests/integration/test_live_inference.py`: replay in the container, recording refused, back to live). Host-only replay was checked by hand with the stack down (0 containers): `observer serve --source replay` streamed early + final predictions labelled `replay` for a 3-trace playlist.
   - **Tests:** `make lint test` 388 passed; `make test-int` 19 passed (P5 added `test_live_inference.py`: 3).
+
+## ADR-015 — Console, dashboard and Act 1 (P6)
+- **Status:** Accepted (P6, 2026-12-13).
+- **Context:** The dashboard has to run Act 1 on a projector, honestly. Five constraints:
+  1. it shows the attacker's view and the operator's ground truth side by side, without ever handing a label to the observer (THREAT_MODEL §5.6);
+  2. judge visits must use the browser that collected the training data (ADR-011/012), and Playwright's sync API is single-threaded;
+  3. any component can be down during a demo;
+  4. no number may appear before it is measured (CLAUDE.md rule 2), including BO/TO;
+  5. it must read from about 3 m, at 1920×1080 and 1366×768, with no CDN.
+- **Decision:**
+  1. **One console process, one UI WebSocket.** It forwards the observer's stream in order (pending packets are flushed before any other message), re-batches packets at ≤ 20 Hz and polls client/exit/observer at ~2 Hz. Display thinning (evenly spaced) is counted in every packet message. Each UI client has a bounded queue, so a slow tab loses messages, never the console. A component that is down is `null` + an error, never an exception.
+  2. **Ground truth stays on the console side.** A visit announces its site at launch; a replay's trace id is joined with the index in the console. Each is bound to the next `segment_start` (re-armed past a discarded segment only while its visit or replay item is active). The console sends the observer only `POST /model` and `POST /source` bodies, which carry no labels (`tests/threat_model/test_console_label_free.py`, mutation-checked).
+  3. **Visits on one worker thread.** The thread owns the Playwright session (`open_session(headless=False)`, kept between visits so the preflight runs once) and runs `demo_visit` one at a time. `demo_visit` gained a `progress` callback (waiting, launching, loaded, closing) for the UI. A failure ends that visit and rebuilds the session. The busy flag clears before the final event, so "done" means a new visit may start.
+  4. **Gauges from measured data only.**
+     - BO = client counter deltas between launch and close (both directions), so 0 in Mode 0 by construction.
+     - TO compares the visit with a **measured** per-site median: `cipherpeek eval baselines` → `results/baselines/page_load_m0.json` (median m0 Navigation Timing load over the 560 OK m0 traces, with provenance).
+     - The visit records its tunnel mode. In Mode 0 the TO caption says the number is only site/network variation, because a judge would otherwise read it as the tunnel's cost (rehearsal finding).
+  5. **Data-driven controls.** Mode buttons come from the client's new `supported_modes`; attacker/model buttons from the loaded `/models` pairs (defense-aware maps to `m<mode>`). Phases 7 and 9 need no UI change to enable them.
+  6. **Visual direction A · Seismograph** (the user's pick from three):
+     - the waveform is the hero, with each guess pinned onto the page load it was made from;
+     - colours: navy ink, amber out / azure in (always with ▲/▼), magenta only for REPLAY;
+     - fonts: B612 (Airbus cockpit-display legibility) for the UI, Barlow Condensed only for the verdict and wordmark, B612 Mono for labels and chips;
+     - numbers use B612 with tabular figures, because B612 Mono's full-cell decimal point read as a space ("0. 822") in the first screenshots.
+  7. **Results view from files.** `configs/console.yaml` lists files and JSON pointers, never values. Each value shows its `<file>#<pointer>` source and the card shows the file's provenance label.
+- **Consequences:**
+  - Act 1 runs from the dashboard. Acts 2/3 need only new models and modes (P7/P9): the attacker switch, gauges and replay are already wired.
+  - The judge waits for the whole visit: a quiet tunnel first (`idle_gap_s` + margin), then the browser launch, the load and the cut. In the rehearsal the final guess appeared 7.35–13.39 s after the click (`results/phase6/act1_rehearsal.json`).
+  - The headed judge browser opens on the Mac's main screen. Where it opens relative to the projector is a P11 demo-setup item.
+- **Evidence:**
+  - Unit + threat-model tests: `tests/unit/test_console_stream.py`, `tests/unit/test_console_api.py`, `tests/threat_model/test_console_label_free.py` (`make test`: 425 passed).
+  - Screenshots of every state, with no browser console errors or warnings: `docs/screenshots/p6-*.png` (`scripts/dashboard_screens.py`). The states are idle, live load, final, unknown (w3c, a background site: UNKNOWN, ground truth "correct: not a monitored site"), replay, component disconnected and results.
+  - **Act 1 rehearsal** (`results/phase6/act1_rehearsal.json`, LIVE, git `78101af`, 3 site-picker visits): github 93 %, rust 77 %, debian 65 %. All three were final verdicts matching ground truth, with 0 browser console errors.

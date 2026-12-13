@@ -68,6 +68,7 @@ Let S(s) be the anonymity set of the true site s, with |S| = K.
   - `BO_live = (wire_frame_bytes − raw_frame_bytes) / raw_frame_bytes` over the current or last page load. "Wire" counts every frame byte in both directions (headers + payload + padding + PAD frames); "raw" counts the headers + payload of real frames only. BO_live is therefore 0 in Mode 0 by construction.
   - `TO_live = (page_load_ms of this launcher visit − median m0 page_load_ms for the site) / median m0` (median from `results/baselines/page_load_m0.json`), shown alongside the summed shaping delay reported by both ends.
   - Both show "—" until data exists.
+  - **As built (P6):** BO_live uses the client's counters (it sees every frame of both directions) read at the visit's launch and after its close; it updates live during the visit. The TO reference file is produced by `cipherpeek eval baselines` (median over the OK m0 traces of `baselines.page_load` in `configs/experiments.yaml`, with n and provenance). The shaping delay reads "—" until the tunnel ends report it (P7). In Mode 0, TO_live is only load-time variation against the collection median (no shaping), and the dashboard says so.
 
 ### 3.5 Live / performance
 - **Inference latency:** time from segment cutoff (or early-n reached) to the prediction being emitted, reported as p50/p95 → `results/perf/`. Target < 100 ms (NFR-1).
