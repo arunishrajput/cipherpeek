@@ -41,6 +41,9 @@ def probe_cmd(
     env: EnvOpt,
     only: Annotated[str | None, typer.Option(help="comma-separated site ids (default all)")] = None,
     spares: Annotated[bool, typer.Option(help="also probe the spares")] = True,
+    summarise: Annotated[
+        Path | None, typer.Option(help="only rebuild the JSON from a saved run dir")
+    ] = None,
     out: Annotated[Path | None, typer.Option(help="results JSON path")] = None,
     config: ConfigOpt = None,
     sites: SitesOpt = None,
@@ -58,8 +61,14 @@ def probe_cmd(
     if wanted:
         candidates = [sc.get(i) for i in wanted]
     out = out or repo_root() / "results" / "phase3" / "site_probe.json"
-    with open_session(cfg, sc, data_dir()) as s:
-        res = run_probe(s, env, candidates, {x.id for x in sc.spares}, out)
+    spare_ids = {x.id for x in sc.spares}
+    if summarise:
+        from cipherpeek.collector.probe import summarise_run
+
+        res = summarise_run(summarise, candidates, spare_ids, out)
+    else:
+        with open_session(cfg, sc, data_dir()) as s:
+            res = run_probe(s, env, candidates, spare_ids, out)
     t = res["totals"]
     typer.echo(
         f"wrote {out}: {t['ok']}/{t['attempts']} visits ok; replace: "

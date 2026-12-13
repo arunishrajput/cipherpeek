@@ -7,6 +7,7 @@ lines in data/probe/phase3/<run_id>/visits.jsonl), so they never mix with a data
 file names sites by label only: no URLs or hosts (final host is a boolean).
 """
 
+import json
 import statistics
 from collections import Counter
 from pathlib import Path
@@ -20,7 +21,10 @@ from cipherpeek.collector.run import Session, execute, index_record
 from cipherpeek.collector.visit import VisitOutcome
 from cipherpeek.common.provenance import git_sha, run_id, utc_now, write_json
 
-RECOMMENDATION_RULE = "keep if every probe visit passed the quality rules, else replace"
+RECOMMENDATION_RULE = (
+    "keep if every probe visit passed the quality rules and none hit a segmenter cap "
+    "(a cap means persistent streaming or autoplay media, DATASET.md §12.3), else replace"
+)
 
 
 def dist(values: list[float]) -> dict[str, Any]:
@@ -47,7 +51,11 @@ def summarise_site(site: Site, spare: bool, rows: list[index.IndexRecord]) -> di
         "spare": spare,
         "visits": len(rows),
         "ok": len(ok),
-        "recommendation": "keep" if rows and len(ok) == len(rows) else "replace",
+        "recommendation": (
+            "keep"
+            if rows and len(ok) == len(rows) and not any(r.cap_hit for r in rows)
+            else "replace"
+        ),
         "reasons": dict(Counter(r.reject_reason for r in rows if r.reject_reason)),
         "loaded": len(loaded),
         "nav_errors": dict(Counter(r.nav_error for r in rows if r.nav_error)),
@@ -73,17 +81,37 @@ def run_probe(
     visits = s.cfg.probe.visits
     slots = plan(candidates, range(1, visits + 1), 1, 1, s.cfg.rounds.seed)
     lines_path = s.data / "probe" / "phase3" / rid / "visits.jsonl"
-    rows: dict[str, list[index.IndexRecord]] = {c.id: [] for c in candidates}
 
     def record(slot: Slot, attempt: int, o: VisitOutcome, v: Verdict) -> None:
-        r = index_record(s, slot, attempt, o, v, env, mode_tag, 0)
-        index.append(lines_path, r)
-        rows[slot.site_id].append(r)
+        index.append(lines_path, index_record(s, slot, attempt, o, v, env, mode_tag, 0))
 
     limits = {x.key: 1 for x in slots}  # no retries: the probe measures the raw failure rate
-    summary = execute(s, slots, {}, limits, env, mode_tag, 0, record, label="probe ")
+    execute(s, slots, {}, limits, env, mode_tag, 0, record, label="probe ")
     pre = s.launcher.preflight_result
     assert pre is not None
+    meta = {
+        "chromium": pre.chromium_version,
+        "collector_version": s.collector_version,
+        "segmenter_version": s.seg.version,
+        "user_agent_overridden": pre.user_agent is not None,
+        "seed": s.cfg.rounds.seed,
+        "min_site_gap_s": s.cfg.rounds.min_site_gap_s,
+    }
+    write_json(lines_path.with_name("meta.json"), {"env": env, "visits": visits, **meta})
+    return summarise_run(lines_path.parent, candidates, spare_ids, out)
+
+
+def summarise_run(
+    run_dir: Path, candidates: list[Site], spare_ids: set[str], out: Path
+) -> dict[str, Any]:
+    """(Re)build the results JSON from a probe run's saved lines (data/probe/phase3/<run_id>/)."""
+    meta = json.loads((run_dir / "meta.json").read_text())
+    recs = index.read(run_dir / "visits.jsonl")
+    rows: dict[str, list[index.IndexRecord]] = {c.id: [] for c in candidates}
+    for r in recs:
+        if r.site_id in rows:
+            rows[r.site_id].append(r)
+    rid = run_dir.name
     sites = [summarise_site(c, c.id in spare_ids, rows[c.id]) for c in candidates]
     result = {
         "experiment": "phase3-site-probe",
@@ -92,25 +120,25 @@ def run_probe(
         "git_sha": git_sha(),
         "run_id": rid,
         "raw_data": f"data/probe/phase3/{rid}/ (local only, gitignored)",
-        "env": env,
+        "env": meta["env"],
         "versions": {
-            "chromium": pre.chromium_version,
-            "collector_version": s.collector_version,
-            "segmenter_version": s.seg.version,
+            "chromium": meta["chromium"],
+            "collector_version": meta["collector_version"],
+            "segmenter_version": meta["segmenter_version"],
         },
         "protocol": {
-            "visits_per_site": visits,
+            "visits_per_site": meta["visits"],
             "retries": 0,
-            "seed": s.cfg.rounds.seed,
-            "min_site_gap_s": s.cfg.rounds.min_site_gap_s,
+            "seed": meta["seed"],
+            "min_site_gap_s": meta["min_site_gap_s"],
             "quality_reasons": list(REASONS),
             "recommendation_rule": RECOMMENDATION_RULE,
-            "user_agent_overridden": pre.user_agent is not None,
+            "user_agent_overridden": meta["user_agent_overridden"],
         },
         "totals": {
-            "attempts": summary.attempts,
-            "ok": summary.ok,
-            "quarantined": dict(summary.quarantined),
+            "attempts": len(recs),
+            "ok": sum(1 for r in recs if r.status == "ok"),
+            "quarantined": dict(Counter(r.reject_reason for r in recs if r.status != "ok")),
             "sites_keep": sum(1 for x in sites if x["recommendation"] == "keep"),
             "sites_replace": sum(1 for x in sites if x["recommendation"] == "replace"),
         },
