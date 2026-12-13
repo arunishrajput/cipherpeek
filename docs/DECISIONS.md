@@ -177,3 +177,29 @@
   - `results/perf/inference_latency.json` (git `d4191c1`), extract + predict per trace, p50: RF final 10.14 ms, XGB final 0.33 ms.
   - **Reproducibility:** Exp 1 and Exp 4 were each run twice; the JSON was identical except `created_at` / `git_sha`, and the figures were byte-identical. Retraining reproduced the same model ids.
   - Unit tests: `tests/unit/test_features_*.py`, `test_models_*.py`, `test_eval_*.py`. Threat-model tests: `tests/threat_model/test_feature_inputs.py`, `test_no_forbidden_in_artifacts.py`, `test_import_boundaries.py` (label index).
+
+## ADR-014 — Live inference, replay and the demo launcher (P5)
+- **Status:** Accepted (P5, 2026-12-13).
+- **Context:** P5 turns the observer into a live attacker and adds the demo's fallback. Five constraints:
+  1. the observer may never read the label index (THREAT_MODEL §5.6), yet replay must play chosen traces;
+  2. a model swap must never mix two models inside one page load;
+  3. model compute must not disturb capture or segmentation;
+  4. NFR-1's latency must be reported honestly, although the cut itself lags the silence by design (ADR-004);
+  5. the demo browser must behave like the collection browser (ADR-011/012).
+- **Decision:**
+  1. **Default live model: RF** (`configs/observer.yaml` → `inference.default_model`). Both algorithms fit the budget offline (p50 RF final 10.14 ms, XGB 0.33 ms; `results/perf/inference_latency.json`). Exp 4 ties them on AUPRC, but RF has the lower FPR at τ, most of all for the early model (RF early 0.1100 ± 0.0962 vs XGB early 0.2000 ± 0.2271; `results/exp4/metrics.json`), and early predictions are what the audience sees first. XGB stays one `POST /model` away.
+  2. **Preload, check, never fail on models.** Every `configs/live.yaml` pair loads through `registry.load` with the running versions. An entry that fails is reported in `/models` and never used, so capture and recording keep working (e.g. on a fresh clone). The service refuses a bank checked against another segmenter.
+  3. **Bind the pair at segment start.** A swap applies from the next segment, so the early and final predictions of one load always come from the same pair.
+  4. **Early at n, final at cutoff, inline.** The early model predicts once the open segment holds its meta's `truncate_n` packets; the final model predicts when a kept segment closes. Predictions run inline in the event loop (measured in milliseconds); the capture queue absorbs packets meanwhile, and a model error is counted, never fatal. Every kept segment is predicted, including a follow-up after the load: the demo launcher closes the browser once the load is cut, so follow-ups are rare, and `eval live-e2e` counts them.
+  5. **Latency = trigger → WebSocket hand-off,** measured in the observer (`latency_ms`). The cut's own delay after the silence deadline is reported separately (`cutoff_lag_ms`), not hidden inside or left out.
+  6. **Label-free replay.** A playlist holds `traces/...` paths only (strict schema). Operator-side `cipherpeek demo playlist` reads the index and writes it.
+     - Virtual clock: times start at 0, and each later trace starts `gap_s` (> `idle_gap_s`) after the previous one, so each trace is cut as exactly one segment. `now()` is capped at the next packet, so a tick can't cut early.
+     - The live capture keeps running during replay (counted, not segmented), so the container stays healthy.
+     - A switch finishes the open segment (`eof`) and starts a fresh segmenter with continuing ids. Recording is refused while replaying, and a switch is refused while recording.
+     - API playlists are plain names inside `replay.playlist_dir`. Host-only replay binds 127.0.0.1.
+  7. **Demo launcher = the collection launcher, headed.** `demo visit` reuses `collector.run.open_session` (preflight, clock offset) and `Launcher(headless=False)`. Its dwell ends when the observer's segmenter has closed a kept segment since the visit began (`/status` counters), within the collection dwell bounds. It arms no recording and passes no label.
+  8. **Parity design (ADR-011's check).** Rounds alternate headed and headless in one session (H L L H H L, `scripts/collect_parity.sh`), so drift since the m0 collection hits both groups alike. Lines are `kind: parity` under `parity-m0` and record `headless`. The flag rule (`parity.flag_drop` = 0.10 on the primary final model's correct-at-τ rate) was fixed before the data was collected.
+- **Consequences:**
+  - The dashboard (P6) gets every message it needs from one WebSocket: packets, segments, predictions, and model/source changes, each tagged `live` or `replay`.
+  - A replayed trace's predictions equal the offline predictions for that file (unit test), so replay is a faithful fallback, clearly labelled.
+  - The index gained an optional field (`headless`). Old lines read as `null` and no `data_hash` changed.

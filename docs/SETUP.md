@@ -119,6 +119,13 @@ GitHub refuses to start Actions jobs on private repos while the account has a fa
   2. `uv run python tests/unit/test_features_tabular.py --regen`;
   3. retrain and re-run the experiments. The registry refuses old models.
 
+### Phase 5 notes (2026-12-13)
+- **No new dependencies.** The WebSocket recorder for `eval live-e2e` uses `websockets.sync` (already locked, 17.4).
+- **Models in the container:** the observer mounts `artifacts/` read-only and loads `configs/live.yaml`'s models at start-up (`curl -s 127.0.0.1:7002/models`). The scikit-learn/XGBoost pickles trained on the macOS host load in the Linux container because both use the same `uv.lock` versions. After `cipherpeek train`, run `make up` (it rebuilds the image, which carries `configs/live.yaml`).
+- **Headed browser windows:** `demo visit`, `eval live-e2e` and the headed parity rounds open real Chromium windows on the Mac's screen, one per visit. Don't click in them or use the tunnel meanwhile.
+- **`observer tail` into a file:** set `PYTHONUNBUFFERED=1`, or the lines sit in Python's buffer until the process exits.
+- **Host-only replay** binds `127.0.0.1:7002`, the same port the stack publishes, so stop the stack first (`make down`).
+
 ## 5. Fresh-machine quickstart (finalized in Phase 11)
 ```bash
 # prerequisites: Docker Desktop running, gh logged in
