@@ -250,3 +250,48 @@
   - Unit + threat-model tests: `tests/unit/test_console_stream.py`, `tests/unit/test_console_api.py`, `tests/threat_model/test_console_label_free.py` (`make test`: 424 passed; `make test-int`: 19 passed).
   - Screenshots of every state, with no browser console errors or warnings: `docs/screenshots/p6-*.png` (`scripts/dashboard_screens.py`). The states are idle, live load, final, unknown (w3c, a background site: UNKNOWN, ground truth "correct: not a monitored site"), replay, component disconnected and results.
   - **Act 1 rehearsal** (`results/phase6/act1_rehearsal.json`, LIVE, git `78101af`, 3 site-picker visits): github 93 %, rust 77 %, debian 65 %. All three were final verdicts matching ground truth, with 0 browser console errors.
+
+## ADR-016 — Shaping engine, live mode switching and Mode 1 (P7)
+- **Status:** Accepted (P7, 2026-12-13).
+- **Context:** Phase 7 adds the first defense. Five constraints:
+  1. Defenses only add bytes, packets or delay; they never drop or reorder real data (CLAUDE.md rule 5).
+  2. Modes switch live, without restarting the browser or the tunnel.
+  3. Mode 0 must not change: the m0 dataset and models were made before the refactor.
+  4. Idle-gap segmentation (2.5 s) must keep working in defended modes.
+  5. A defense-aware attacker must be trained on exactly the traffic it faces.
+- **Decision:**
+  1. **One shaper per session and end** (`cipherpeek.tunnel.shaper`), between the mux and the TLS writer. Every frame goes through `Shaper.send`, which hands it to the current policy and writes the resulting wire frames at once, in order. Sending is synchronous, so a policy swap always lands on a frame boundary. Policies (`cipherpeek.tunnel.policies`) are stateless and shared by all sessions: `Mode0Passthrough` (the identity) and `Mode1NaivePadding`.
+  2. **Mode switching over CONTROL** (`cipherpeek.tunnel.control`):
+     - `PUT /mode` swaps the client's policy at once and sends `{"op":"set_mode","seq","mode","config_id"}`. The exit swaps only if it supports the mode **and** its own config id for it matches, then acknowledges in the new mode. Otherwise it answers `ok:false` (`unsupported_mode` | `config_mismatch`) and keeps its mode, and the client reverts.
+     - The PUT returns once the ack arrives: 409 means unavailable or refused, 504 means no ack within `shaping.control_ack_timeout_s` (the client keeps the new mode).
+     - Every session starts in Mode 0 at both ends. After a reconnect the client sends its mode first, synchronously, before any OPEN, so no stream on the new session runs in the wrong mode.
+     - `/status` reports `mode_client`, `mode_exit`, `config_id`, `mode_tag` and `synced`. The exit's `/stats` reports the mode tag of each session.
+  3. **Mode 1 = bucket padding + Poisson PAD frames** (`configs/tunnel.yaml` → `shaping.mode1`):
+     - Every frame is padded up to the next of the buckets 512 / 1024 / 1426 B. 1426 B is the largest frame that fits one packet (§5). DATA above 1426 B is split into ≤ 1416 B payload chunks first, with FIN only on the last.
+     - PAD frames of a uniformly random bucket size follow a Poisson process at 20 per second per direction while active.
+     - Mode 1 never holds a frame back. Its parameters are a deliberately naive point, chosen before any Mode 1 data existed; Exp 2 measures what it does.
+  4. **Activity = application data.** A direction's end is active for `active_window_ms` (500) after a stream was opened (OPEN/OPEN_OK) or DATA with payload was sent or received at that end. Teardown (FIN, CLOSE), WINDOW, CONTROL and PAD don't count. So a mode switch on an idle tunnel, or a browser closing, doesn't start a cover burst.
+     - This refines ARCHITECTURE §6.3's "real data within the window"; it is the same rule at both ends.
+     - Cover stops ≤ 0.5 s after the last data, well inside the segmenter's 2.5 s gap.
+  5. **Cover only fills gaps.** A PAD frame is skipped while the TLS transport still holds unsent bytes, so cover never queues behind, or delays, real data (`cover_skipped` in `/status` and `/stats`).
+  6. **Config id = sha256 of `{algo, params}`, first 8 hex digits.** `params` is the mode's `configs/tunnel.yaml` section; `algo` is the policy's behaviour version (`Mode1NaivePadding.ALGO = 1`). Traffic shaped by different code therefore never shares a mode tag, like the segmenter/feature versions (rule 3). The P7 Mode 1 tag is **`m1-62992b9a`**; the parameters are in `data/defense_configs/62992b9a.json`.
+  7. **The defense's randomness is unseeded** (`random.SystemRandom`), because an observer must not be able to predict it. Experiments keep their fixed, recorded seeds; unit tests inject a seeded RNG.
+  8. **Counters.**
+     - `pad` and `dummy` bytes are counted per direction on both ends (`wire = real + pad + dummy`).
+     - `*_delay_ms` is the shaping delay each end adds to what it sends. It is 0 in Modes 0 and 1 by construction; Mode 2 (P9) is the first mode that holds frames.
+     - The collector records each visit's `shaping_delay_ms` (client up + exit down), `defense_config_id` and pad/dummy counter deltas. The console shows the same delay on the TO gauge.
+     - **BO_live counts padding and PAD frames only.** The 10 B header of each extra chunk from splitting, and the per-record TLS overhead, count as "real". The offline BO from the traces (Exp 2) includes everything.
+  9. **Defense-aware = the exact mode tag.** The console maps the aware attacker to the client's `mode_tag` (`m1-<id>`), not to `m<mode>`. A mode switch moves an active aware attacker to the new mode's model, or to the baseline (Mode 0, or no model loaded).
+  10. **The collector puts the tunnel into the tag's mode.**
+      - `collect run --mode-tag m1-<id>` switches live and refuses a tag whose id differs from the running tunnel's or from this checkout's `configs/tunnel.yaml`.
+      - It writes the defense config file and re-applies the mode after a stack restart (`ModeMismatch`).
+      - `pilot-m1-<id>` keeps a pilot apart, as `pilot-m0` did.
+  11. **The demo browser's close burst is tagged by the console.** Closing a browser sends TLS close_notify alerts, which are application data, so in Mode 1 they start cover traffic. In the pilot two close-burst segments passed the 50-packet floor (78 and 51 packets) and were classified. The console knows when it closed the browser: the next segment starting within `stream.close_burst_window_s` (3 s) gets a console-side `kind: close` truth. The dashboard keeps the page's verdict and labels that segment "the demo browser closing (not a page load)". The observer is unchanged and still label-free. The dataset is unaffected: a recording ends at the page load's cut, and the quality rules reject a trace that contains the close.
+- **Known limitation: TCP can merge records.** What Mode 1 guarantees on the wire is that every TLS record is a bucket. A record normally travels alone as one TCP segment, but when the sender is congestion-window-limited the kernel packs queued records into MSS-sized segments.
+  - Observed: 1 of 784 and 1 of 3095 up-direction packets in full-speed 1 MB / 4 MB uploads to the test origin. Downloads and page workloads were all on buckets. Terminal-only probe, not saved.
+  - Pacing writes on the kernel's unsent queue would avoid it, but asyncio's SSL transport doesn't expose that cleanly, and it would add delay to a deliberately naive mode.
+  - The integration test checks records strictly. The packet-level share on real page loads is measured in `results/phase7/mode1_size_hist.json`.
+- **Consequences:**
+  - The dashboard's Mode 1 button and Defense-aware button enable themselves (supported modes, loaded pairs).
+  - Mode 2 (P9) plugs into the same shaper. It will add a release queue (and so a non-zero shaping delay) and a `template` CONTROL op.
+  - Changing Mode 1's code means bumping `ALGO`, which makes a new tag and needs a new dataset.

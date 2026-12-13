@@ -151,34 +151,52 @@ Header = 10 B. Frame types (final):
 - TLS server on `network.exit_ip:8443` only (tunnelnet, never egressnet). `OPEN` → `asyncio.open_connection` with happy-eyeballs fallback and `exit.connect_timeout_s` → `OPEN_OK`/`OPEN_ERR`, then pumps data both ways with half-close and per-stream credit (§5.1).
 - Neither end logs hostnames above DEBUG; INFO logs carry only session and connection events. Verified after the P1 live browser smoke: 0 hostname matches in the client and exit logs.
 
-### 6.3 Shaping engine (P7)
-Both ends have a per-direction **shaper** between the mux and the TLS writer:
+### 6.3 Shaping engine (P7 — final, ADR-016)
+Both ends have a **shaper** (`cipherpeek.tunnel.shaper`) per session, between the mux and the TLS writer. Each end shapes the direction it sends (client: up; exit: down):
 
 ```
-mux (real frames) ──► Shaper[policy] ──► TLS writer ──► TCP
-                         ▲
-              policy: Mode0Passthrough | Mode1NaivePadding | Mode2Morphing
+mux (real frames) ──► Shaper.send ──► policy.shape(frame) → wire frames ──► TLS writer ──► TCP
+                       Shaper.run (cover): policy.cover_gap / cover_frame while active
+              policy: Mode0Passthrough | Mode1NaivePadding | (Mode2Morphing, P9)
 ```
-- The policy decides the wire frame sizes (padding), when PAD frames are injected, and when frames are released (delay).
-- **Invariant:** all real bytes go out, in order, per stream. Policies may only add padding, PAD frames and delay.
-- **Activity rule:** defenses emit cover traffic only while a direction is *active* (real data within the last `active_window_ms`) and during a defined tail. They are silent while idle, so idle-gap segmentation still works (§9). This is a deliberate, documented limitation.
-- **Mode 1** (P7): pad each frame up to the next bucket in `configs/tunnel.yaml` (default buckets 512 / 1024 / 1426 B), plus Poisson PAD frames at rate λ while active, in both directions.
+- **Sending is synchronous.** `Session.send_nowait` → `Shaper.send` writes every wire frame at once, in order, so a policy swap always lands on a frame boundary. The policy decides the wire frame sizes (padding, splitting) and the cover traffic (PAD frames). Mode 2 (P9) adds release delay.
+- **Invariant:** all real bytes go out, in order, per stream. Policies may only add padding, PAD frames and delay. Property tests: `tests/unit/test_shaper.py`.
+- **Activity rule:** an end is *active* for `active_window_ms` after application data moved (OPEN/OPEN_OK, or DATA with payload, sent or received). Teardown (FIN, CLOSE), WINDOW, CONTROL and PAD don't count. Cover traffic runs only while active, so it stops ≤ `active_window_ms` after the last data and idle-gap segmentation keeps working (§9). This is a deliberate, documented limitation.
+- **Cover only fills gaps:** a PAD frame is skipped while the TLS transport holds unsent bytes (`cover_skipped`).
+- **Mode 0** (`Mode0Passthrough`) is the identity: P1–P6 frames, unchanged. Evidence: `results/phase7/mode0_regression.json`, the same test-origin workload before and after the refactor, with a KS distance rule fixed before the post capture (pass).
+- **Mode 1** (`Mode1NaivePadding`, `configs/tunnel.yaml` → `shaping.mode1`):
+  - every frame is padded to the next bucket (512 / 1024 / 1426 B);
+  - DATA above the top bucket is split into ≤ 1416 B payload chunks (FIN on the last);
+  - PAD frames of a random bucket size follow a Poisson process at `pad_rate_hz` (20) per direction while active;
+  - no delay.
+  - On the wire every TLS record is a bucket. Packets are too unless TCP merges queued records under congestion (ADR-016; measured share in `results/phase7/mode1_size_hist.json`).
+- **Config id and mode tag:** `config_id` = first 8 hex of sha256 of `{algo, params}` (the policy's `ALGO` + its YAML section); mode tag `m<mode>-<config_id>` (P7: `m1-62992b9a`). Both ends build the same policy book from the same `configs/tunnel.yaml`.
+- **Randomness** comes from `random.SystemRandom` (unseeded on purpose); tests inject a seeded RNG.
 - **Mode 2** (P8/P9): see §6.6.
 
-### 6.4 Control & live mode switching (P7)
-- `PUT /mode` on the client control API swaps the client policy at the next frame boundary and sends `CONTROL{op:"set_mode", mode, config_id, seq}` to the exit, which swaps its own policy and acknowledges.
-- Open streams are never interrupted, and neither the browser nor the tunnel is restarted. `GET /status` reports `mode_client`, `mode_exit` and `synced`.
-- Since P6 the client's `/status` also lists `supported_modes` (P1–P6: `[0]`); the dashboard enables its mode buttons from it.
+### 6.4 Control & live mode switching (P7 — final, ADR-016)
+- `PUT /mode {mode}` on the client control API:
+  1. swaps the client's policy immediately;
+  2. sends `CONTROL {"op":"set_mode","seq","mode","config_id"}` (`cipherpeek.tunnel.control`);
+  3. waits for `CONTROL {"op":"ack","seq","ok","mode","config_id","error"}`.
+- The exit applies the request only if it supports the mode and its own config id matches. It then acks in the new mode (the ack is already shaped by it). Otherwise it refuses (`unsupported_mode` | `config_mismatch`), keeps its mode, and the client reverts.
+- Responses: 200 = both ends switched; 409 = unavailable or refused; 504 = no ack within `shaping.control_ack_timeout_s` (the client keeps the mode and re-syncs on reconnect).
+- **Sessions start in Mode 0 at both ends.** On (re)connect the client sends its mode before anything else on the new session.
+- Open streams are never interrupted, and neither the browser nor the tunnel is restarted. Tests:
+  - `tests/unit/test_tunnel_modes.py`: switching six times during a 24 MB in-process download, a config mismatch, re-sync after an exit restart;
+  - `tests/integration/test_mode_switching.py`: 0→1→0 eight times during a 50 MB download over tunnelnet, byte-exact, no reconnect.
+- `GET /status`: `mode` (= `mode_client`), `mode_exit`, `config_id`, `mode_tag`, `synced`, `supported_modes` (P7: `[0, 1]`), `shaping.cover_sent/skipped`. Exit `GET /stats`: `modes` (the mode tag per session), `mode_switches`, `shaping`.
+- A malformed or unexpected CONTROL message is a protocol error, so the session is dropped.
 
-### 6.5 Counters & overhead (P1 skeleton, P7 complete)
-- The client sees **every** frame in both directions after decryption, so it can count everything itself. **P1 definitions:**
-  - Both ends keep cumulative counters per direction (`up` = client→exit, `down` = exit→client).
-  - `*_real` is the header + payload of non-PAD frames; `*_wire` is every frame byte; `*_pad` is padding inside real frames; `*_dummy` is whole PAD frames; `*_frames` is the frame count.
+### 6.5 Counters & overhead (P7 — final)
+- The client sees **every** frame in both directions after decryption, so it can count everything itself.
+  - Both ends keep cumulative counters per direction (`up` = client→exit, `down` = exit→client): `*_real` (header + payload of non-PAD frames), `*_wire` (every frame byte), `*_pad` (padding inside real frames), `*_dummy` (whole PAD frames), `*_frames`, and `*_delay_ms`.
   - `wire = real + pad + dummy`, so Mode 0 has `wire == real` by construction (unit + integration tests).
   - Counts are frame (TLS plaintext) bytes; each record adds 22 B on the wire (§5).
   - Served at client `GET /counters` and `/status`, and at exit `GET /stats`.
-- Each end tracks the **shaping delay** it adds: the time from a frame being ready to it being sent, beyond Mode 0 behaviour. The exit reports its share via `/stats` (out of band).
-- Live BO/TO gauge formulas are defined in `EXPERIMENTS.md` §3.4. Offline BO/TO come from stored traces and page-load times.
+- **Shaping delay:** each end counts the time its shaper holds frames it sends (`up_delay_ms` at the client, `down_delay_ms` at the exit). It is 0 in Modes 0 and 1, which never hold a frame. The total for a visit is client up + exit down: the collector stores it as `shaping_delay_ms`, and the console shows it on the TO gauge.
+- **BO_live** = (wire − real) / real over both directions between a visit's launch and close (EXPERIMENTS §3.4). It counts padding and PAD frames. The extra chunk headers from splitting count as real. Offline BO from the traces (Exp 2) includes everything.
+- Offline BO/TO come from stored traces and page-load times (`cipherpeek eval exp2` → `results/exp2/overhead_m1.json`).
 
 ### 6.6 Mode 2 — Chameleon-inspired morphing (sketch; finalized in ADR-007, P8)
 - **Representation:** traces as burst sequences (runs of the same direction, with byte counts and timing).
@@ -276,7 +294,7 @@ Pipeline: `Source (live capture | replay) → Segmenter → recorder + inference
 - **Host-only replay** (fallback ladder rung C, `DEMO_RUNBOOK.md`): `uv run cipherpeek observer serve --source replay [--playlist data/playlists/<name>.json] [--speed S] [--loop]` runs with no capture at all (Docker can be stopped) and binds `127.0.0.1` by default. `POST /source` can start or change the replay later.
 
 ## 11. Collector & browser launcher (P3 — final, ADR-011, ADR-012)
-Host-side package `cipherpeek.collector` (CLI `cipherpeek collect …` / `cipherpeek data …`). It talks to the stack only over the client (:7001) and observer (:7002) HTTP APIs, and to sites only through the SOCKS5 proxy (:1080).
+Host-side package `cipherpeek.collector` (CLI `cipherpeek collect …` / `cipherpeek data …`). It talks to the stack only over the client (:7001), observer (:7002) and (P7) exit stats (:7003) HTTP APIs, and to sites only through the SOCKS5 proxy (:1080).
 
 | Module | Role |
 |---|---|
@@ -295,6 +313,7 @@ Host-side package `cipherpeek.collector` (CLI `cipherpeek collect …` / `cipher
 - **Clock:** observer timestamps (`started_at`) are converted to the host clock with an offset measured at session start (lowest-RTT `/status` sample).
 - **Segmenter parameters** (`idle_gap_s`, version) are read from the observer's `/status`, never copied. The confirm-idle margin `idle_confirm_s` equals the observer's `tick_lag_s` (unit test).
 - **Parity runs (P5, ADR-011/014):** `collect run --kind parity --headed` labels lines `kind: parity` under their own tag (`parity-m0`), and every index line now records the browser mode (`headless`; older lines are `null` = headless). `scripts/collect_parity.sh` alternates headed and headless rounds in one session; `cipherpeek eval parity` scores the live models on them.
+- **Defended modes (P7, ADR-016):** the mode tag names the mode and parameter set (`m1-<config_id>`; `pilot-m1-<id>` keeps a pilot apart). `collect run` switches the tunnel into it live, refuses a tag whose id differs from the running tunnel's or from this checkout's `configs/tunnel.yaml`, writes `data/defense_configs/<id>.json`, and re-applies the mode if a visit finds the tunnel out of it (`ModeMismatch`, e.g. after a restart). Each index line records `defense_config_id`, the visit's `shaping_delay_ms` (client up + exit down) and pad/dummy counter deltas.
 - **Import rules:** the collector is operator-side. The observer path never imports it (`tests/threat_model/test_import_boundaries.py`), and it never hands the observer a label: only a random trace id and a label-free path.
 
 ## 12. Features & models (P4 — final, ADR-013)
@@ -357,10 +376,10 @@ Host-side package `cipherpeek.collector` (CLI `cipherpeek collect …` / `cipher
 - **Ground truth (operator side).** A judge visit announces its site when the browser launches; a replay announces its trace id. The next `segment_start` is bound to it (a `truth` message). If that segment is discarded (too short), the truth waits for the next one, but only while its visit or replay item is active, so it never lands on unrelated traffic. Truth goes to the UI only; `tests/threat_model/test_console_label_free.py` checks that no label, URL or host reaches the observer's API.
 - **Gauges (EXPERIMENTS §3.4).** BO = `(Δwire − Δraw) / Δraw` over both directions of the client's tunnel counters between the visit's launch and close (live while it runs). TO = this visit's Navigation Timing load vs the site's median m0 load in `results/baselines/page_load_m0.json` (`cipherpeek eval baselines`). Both are "—" until a visit has been measured. The visit records its tunnel mode; in Mode 0 the TO caption says it is only site/network variation.
 - **Waveform clock.** Live packet times are the observer's epoch; replayed times are virtual. The UI extrapolates the observer's clock from the 2 Hz status (`clock`, `clock_rate` = 1 live, the replay speed in replay), never steps back, and clears the waveform on a source switch.
-- **Mode buttons** come from the client's `/status` → `supported_modes`, the attacker and model buttons from the loaded `/models` pairs; anything unavailable is disabled with the reason as its tooltip.
+- **Mode buttons** come from the client's `/status` → `supported_modes`, the attacker and model buttons from the loaded `/models` pairs; anything unavailable is disabled with the reason as its tooltip. **Defense-aware** = the model trained on the client's exact `mode_tag` (`m1-<config_id>`); a mode switch moves an active aware attacker to the new mode's model, or to the baseline (P7, ADR-016). While the exit hasn't acknowledged a switch, the mode label says "exit syncing…".
 
 **UI** (`dashboard/web`, React 19 + Vite + TypeScript, `make web` → `dist/`, `make web-dev` = Vite on :5173 proxying the console). Fonts are bundled from `@fontsource` (B612, B612 Mono, Barlow Condensed); nothing loads from a CDN. Direction **A · Seismograph** (chosen by the user in P6): navy ink, amber = outgoing (above the line), azure = incoming (below), a colour-blind-safe pair always paired with ▲/▼; magenta only for REPLAY.
-- **Live view:** health bar (console link, tunnel client, exit, observer, capture, models, browser, each with a word) · control strip (mode, attacker, model, source) · the waveform (canvas, rolling 30 s, per-2-px column the largest packet per direction, page loads shaded, the early/final guess **pinned onto its load** with ✓/✗ against ground truth) · "What the observer sees" (the last rows of t/direction/length from the packet stream, the forbidden fields struck out and redacted) · the observer's guess (top-3 bars with τ, EARLY provisional / FINAL, UNKNOWN with its reason, ground truth, recent loads; a short segment such as the browser's close burst doesn't replace the last verdict) · site picker (12 monitored sites + a menu of background sites) · BO/TO gauges · the REPLAY banner (full width, magenta frame on the waveform).
+- **Live view:** health bar (console link, tunnel client, exit, observer, capture, models, browser, each with a word) · control strip (mode, attacker, model, source) · the waveform (canvas, rolling 30 s, per-2-px column the largest packet per direction, page loads shaded, the early/final guess **pinned onto its load** with ✓/✗ against ground truth) · "What the observer sees" (the last rows of t/direction/length from the packet stream, the forbidden fields struck out and redacted) · the observer's guess (top-3 bars with τ, EARLY provisional / FINAL, UNKNOWN with its reason, ground truth, recent loads; a short segment doesn't replace the last verdict; from P7 the demo browser's close burst, which can pass the 50-packet floor in Mode 1, is tagged by the console (`kind: close`, within `stream.close_burst_window_s` of closing the browser) and never takes the verdict panel: it reads "the demo browser closing its connections (not a page load)" and its pin is labelled "browser close") · site picker (12 monitored sites + a menu of background sites) · BO/TO gauges · the REPLAY banner (full width, magenta frame on the waveform).
 - **Results view:** one card per configured result file (values with `± std` / `x of n`, figures with a lightbox, source path, created_at, git sha).
 - **Layout:** root size `clamp(13px, min(0.95vw, 1.7vh), 22px)` (18 px at 1920×1080, 13 px at 1366×768); grid rows controls / waveform (the rest) / lower row. Screenshots of every state: `docs/screenshots/p6-*.png` (`scripts/dashboard_screens.py`).
 
@@ -376,14 +395,14 @@ Host-side package `cipherpeek.collector` (CLI `cipherpeek collect …` / `cipher
 ## 16. Configuration files
 | File | Contents | Created |
 |---|---|---|
-| `configs/tunnel.yaml` | ports, IPs, frame sizes, Mode 1/2 params, netem | P1 (P7, P9) |
+| `configs/tunnel.yaml` | ports, IPs, frame sizes; P7: `shaping` (ack timeout, `mode1` buckets / PAD rate / active window, hashed into the config id) | P1 (P7, P9) |
 | `configs/observer.yaml` | capture (subnet, endpoints, port, snaplen, buffers), segmenter params, service (port, data dir, ticks, WS batching, recording limits), inference (default model pair), replay (gap, speed, max speed, playlist dir) | P2 (P5) |
 | `configs/sites.yaml` | monitored + unmonitored sites (id, url, kind, notes) | P3 |
 | `configs/collector.yaml` | browser flags/prefs, timeouts, dwell, quality thresholds, rounds, seeds | P3 |
 | `configs/models.yaml` | `early_n`, seeds, search budget + metrics, algorithms + search spaces (the feature set itself is versioned code) | P4 |
 | `configs/live.yaml` | `(mode_tag, attacker, algo)` → final + early model ids, written by `cipherpeek train`; thresholds and early n come from model meta | P4 (P5 reads it) |
-| `configs/experiments.yaml` | experiment definitions: data selectors, algorithms, variants, figure options; P5: `parity` (selector, models, pre-registered flag rule) and `live_e2e` (model, visits, NFR-1 target); P6: `baselines.page_load` (the TO reference selector) | P4 (P5, P6) |
-| `configs/console.yaml` | console bind + dist + playlist dir, stack endpoints, UI stream rates/limits, UI settings, the TO baseline path, results-view cards (file + JSON pointers) | P6 |
+| `configs/experiments.yaml` | experiment definitions: data selectors, algorithms, variants, figure options; P5: `parity` (selector, models, pre-registered flag rule) and `live_e2e` (model, visits, NFR-1 target); P6: `baselines.page_load` (the TO reference selector); P7: `exp2` (m0 + Mode 1 selectors, algos), `size_hist` | P4 (P5, P6, P7) |
+| `configs/console.yaml` | console bind + dist + playlist dir, stack endpoints, UI stream rates/limits (P7: `close_burst_window_s`), UI settings, the TO baseline path, results-view cards (file + JSON pointers) | P6 (P7) |
 | `configs/mode2_points.yaml` | chosen Mode 2 operating points | P8 |
 
 ## 17. Repository layout
@@ -401,13 +420,13 @@ cipherpeek/
 ├── src/cipherpeek/
 │   ├── cli.py                        # typer root: tunnel, observer, collect, data, train, eval, report, console, demo
 │   ├── common/                       # config, schema (PacketEvent, TRACE_COLUMNS), tracestore, paths, logging
-│   ├── tunnel/                       # framing, client (socks5, mux), exit, shaper, policies/, control_api, certs
+│   ├── tunnel/                       # framing, session, client (socks5, mux), exit, shaper, policies/ (mode0, mode1), control (CONTROL messages), control_api, certs
 │   ├── capture/                      # tcpdump|tshark source, iface detection (ONLY code that sees IPs)
 │   ├── observer/                     # segmenter, recorder, replay, inference, service, api, tail
 │   ├── collector/                    # browser launcher, visit, quality, rounds, leakcheck, report/pack, demo
 │   ├── features/                     # tabular, sequence, truncate
 │   ├── models/                       # dataset, cv, train, registry
-│   ├── eval/                         # exp1..exp5, latency, parity, live_e2e, simulate_mode2, plots, report
+│   ├── eval/                         # exp1..exp5, sizes (P7 histogram), latency, parity, live_e2e, baselines, simulate_mode2, plots, report
 │   └── console/                      # aggregator, api, demo-visit bridge
 ├── dashboard/web/                    # React + Vite + TS (dist/ gitignored)
 ├── tests/{unit,threat_model,integration,live}/

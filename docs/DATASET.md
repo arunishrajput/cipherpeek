@@ -104,14 +104,16 @@ data/
 - trace stats from the observer: `n_packets`, `bytes_out`, `bytes_in`, `duration_s`, `cap_hit`, `end_reason`, `segmenter_version`;
 - page metadata: `page_load_ms`, `load_event_s` (load − navigation), `start_offset_s` (trace start − navigation), `skipped_short` (short fragments discarded before the trace; schema 2), `http_status`, `final_host_ok`, `nav_error` (a code, never a message), `captcha`, `consent`;
 - provenance: `chromium_version`, `collector_version` (`1-<hash of the browser/visit/quality config>`);
-- overhead inputs: `tunnel_counters` (up/down real/wire bytes over the visit window, from before arming to after the recording finished), `shaping_delay_ms` (P7+; null in Mode 0), `visit_s`;
+- overhead inputs: `tunnel_counters` (up/down real/wire bytes over the visit window, from before arming to after the recording finished; from P7 also up/down pad/dummy), `shaping_delay_ms` (from P7: measured, client up + exit down over the same window, so 0.0 in Modes 0 and 1; null on lines written before P7), `visit_s`;
 - browser: `headless` (P5; true/false). Optional: lines written before P5 lack it (`null`) and were all collected headless (`configs/collector.yaml` `browser.headless: true`). Adding it changed no `data_hash` (the hash covers trace ids + file contents).
 
 The index is written only by the collector (`cipherpeek.collector.index`); training reads it through `cipherpeek.common.index` (P4), and the observer never reads it (`THREAT_MODEL.md` §5, item 6). No URLs or hostnames are stored. Page metadata is used only for quality checks and TO, **never** as features. Trace files a recording wrote without an index line (an interrupted run) are "orphans": the report counts them, and pack and training ignore them.
 
-## 8. Mode tags & defense config ids
-- `m0`: Mode 0.
-- `m1-<cfg>` / `m2-<cfg>`: `<cfg>` is the first 8 hex digits of the SHA-256 of the canonical JSON of that mode's parameters (`configs/tunnel.yaml` section). The parameters themselves are written to `data/defense_configs/<cfg>.json`.
+## 8. Mode tags & defense config ids — final for Mode 1 (P7, ADR-016)
+- `m0`: Mode 0. `pilot-m0` (the P3 pilot) and `parity-m0` (the P5 parity check) are Mode 0 traffic kept apart.
+- `m1-<cfg>` / `m2-<cfg>`: `<cfg>` is the first 8 hex digits of the SHA-256 of the canonical JSON of `{"algo": <policy ALGO>, "params": <that mode's configs/tunnel.yaml section>}` (`cipherpeek.tunnel.policies.config_id`). The algorithm version makes traffic shaped by different code get a different tag. The collector writes `{"mode", "config_id", "algo", "params"}` to `data/defense_configs/<cfg>.json` (included in the pack). `pilot-m1-<cfg>` keeps a pilot apart.
+- **P7 Mode 1:** `m1-62992b9a` = `ALGO` 1, buckets 512 / 1024 / 1426 B, 20 PAD frames/s per direction while active, active window 500 ms.
+- `collect run --mode-tag <tag>` puts the tunnel into the tag's mode itself and refuses a tag whose id the running tunnel doesn't have (ARCHITECTURE §11).
 
 ## 9. Backup & restore — final (P3, `cipherpeek.collector.pack`)
 - **Pack:** `uv run cipherpeek data pack --mode-tag m0 --env home-wifi` → `data/archives/cipherpeek-data-<tag>-<env>-<YYYYMMDD>.tar.zst` + `<archive>.sha256` (`shasum -a 256 -c` format). The archive holds exactly the trace files the selected index lines reference (OK under `traces/`, rejected under `quarantine/`), those lines as `index-<tag>-<env>.jsonl`, any defense configs, and `MANIFEST.json`. It is a standard `.tar.zst` (zstd via pyarrow): `tar -tf` lists it.
