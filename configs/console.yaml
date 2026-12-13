@@ -77,6 +77,28 @@ results:                         # the results view (FR-UI6): each card names it
     - {label: Upstream packets on a bucket size, pointer: /directions/up/m1/on_bucket, of: /directions/up/m1/packets, format: count}
     - {label: Distinct upstream lengths · Mode 0, pointer: /directions/up/m0/distinct_lengths, format: int}
     - {label: Distinct upstream lengths · Mode 1, pointer: /directions/up/m1/distinct_lengths, format: int}
+  - id: exp3_sim
+    title: Exp 3 · Mode 2 morphing vs a retrained attacker (SIMULATED sweep)
+    json: results/exp3_sim/pareto.json
+    images: [results/exp3_sim/pareto.png]
+    values:
+    - {label: "Knee point · attacker top-1 (12 sites)", pointer: /summary/knee/top1, format: fixed3}
+    - {label: "Knee point · within-set accuracy", pointer: /summary/knee/within_set, format: fixed3}
+    - {label: "Knee point · chance within its set (1/K)", pointer: /summary/knee/chance_within_set, format: fixed3}
+    - {label: "Knee point · bandwidth overhead", pointer: /summary/knee/bo_total, format: pct}
+    - {label: "Cheapest front point · attacker top-1", pointer: /summary/lowest_bo/top1, format: fixed3}
+    - {label: "Cheapest front point · bandwidth overhead", pointer: /summary/lowest_bo/bo_total, format: pct}
+  - id: sim_validity
+    title: Simulator check · Mode 1 simulated vs live
+    json: results/exp3_sim/sim_validity.json
+    images: []
+    values:
+    - {label: "RF retrained, simulated Mode 1", pointer: /attack/rf/aware_loro/sim/mean/top1, plus_minus: /attack/rf/aware_loro/sim/std/top1, format: fixed3}
+    - {label: "RF retrained, live Mode 1", pointer: /attack/rf/aware_loro/live/mean/top1, plus_minus: /attack/rf/aware_loro/live/std/top1, format: fixed3}
+    - {label: "RF not retrained, simulated Mode 1", pointer: /attack/rf/zero_shot/sim/mean/top1, format: fixed3}
+    - {label: "RF not retrained, live Mode 1", pointer: /attack/rf/zero_shot/live/mean/top1, format: fixed3}
+    - {label: "Bandwidth overhead, simulated Mode 1", pointer: /traffic/sim_vs_m0/mean_over_sites/bytes_total, format: pct}
+    - {label: "Bandwidth overhead, live Mode 1", pointer: /traffic/live_vs_m0/mean_over_sites/bytes_total, format: pct}
   - id: exp4
     title: Exp 4 · open world, Mode 0
     json: results/exp4/metrics.json

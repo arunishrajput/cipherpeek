@@ -596,6 +596,7 @@ def sweep(
         "points": [{k: v for k, v in r.items() if k not in ("per_site", "books")} for r in results],
         "front": front,
         "operating_points": chosen,
+        "summary": _summary(results, chosen),
         "per_site": {r["name"]: r["per_site"] for r in results},
     }
     out = results_dir() / OUT_DIR
@@ -605,6 +606,34 @@ def sweep(
         write_json(out / "pareto.json", report)
         _write_points(report, design)
     return report
+
+
+def _summary(results: list[dict[str, Any]], chosen: dict[str, str]) -> dict[str, Any]:
+    """Headline numbers of each operating point by role, and of the ablations (for the results
+    view's JSON pointers)."""
+    by = {r["name"]: r for r in results}
+
+    def row(r: dict[str, Any]) -> dict[str, Any]:
+        p = r["params"]
+        return {
+            "name": r["name"],
+            "K": p["K"],
+            "P": p["P"],
+            "delay_ms": p["delay_ms"],
+            "quantile": p["quantile"],
+            "routing": p["routing"],
+            "attacker": r["strongest"],
+            **r["privacy"],
+            "chance_within_set": 1 / p["K"],
+            "bo_total": r["overhead"]["bo_total"],
+            "to_sim": r["overhead"]["to_sim"],
+            "forced_cell_share": r["overhead"]["forced_cell_share"],
+        }
+
+    return {
+        **{role: row(by[name]) for role, name in chosen.items()},
+        "ablations": {r["name"]: row(r) for r in results if not r["on_grid"]},
+    }
 
 
 def _write_points(report: dict[str, Any], design: Mode2Design) -> None:
