@@ -8,10 +8,17 @@ one exercised. Every page's browser console is watched; any error or warning fai
 
   uv run python scripts/dashboard_screens.py [--background-site w3c] [--playlist p5-host-replay]
   uv run python scripts/dashboard_screens.py --act1 github,rust,debian   # task 6.6 rehearsal
+  uv run python scripts/dashboard_screens.py --act2 github,python         # task 7.10 rehearsal
 
 `--act1` is the Act 1 rehearsal instead: each site is picked in the site picker, the time from
 the click to the early and final guesses is read off the dashboard (DOM polled every 0.15 s),
 and a screenshot is kept per verdict → results/phase6/act1_rehearsal.json (LIVE, small n).
+
+`--act2` is the Act 2 rehearsal: the dashboard's own buttons switch the tunnel to Mode 1 with
+the baseline attacker (2a), the sites are picked as in Act 1, then the attacker is switched to
+defense-aware and the same sites are picked again (2b); nothing is restarted. Verdicts, gauges
+and screenshots (docs/screenshots/p7-act2*) → results/phase7/act2_rehearsal.json. The tunnel and
+attacker are switched back to Mode 0 / baseline at the end.
 
 Headed Chromium windows (the judge browser) open on the Mac's screen during the two visits.
 """
@@ -61,7 +68,8 @@ def console(port: int, config: Path | None = None) -> Iterator[str]:
 
 
 class Shots:
-    def __init__(self, browser, url: str) -> None:
+    def __init__(self, browser, url: str, prefix: str = "p6") -> None:
+        self.prefix = prefix
         self.errors: list[str] = []
         self.pages: dict[str, Page] = {}
         for name, (w, h) in SIZES.items():
@@ -83,7 +91,7 @@ class Shots:
     def shoot(self, state: str, sizes: tuple[str, ...] = ("big", "small")) -> None:
         for name in sizes:
             w, h = SIZES[name]
-            path = OUT / f"p6-{state}-{w}x{h}.png"
+            path = OUT / f"{self.prefix}-{state}-{w}x{h}.png"
             self.pages[name].screenshot(path=path)
             print(f"  {path.relative_to(ROOT)}")
 
@@ -179,44 +187,46 @@ def verdict(p: Page) -> dict:
     }
 
 
-def act1(s: Shots, url: str, sites: list[str]) -> dict:
+def timed_visit(s: Shots, url: str, site: str, shot: str, settle_s: float = 0.8) -> dict:
+    """Pick `site` in the site picker; time the early/final guesses; screenshot the verdict."""
     p = s.big
-    visits = []
-    for i, site in enumerate(sites, 1):
-        wait_quiet(p)
-        t0 = time.time()
-        p.get_by_role("button", name=site, exact=True).click()
-        wait_for(p, lambda q, x=site: visit_of(q, x) and not visit_done(q), 30, f"{site} to start")
-        t_early = t_final = None
-        while time.time() - t0 < 120:
-            if t_early is None and guess_for(p, site):
-                t_early = time.time() - t0
-            if final_for(p, site):
-                t_final = time.time() - t0
-                break
-            time.sleep(POLL_S)
-        wait_for(p, visit_done, 60, "the visit to finish")
-        time.sleep(0.8)
-        shot = f"act1-{i}-{site}"
-        s.shoot(shot, ("big",))
-        st = state(url)["status"]
-        v = st.get("visit") or {}
-        model = (st.get("observer") or {}).get("model")
-        rec = {
-            "site_id": site,
-            "click_to_early_s": _r(t_early),
-            "click_to_final_s": _r(t_final),
-            "final": verdict(p) if t_final else None,
-            "page_load_ms": v.get("page_load_ms"),
-            "nav_error": v.get("nav_error"),
-            "model": model,
-            "screenshot": f"docs/screenshots/p6-{shot}-1920x1080.png",
-        }
-        print(
-            f"  {site}: early after {rec['click_to_early_s']} s, final after "
-            f"{rec['click_to_final_s']} s -> {rec['final']}"
-        )
-        visits.append(rec)
+    wait_quiet(p)
+    t0 = time.time()
+    p.get_by_role("button", name=site, exact=True).click()
+    wait_for(p, lambda q, x=site: visit_of(q, x) and not visit_done(q), 30, f"{site} to start")
+    t_early = t_final = None
+    while time.time() - t0 < 120:
+        if t_early is None and guess_for(p, site):
+            t_early = time.time() - t0
+        if final_for(p, site):
+            t_final = time.time() - t0
+            break
+        time.sleep(POLL_S)
+    wait_for(p, visit_done, 60, "the visit to finish")
+    time.sleep(settle_s)
+    s.shoot(shot, ("big",))
+    st = state(url)["status"]
+    v = st.get("visit") or {}
+    rec = {
+        "site_id": site,
+        "click_to_early_s": _r(t_early),
+        "click_to_final_s": _r(t_final),
+        "final": verdict(p) if t_final else None,
+        "page_load_ms": v.get("page_load_ms"),
+        "nav_error": v.get("nav_error"),
+        "tunnel_mode": v.get("mode"),
+        "model": (st.get("observer") or {}).get("model"),
+        "screenshot": f"docs/screenshots/{s.prefix}-{shot}-1920x1080.png",
+    }
+    print(
+        f"  {site}: early after {rec['click_to_early_s']} s, final after "
+        f"{rec['click_to_final_s']} s -> {rec['final']}"
+    )
+    return rec
+
+
+def act1(s: Shots, url: str, sites: list[str]) -> dict:
+    visits = [timed_visit(s, url, site, f"act1-{i}-{site}") for i, site in enumerate(sites, 1)]
     return {
         "provenance": {
             "experiment": "phase6-act1-rehearsal",
@@ -233,6 +243,75 @@ def act1(s: Shots, url: str, sites: list[str]) -> dict:
     }
 
 
+def pick(p: Page, group: str, name: str, ok, what: str) -> None:  # noqa: ANN001
+    """Click a control-strip button (radio) and wait until the state confirms it."""
+    p.get_by_role("radiogroup", name=group).get_by_role("radio", name=name, exact=True).click()
+    wait_for(p, ok, 20, what)
+
+
+def gauges(url: str) -> dict:
+    g = state(url)["status"]["gauges"]
+    return {
+        "bo": g["bo"]["value"],
+        "to": g["to"]["value"],
+        "shaping_delay_ms": g["to"]["shaping_delay_ms"],
+        "baseline_ms": g["to"]["baseline_ms"],
+    }
+
+
+def act2(s: Shots, url: str, sites: list[str]) -> dict:
+    p = s.big
+    tag = lambda: (state(url)["status"]["client"] or {}).get("mode_tag")  # noqa: E731
+    model = lambda: (state(url)["status"]["observer"] or {}).get("model") or {}  # noqa: E731
+    pick(p, "Attacker", "Baseline", lambda _: model().get("attacker") == "baseline", "baseline")
+    pick(
+        p,
+        "Tunnel mode",
+        "1 · Padding",
+        lambda _: (state(url)["status"]["client"] or {}).get("synced") and tag() != "m0",
+        "Mode 1 at both ends",
+    )
+    mode_tag = tag()
+    print(f"Mode 1 on ({mode_tag}), baseline attacker")
+    visits = []
+    for phase, attacker in (("2a", "baseline"), ("2b", "aware")):
+        if attacker == "aware":
+            pick(
+                p,
+                "Attacker",
+                "Defense-aware",
+                lambda _: (
+                    model().get("attacker") == "aware" and model().get("mode_tag") == mode_tag
+                ),
+                "the defense-aware model",
+            )
+            print(f"attacker -> defense-aware ({mode_tag})")
+        for i, site in enumerate(sites, 1):
+            rec = timed_visit(s, url, site, f"act{phase}-{i}-{site}", settle_s=4.0)
+            rec |= {"phase": phase, "gauges": gauges(url)}
+            visits.append(rec)
+    pick(p, "Attacker", "Baseline", lambda _: model().get("attacker") == "baseline", "baseline")
+    pick(p, "Tunnel mode", "0 · Off", lambda _: tag() == "m0", "Mode 0")
+    return {
+        "provenance": {
+            "experiment": "phase7-act2-rehearsal",
+            "label": "LIVE",
+            "created_at": utc_now(),
+            "git_sha": git_sha(),
+            "mode_tag": mode_tag,
+            "n_visits": len(visits),
+        },
+        "what": "Act 2 rehearsal from the dashboard (task 7.10), nothing restarted: Mode 1 and "
+        "the attacker switched with the dashboard's buttons; 2a = baseline (m0-trained) "
+        "attacker, 2b = defense-aware attacker retrained on this mode tag; the same sites "
+        "picked in each. Each verdict was read 4 s after the visit finished, so after the "
+        "browser's close burst. Gauges as the dashboard showed them (BO from the client's "
+        "counters, TO vs the m0 median, shaping delay from both ends). Small n: rehearsal "
+        "evidence, not an accuracy metric (Exp 2 is: results/exp2/metrics.json)",
+        "visits": visits,
+    }
+
+
 def _r(x: float | None) -> float | None:
     return None if x is None else round(x, 2)
 
@@ -244,9 +323,24 @@ def main() -> int:
     ap.add_argument("--playlist", default="p5-host-replay")
     ap.add_argument("--port", type=int, default=8090)
     ap.add_argument("--act1", help="comma-separated site ids: run the Act 1 rehearsal only")
+    ap.add_argument("--act2", help="comma-separated site ids: run the Act 2 rehearsal only")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     errors: list[str] = []
+    if args.act2:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            with console(args.port) as url:
+                s = Shots(browser, url, prefix="p7")
+                report = act2(s, url, [x.strip() for x in args.act2.split(",") if x.strip()])
+                errors += s.errors
+                s.close()
+            browser.close()
+        report["browser_console_errors"] = errors
+        out = ROOT / "results" / "phase7" / "act2_rehearsal.json"
+        write_json(out, report)
+        print(f"wrote {out.relative_to(ROOT)}")
+        return 1 if errors else 0
     if args.act1:
         with sync_playwright() as pw:
             browser = pw.chromium.launch()
