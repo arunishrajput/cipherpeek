@@ -56,6 +56,27 @@ results:                         # the results view (FR-UI6): each card names it
     - {label: XGB top-1 (full trace), pointer: /results/xgb/full/mean/top1, plus_minus: /results/xgb/full/std/top1, format: fixed3}
     - {label: Shuffled-label control (RF), pointer: /controls/shuffled_labels/rf/mean/top1, format: fixed3}
     - {label: Chance (1 of 12), pointer: /controls/shuffled_labels/chance_top1, format: fixed3}
+  - id: exp2
+    title: Exp 2 · Mode 1 (naive padding) vs a retrained attacker
+    json: results/exp2/metrics.json
+    images: [results/exp2/accuracy_drop_rebound.png, results/exp2/importance_shift.png]
+    values:
+    - {label: RF top-1 · Mode 0 (no defense), pointer: /results/rf/m0_loro/mean/top1, plus_minus: /results/rf/m0_loro/std/top1, format: fixed3}
+    - {label: "RF top-1 · Mode 1, attacker not retrained", pointer: /results/rf/zero_shot/mean/top1, plus_minus: /results/rf/zero_shot/std/top1, format: fixed3}
+    - {label: "RF top-1 · Mode 1, attacker retrained", pointer: /results/rf/aware/mean/top1, plus_minus: /results/rf/aware/std/top1, format: fixed3}
+    - {label: "XGB top-1 · Mode 1, attacker not retrained", pointer: /results/xgb/zero_shot/mean/top1, plus_minus: /results/xgb/zero_shot/std/top1, format: fixed3}
+    - {label: "XGB top-1 · Mode 1, attacker retrained", pointer: /results/xgb/aware/mean/top1, plus_minus: /results/xgb/aware/std/top1, format: fixed3}
+    - {label: Bandwidth overhead of Mode 1 (mean over sites), pointer: /overhead_summary/bo_total/mean_over_sites, format: pct}
+    - {label: Chance (1 of 12), pointer: /chance_top1, format: fixed3}
+  - id: mode1_sizes
+    title: Mode 1 · packet sizes on the wire
+    json: results/phase7/mode1_size_hist.json
+    images: [results/phase7/mode1_size_hist.png]
+    values:
+    - {label: Downstream packets on a bucket size, pointer: /directions/down/m1/on_bucket, of: /directions/down/m1/packets, format: count}
+    - {label: Upstream packets on a bucket size, pointer: /directions/up/m1/on_bucket, of: /directions/up/m1/packets, format: count}
+    - {label: Distinct upstream lengths · Mode 0, pointer: /directions/up/m0/distinct_lengths, format: int}
+    - {label: Distinct upstream lengths · Mode 1, pointer: /directions/up/m1/distinct_lengths, format: int}
   - id: exp4
     title: Exp 4 · open world, Mode 0
     json: results/exp4/metrics.json
