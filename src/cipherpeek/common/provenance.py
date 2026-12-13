@@ -19,7 +19,8 @@ def git_sha() -> str:
         return out.stdout.strip() if out.returncode == 0 else ""
 
     sha = git("rev-parse", "HEAD") or "unknown"
-    return sha + ("-dirty" if git("status", "--porcelain") else "")
+    # Untracked files (e.g. a results file being regenerated) are not code changes.
+    return sha + ("-dirty" if git("status", "--porcelain", "--untracked-files=no") else "")
 
 
 def utc_now() -> str:
