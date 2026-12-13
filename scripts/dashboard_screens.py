@@ -7,12 +7,18 @@ dead ports. Visits are started by clicking the dashboard's own buttons, so the j
 one exercised. Every page's browser console is watched; any error or warning fails the run.
 
   uv run python scripts/dashboard_screens.py [--background-site w3c] [--playlist p5-host-replay]
+  uv run python scripts/dashboard_screens.py --act1 github,rust,debian   # task 6.6 rehearsal
+
+`--act1` is the Act 1 rehearsal instead: each site is picked in the site picker, the time from
+the click to the early and final guesses is read off the dashboard (DOM polled every 0.15 s),
+and a screenshot is kept per verdict → results/phase6/act1_rehearsal.json (LIVE, small n).
 
 Headed Chromium windows (the judge browser) open on the Mac's screen during the two visits.
 """
 
 import argparse
 import contextlib
+import json
 import subprocess
 import sys
 import tempfile
@@ -22,6 +28,8 @@ from pathlib import Path
 
 import yaml
 from playwright.sync_api import Page, sync_playwright
+
+from cipherpeek.common.provenance import git_sha, utc_now, write_json
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "screenshots"
@@ -138,15 +146,118 @@ def judge_visit(s: Shots, site: str, mid_state: str | None, final_state: str) ->
     return p.locator(".verdict").inner_text().splitlines()[1:4]
 
 
+POLL_S = 0.15
+
+
+def state(url: str) -> dict:
+    import urllib.request
+
+    with urllib.request.urlopen(url + "api/state", timeout=5) as r:
+        return json.loads(r.read())
+
+
+def verdict(p: Page) -> dict:
+    unknown = p.locator(".name-unknown").count() > 0
+    label = None if unknown else p.locator(".name span").inner_text().strip().lower()
+    conf = None if unknown else p.locator(".name em").inner_text().strip()
+    truth = p.locator(".truth").inner_text() if p.locator(".truth").count() else ""
+    ok = p.locator(".truth .truth-ok").count() > 0
+    bad = p.locator(".truth .truth-bad").count() > 0
+    return {
+        "unknown": unknown,
+        "label": label,
+        "confidence": conf,
+        "truth_check": "match" if ok else ("miss" if bad else None),
+        "truth_text": " ".join(truth.split()),
+    }
+
+
+def act1(s: Shots, url: str, sites: list[str]) -> dict:
+    p = s.big
+    visits = []
+    for i, site in enumerate(sites, 1):
+        wait_quiet(p)
+        t0 = time.time()
+        p.get_by_role("button", name=site, exact=True).click()
+        wait_for(p, lambda q, x=site: visit_of(q, x) and not visit_done(q), 30, f"{site} to start")
+        t_early = t_final = None
+        while time.time() - t0 < 120:
+            if (
+                t_early is None
+                and p.locator(".stage-early, .stage-final").count()
+                and not p.locator(".reading").count()
+            ):
+                t_early = time.time() - t0
+            if final_for(p, site):
+                t_final = time.time() - t0
+                break
+            time.sleep(POLL_S)
+        wait_for(p, visit_done, 60, "the visit to finish")
+        time.sleep(0.8)
+        shot = f"act1-{i}-{site}"
+        s.shoot(shot, ("big",))
+        st = state(url)["status"]
+        v = st.get("visit") or {}
+        model = (st.get("observer") or {}).get("model")
+        rec = {
+            "site_id": site,
+            "click_to_early_s": _r(t_early),
+            "click_to_final_s": _r(t_final),
+            "final": verdict(p) if t_final else None,
+            "page_load_ms": v.get("page_load_ms"),
+            "nav_error": v.get("nav_error"),
+            "model": model,
+            "screenshot": f"docs/screenshots/p6-{shot}-1920x1080.png",
+        }
+        print(
+            f"  {site}: early after {rec['click_to_early_s']} s, final after "
+            f"{rec['click_to_final_s']} s -> {rec['final']}"
+        )
+        visits.append(rec)
+    return {
+        "provenance": {
+            "experiment": "phase6-act1-rehearsal",
+            "label": "LIVE",
+            "created_at": utc_now(),
+            "git_sha": git_sha(),
+            "n_visits": len(visits),
+        },
+        "what": "Act 1 rehearsal from the dashboard (task 6.6): each site picked in the site "
+        "picker; seconds from the click to the early and final guesses as shown on the "
+        "dashboard (DOM polled every 0.15 s, so ±0.15 s). Small n: rehearsal evidence, "
+        "not an accuracy metric (see results/phase5/live_e2e_m0.json)",
+        "visits": visits,
+    }
+
+
+def _r(x: float | None) -> float | None:
+    return None if x is None else round(x, 2)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--site", default="python", help="monitored site for the live states")
     ap.add_argument("--background-site", default="w3c", help="unmonitored site (UNKNOWN state)")
     ap.add_argument("--playlist", default="p5-host-replay")
     ap.add_argument("--port", type=int, default=8090)
+    ap.add_argument("--act1", help="comma-separated site ids: run the Act 1 rehearsal only")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     errors: list[str] = []
+    if args.act1:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            with console(args.port) as url:
+                s = Shots(browser, url)
+                report = act1(s, url, [x.strip() for x in args.act1.split(",") if x.strip()])
+                errors += s.errors
+                s.close()
+            browser.close()
+        report["browser_console_errors"] = errors
+        out = ROOT / "results" / "phase6" / "act1_rehearsal.json"
+        write_json(out, report)
+        print(f"wrote {out.relative_to(ROOT)}")
+        return 1 if errors else 0
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         with console(args.port) as url:
