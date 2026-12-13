@@ -59,6 +59,21 @@ def exp2_command() -> None:
     )
 
 
+@eval_app.command("size-hist")
+def size_hist_command() -> None:
+    """Task 7.6: Mode 1 packet lengths vs the bucket sizes, from the stored traces."""
+    from cipherpeek.eval import sizes
+
+    report = sizes.run(load_experiments_config().size_hist)
+    for d, by in report["directions"].items():
+        m1 = by["m1"]
+        typer.echo(
+            f"{d}: Mode 1 packets on a bucket {m1['on_bucket']}/{m1['packets']} "
+            f"({m1['on_bucket_share']:.4f}); m0 {by['m0']['on_bucket']}/{by['m0']['packets']}"
+        )
+    typer.echo("wrote results/phase7/mode1_size_hist.json + " + ", ".join(report["figures"]))
+
+
 @eval_app.command("exp4")
 def exp4_command() -> None:
     """Exp 4: open world, Mode 0 (site-disjoint nested CV; PR curve, AUPRC, FPR @ TPR)."""

@@ -46,6 +46,11 @@ class Exp2Config(StrictModel):
     algos: tuple[Algo, ...]
 
 
+class SizeHistConfig(StrictModel):
+    baseline: SelectorConfig
+    defended: SelectorConfig
+
+
 class Exp4Config(StrictModel):
     selector: SelectorConfig
     algos: tuple[Algo, ...]
@@ -101,6 +106,7 @@ class BaselinesConfig(StrictModel):
 class ExperimentsConfig(StrictModel):
     exp1: Exp1Config
     exp2: Exp2Config
+    size_hist: SizeHistConfig
     exp4: Exp4Config
     latency: LatencyConfig
     parity: ParityConfig

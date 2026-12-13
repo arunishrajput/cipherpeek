@@ -15,6 +15,10 @@ exp2:                            # Mode 1 vs a retrained attacker, closed world 
   defended: {env: home-wifi, mode_tag: m1-62992b9a, kinds: [monitored]}  # Mode 1 (P7 parameters)
   algos: [rf, xgb]
 
+size_hist:                       # task 7.6: Mode 1 packet sizes vs the buckets -> results/phase7/
+  baseline: {env: home-wifi, mode_tag: m0, kinds: [monitored, unmonitored]}
+  defended: {env: home-wifi, mode_tag: m1-62992b9a, kinds: [monitored, unmonitored]}
+
 exp4:                            # open world, Mode 0 (EXPERIMENTS "Exp 4")
   selector: {env: home-wifi, mode_tag: m0, kinds: [monitored, unmonitored]}
   algos: [rf, xgb]
