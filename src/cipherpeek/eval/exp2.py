@@ -330,12 +330,14 @@ def _drop_rebound(report: dict[str, Any], cfg: Exp2Config, out_dir: Path) -> str
 def _importance_shift(report: dict[str, Any], cfg: Exp2Config, out_dir: Path) -> str:
     import matplotlib.pyplot as plt
 
-    fig, axes = plt.subplots(1, len(cfg.algos), figsize=(5.2 * len(cfg.algos), 4.2), sharey=True)
+    # No shared y axis: each panel gets its own tick labels, in the same fixed group order (a
+    # shared axis let the last panel's labels overwrite the first's).
+    fig, axes = plt.subplots(1, len(cfg.algos), figsize=(5.2 * len(cfg.algos), 4.2))
     axes = np.atleast_1d(axes)
     groups = list(tabular.GROUPS)
     for ax, algo in zip(axes, cfg.algos, strict=True):
         g = report["importance_groups"][algo]
-        order = sorted(groups, key=lambda k: -g["m0"].get(k, 0.0))
+        order = groups  # tabular.GROUPS order, identical in every panel
         y = np.arange(len(order))[::-1]
         for i, (stage, text) in enumerate(
             (("m0", "trained on Mode 0"), ("m1", "trained on Mode 1"))

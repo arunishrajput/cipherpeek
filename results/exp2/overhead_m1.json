@@ -1,0 +1,531 @@
+{
+  "provenance": {
+    "experiment": "exp2-overhead-m1",
+    "label": "LIVE",
+    "data_selector": {
+      "m0": {
+        "env": "home-wifi",
+        "mode_tag": "m0",
+        "kind": [
+          "monitored"
+        ],
+        "status": "ok"
+      },
+      "m1": {
+        "env": "home-wifi",
+        "mode_tag": "m1-62992b9a",
+        "kind": [
+          "monitored"
+        ],
+        "status": "ok"
+      }
+    },
+    "data_hash": {
+      "m0": "af6d29b59e9b943248e44a481650263cc94e50ad6c834db2be536b1dda2c7743",
+      "m1": "043dbbdc7a265e25c70c51a0921fd0bc3dc7d8f11515dd057b91a80241780107"
+    },
+    "n_traces": {
+      "m0": 360,
+      "m1": 360
+    },
+    "collected": {
+      "m0": {
+        "first": "2026-12-13T08:23:26+00:00",
+        "last": "2026-12-13T10:25:00+00:00"
+      },
+      "m1": {
+        "first": "2026-12-13T17:40:21+00:00",
+        "last": "2026-12-13T19:24:44+00:00"
+      }
+    }
+  },
+  "what": "per site, the relative change of the median over OK traces, Mode 1 vs Mode 0 (EXPERIMENTS \u00a73.4). bytes = TCP payload bytes of the trace as the observer recorded it (bytes_out = up, bytes_in = down); to_page_load from Navigation Timing; to_wire from the trace duration; framing_bo_m1 = median per visit of (wire \u2212 real) / real frame bytes from the client's counters (the live gauge's quantity, 0 in Mode 0 by construction)",
+  "caveat": "m0 and Mode 1 were collected in different sessions (see provenance.collected), so time overheads mix the defense's cost with network and site drift between them; the fair TO comes from the interleaved overhead dataset (P9)",
+  "sites": {
+    "archive": {
+      "n": {
+        "m0": 30,
+        "m1": 30
+      },
+      "medians": {
+        "m0": {
+          "n": 30,
+          "bytes_total": 1313389.0,
+          "bytes_up": 99470.5,
+          "bytes_down": 1214136.5,
+          "packets": 1094.5,
+          "page_load_ms": 2665.60000000149,
+          "duration_s": 8.304883122444153,
+          "framing_bo": 0.0,
+          "shaping_delay_ms": null
+        },
+        "m1": {
+          "n": 30,
+          "bytes_total": 1839089.0,
+          "bytes_up": 348329.0,
+          "bytes_down": 1493053.0,
+          "packets": 1516.0,
+          "page_load_ms": 2500.5500000044703,
+          "duration_s": 10.73426103591919,
+          "framing_bo": 0.3908514303647993,
+          "shaping_delay_ms": 0.0
+        }
+      },
+      "bo_total": 0.4002622223880358,
+      "bo_up": 2.5018322015069794,
+      "bo_down": 0.22972417022303507,
+      "packets_change": 0.3851073549566012,
+      "to_page_load": -0.061918517405810135,
+      "to_wire": 0.29252403407214517,
+      "framing_bo_m1": 0.3908514303647993
+    },
+    "archlinux": {
+      "n": {
+        "m0": 30,
+        "m1": 30
+      },
+      "medians": {
+        "m0": {
+          "n": 30,
+          "bytes_total": 59915.0,
+          "bytes_up": 4101.0,
+          "bytes_down": 55795.0,
+          "packets": 60.0,
+          "page_load_ms": 3234.0000000074506,
+          "duration_s": 3.7736434936523438,
+          "framing_bo": 0.0,
+          "shaping_delay_ms": null
+        },
+        "m1": {
+          "n": 30,
+          "bytes_total": 210244.0,
+          "bytes_up": 78882.0,
+          "bytes_down": 135153.0,
+          "packets": 196.5,
+          "page_load_ms": 3009.0999999940395,
+          "duration_s": 4.152750492095947,
+          "framing_bo": 2.475056170341276,
+          "shaping_delay_ms": 0.0
+        }
+      },
+      "bo_total": 2.5090378035550365,
+      "bo_up": 18.23482077542063,
+      "bo_down": 1.4223138274038893,
+      "packets_change": 2.275,
+      "to_page_load": -0.06954236240349193,
+      "to_wire": 0.1004617948360253,
+      "framing_bo_m1": 2.475056170341276
+    },
+    "arxiv": {
+      "n": {
+        "m0": 30,
+        "m1": 30
+      },
+      "medians": {
+        "m0": {
+          "n": 30,
+          "bytes_total": 568893.5,
+          "bytes_up": 17013.0,
+          "bytes_down": 551871.0,
+          "packets": 472.0,
+          "page_load_ms": 1190.5499999970198,
+          "duration_s": 1.2694509029388428,
+          "framing_bo": 0.0,
+          "shaping_delay_ms": null
+        },
+        "m1": {
+          "n": 30,
+          "bytes_total": 699044.0,
+          "bytes_up": 68837.0,
+          "bytes_down": 626135.0,
+          "packets": 552.0,
+          "page_load_ms": 1219.4500000029802,
+          "duration_s": 1.8702014684677124,
+          "framing_bo": 0.21536675726172563,
+          "shaping_delay_ms": 0.0
+        }
+      },
+      "bo_total": 0.228778321425715,
+      "bo_up": 3.0461411861517664,
+      "bo_down": 0.13456767976574235,
+      "packets_change": 0.1694915254237288,
+      "to_page_load": 0.024274494986378403,
+      "to_wire": 0.4732365498642774,
+      "framing_bo_m1": 0.21536675726172563
+    },
+    "bitbucket": {
+      "n": {
+        "m0": 30,
+        "m1": 30
+      },
+      "medians": {
+        "m0": {
+          "n": 30,
+          "bytes_total": 6521969.5,
+          "bytes_up": 339494.0,
+          "bytes_down": 6180558.0,
+          "packets": 5311.5,
+          "page_load_ms": 6846.05000000447,
+          "duration_s": 8.556523442268372,
+          "framing_bo": 0.0,
+          "shaping_delay_ms": null
+        },
+        "m1": {
+          "n": 30,
+          "bytes_total": 7404731.0,
+          "bytes_up": 655865.0,
+          "bytes_down": 6750239.0,
+          "packets": 5707.0,
+          "page_load_ms": 6916.79999999702,
+          "duration_s": 9.30010998249054,
+          "framing_bo": 0.12314048182920859,
+          "shaping_delay_ms": 0.0
+        }
+      },
+      "bo_total": 0.135351982250147,
+      "bo_up": 0.9318898124856404,
+      "bo_down": 0.09217306916301085,
+      "packets_change": 0.07446107502588722,
+      "to_page_load": 0.010334426419979875,
+      "to_wire": 0.08690288120393906,
+      "framing_bo_m1": 0.12314048182920859
+    },
+    "codeberg": {
+      "n": {
+        "m0": 30,
+        "m1": 30
+      },
+      "medians": {
+        "m0": {
+          "n": 30,
+          "bytes_total": 649282.5,
+          "bytes_up": 7303.0,
+          "bytes_down": 642039.5,
+          "packets": 507.0,
+          "page_load_ms": 3491.5499999970198,
+          "duration_s": 4.209209442138672,
+          "framing_bo": 0.0,
+          "shaping_delay_ms": null
+        },
+        "m1": {
+          "n": 30,
+          "bytes_total": 871756.0,
+          "bytes_up": 106616.0,
+          "bytes_down": 769331.0,
+          "packets": 698.0,
+          "page_load_ms": 3606.3000000044703,
+          "duration_s": 4.8073049783706665,
+          "framing_bo": 0.3164383890637712,
+          "shaping_delay_ms": 0.0
+        }
+      },
+      "bo_total": 0.3426451506085564,
+      "bo_up": 13.598931945775709,
+      "bo_down": 0.19826116617435532,
+      "packets_change": 0.3767258382642998,
+      "to_page_load": 0.032865059932565346,
+      "to_wire": 0.14209213023339276,
+      "framing_bo_m1": 0.3164383890637712
+    },
+    "debian": {
+      "n": {
+        "m0": 30,
+        "m1": 30
+      },
+      "medians": {
+        "m0": {
+          "n": 30,
+          "bytes_total": 2183891.0,
+          "bytes_up": 5360.0,
+          "bytes_down": 2178451.0,
+          "packets": 1656.5,
+          "page_load_ms": 4217.45000000298,
+          "duration_s": 4.726036906242371,
+          "framing_bo": 0.0,
+          "shaping_delay_ms": null
+        },
+        "m1": {
+          "n": 30,
+          "bytes_total": 2512383.0,
+          "bytes_up": 114375.0,
+          "bytes_down": 2400688.0,
+          "packets": 1875.0,
+          "page_load_ms": 4385.89999999851,
+          "duration_s": 5.1443190574646,
+          "framing_bo": 0.12958640388999398,
+          "shaping_delay_ms": 0.0
+        }
+      },
+      "bo_total": 0.1504159319306687,
+      "bo_up": 20.338619402985074,
+      "bo_down": 0.1020160655438199,
+      "packets_change": 0.13190461817084215,
+      "to_page_load": 0.03994119669359699,
+      "to_wire": 0.08850590029666133,
+      "framing_bo_m1": 0.12958640388999398
+    },
+    "github": {
+      "n": {
+        "m0": 30,
+        "m1": 30
+      },
+      "medians": {
+        "m0": {
+          "n": 30,
+          "bytes_total": 4039320.5,
+          "bytes_up": 56575.0,
+          "bytes_down": 3969065.5,
+          "packets": 3144.5,
+          "page_load_ms": 1854.9499999955297,
+          "duration_s": 3.251299500465393,
+          "framing_bo": 0.0,
+          "shaping_delay_ms": null
+        },
+        "m1": {
+          "n": 30,
+          "bytes_total": 4290012.0,
+          "bytes_up": 165793.0,
+          "bytes_down": 4128117.0,
+          "packets": 3203.0,
+          "page_load_ms": 1852.2499999925494,
+          "duration_s": 3.4267830848693848,
+          "framing_bo": 0.08178039693566838,
+          "shaping_delay_ms": 0.0
+        }
+      },
+      "bo_total": 0.06206279001629111,
+      "bo_up": 1.9304993371630579,
+      "bo_down": 0.04007278287546527,
+      "packets_change": 0.018603911591667993,
+      "to_page_load": -0.0014555648416327875,
+      "to_wire": 0.05397336799604985,
+      "framing_bo_m1": 0.08178039693566838
+    },
+    "go": {
+      "n": {
+        "m0": 30,
+        "m1": 30
+      },
+      "medians": {
+        "m0": {
+          "n": 30,
+          "bytes_total": 904366.0,
+          "bytes_up": 28687.0,
+          "bytes_down": 875696.5,
+          "packets": 788.5,
+          "page_load_ms": 4897.14999999851,
+          "duration_s": 5.77397346496582,
+          "framing_bo": 0.0,
+          "shaping_delay_ms": null
+        },
+        "m1": {
+          "n": 30,
+          "bytes_total": 1223971.0,
+          "bytes_up": 173634.0,
+          "bytes_down": 1055983.0,
+          "packets": 1016.5,
+          "page_load_ms": 4256.8499999940395,
+          "duration_s": 5.623350381851196,
+          "framing_bo": 0.3338777145224069,
+          "shaping_delay_ms": 0.0
+        }
+      },
+      "bo_total": 0.35340227297355276,
+      "bo_up": 5.052706800989996,
+      "bo_down": 0.2058778355286335,
+      "packets_change": 0.2891566265060241,
+      "to_page_load": -0.13074951757750225,
+      "to_wire": -0.026086556169429096,
+      "framing_bo_m1": 0.3338777145224069
+    },
+    "python": {
+      "n": {
+        "m0": 30,
+        "m1": 30
+      },
+      "medians": {
+        "m0": {
+          "n": 30,
+          "bytes_total": 645770.5,
+          "bytes_up": 24434.0,
+          "bytes_down": 621044.5,
+          "packets": 547.5,
+          "page_load_ms": 1298.8500000014901,
+          "duration_s": 1.9359281063079834,
+          "framing_bo": 0.0,
+          "shaping_delay_ms": null
+        },
+        "m1": {
+          "n": 30,
+          "bytes_total": 802374.0,
+          "bytes_up": 94101.0,
+          "bytes_down": 712100.0,
+          "packets": 648.0,
+          "page_load_ms": 1124.0499999970198,
+          "duration_s": 2.2758744955062866,
+          "framing_bo": 0.22269983403344892,
+          "shaping_delay_ms": 0.0
+        }
+      },
+      "bo_total": 0.2425064322386978,
+      "bo_up": 2.851231889989359,
+      "bo_down": 0.14661670782045408,
+      "packets_change": 0.18356164383561643,
+      "to_page_load": -0.13458059052567256,
+      "to_wire": 0.1755986640674464,
+      "framing_bo_m1": 0.22269983403344892
+    },
+    "rust": {
+      "n": {
+        "m0": 30,
+        "m1": 30
+      },
+      "medians": {
+        "m0": {
+          "n": 30,
+          "bytes_total": 167943.5,
+          "bytes_up": 10658.0,
+          "bytes_down": 157395.0,
+          "packets": 155.0,
+          "page_load_ms": 1060.1000000014901,
+          "duration_s": 1.1028720140457153,
+          "framing_bo": 0.0,
+          "shaping_delay_ms": null
+        },
+        "m1": {
+          "n": 30,
+          "bytes_total": 239413.0,
+          "bytes_up": 49133.0,
+          "bytes_down": 193853.0,
+          "packets": 205.0,
+          "page_load_ms": 830.2999999970198,
+          "duration_s": 1.3912854194641113,
+          "framing_bo": 0.42390853472095125,
+          "shaping_delay_ms": 0.0
+        }
+      },
+      "bo_total": 0.4255568092840747,
+      "bo_up": 3.60996434603115,
+      "bo_down": 0.2316337876044347,
+      "packets_change": 0.3225806451612903,
+      "to_page_load": -0.21677200264517246,
+      "to_wire": 0.26151121956608187,
+      "framing_bo_m1": 0.42390853472095125
+    },
+    "ubuntu": {
+      "n": {
+        "m0": 30,
+        "m1": 30
+      },
+      "medians": {
+        "m0": {
+          "n": 30,
+          "bytes_total": 2048086.5,
+          "bytes_up": 119350.0,
+          "bytes_down": 1933560.5,
+          "packets": 1690.0,
+          "page_load_ms": 4741.000000007451,
+          "duration_s": 12.919705986976624,
+          "framing_bo": 0.0,
+          "shaping_delay_ms": null
+        },
+        "m1": {
+          "n": 30,
+          "bytes_total": 2690786.0,
+          "bytes_up": 368037.0,
+          "bytes_down": 2313878.0,
+          "packets": 2137.0,
+          "page_load_ms": 4555.89999999851,
+          "duration_s": 12.666494965553284,
+          "framing_bo": 0.27227932900990964,
+          "shaping_delay_ms": 0.0
+        }
+      },
+      "bo_total": 0.3138048612692872,
+      "bo_up": 2.0836782572266443,
+      "bo_down": 0.19669283686753014,
+      "packets_change": 0.2644970414201183,
+      "to_page_load": -0.039042396120786714,
+      "to_wire": -0.01959882227030419,
+      "framing_bo_m1": 0.27227932900990964
+    },
+    "wikipedia": {
+      "n": {
+        "m0": 30,
+        "m1": 30
+      },
+      "medians": {
+        "m0": {
+          "n": 30,
+          "bytes_total": 91572.5,
+          "bytes_up": 3763.0,
+          "bytes_down": 87810.0,
+          "packets": 79.0,
+          "page_load_ms": 721.4500000029802,
+          "duration_s": 0.8013730049133301,
+          "framing_bo": 0.0,
+          "shaping_delay_ms": null
+        },
+        "m1": {
+          "n": 30,
+          "bytes_total": 145829.0,
+          "bytes_up": 31389.0,
+          "bytes_down": 117311.0,
+          "packets": 124.0,
+          "page_load_ms": 621.7000000029802,
+          "duration_s": 1.21122145652771,
+          "framing_bo": 0.5762662654507693,
+          "shaping_delay_ms": 0.0
+        }
+      },
+      "bo_total": 0.5924977476862595,
+      "bo_up": 7.341482859420675,
+      "bo_down": 0.33596401321034053,
+      "packets_change": 0.569620253164557,
+      "to_page_load": -0.13826321990378812,
+      "to_wire": 0.511432814808512,
+      "framing_bo_m1": 0.5762662654507693
+    }
+  },
+  "summary": {
+    "bo_total": {
+      "mean_over_sites": 0.4796935271355269,
+      "median_over_sites": 0.3282250059389218,
+      "n_sites": 12
+    },
+    "bo_up": {
+      "mean_over_sites": 6.7934832345955565,
+      "median_over_sites": 3.3280527660914583,
+      "n_sites": 12
+    },
+    "bo_down": {
+      "mean_over_sites": 0.2779928285150592,
+      "median_over_sites": 0.19747700152094272,
+      "n_sites": 12
+    },
+    "packets_change": {
+      "mean_over_sites": 0.4217258777933861,
+      "median_over_sites": 0.2768268339630712,
+      "n_sites": 12
+    },
+    "to_page_load": {
+      "mean_over_sites": -0.05707574944927803,
+      "median_over_sites": -0.050480456763298424,
+      "n_sites": 12
+    },
+    "to_wire": {
+      "mean_over_sites": 0.17837949820873314,
+      "median_over_sites": 0.12127696253470903,
+      "n_sites": 12
+    },
+    "framing_bo_m1": {
+      "mean_over_sites": 0.4634376422853274,
+      "median_over_sites": 0.29435885903684045,
+      "n_sites": 12
+    },
+    "shaping_delay_ms_m1": {
+      "max_over_visits": 0.0,
+      "n_visits": 360
+    }
+  }
+}

@@ -5,7 +5,7 @@
 
 ## Current status
 - **Current phase:** 🟡 **Phase 7 — Shaping engine + Mode 1 + live switching + Exp 2** (started 2026-12-13).
-- **Next action:** resume Phase 7 from its first unchecked task in `docs/BUILD_PLAN.md`.
+- **Next action:** resume Phase 7 at task 7.9 (see Handoff notes).
 - **User decision (P7 kickoff):** the Mode 1 dataset includes the 20 unmonitored sites × 5 rounds × 1 visit.
 - **Last updated:** 2026-12-13 (Phase 7 session)
 
@@ -36,12 +36,12 @@
 - [ ] **Before demo day (Phase 11):** Docker Desktop → Settings → General → "Start Docker Desktop when you sign in" (currently off).
 
 ## Handoff notes for next session
-- **P7 in progress: Mode 1 collection (task 7.7) running in the background** (started 2026-12-13 ~23:15 IST):
-  - Command: `caffeinate -i ./scripts/collect_resilient.sh --env home-wifi --mode-tag m1-62992b9a --rounds 5 --visits 6 --unmonitored-visits 1 > logs/collect-m1.log 2>&1`
-  - Log: `logs/collect-m1.log` (local). State: `data/index.jsonl` lines with `mode_tag == "m1-62992b9a"`. The run switches the tunnel into Mode 1 itself (and back into it after a restart).
-  - **Resume:** re-run the same command; finished slots are skipped. Exit 2 = slots exhausted or a site blocked: diagnose, then add `--retry-exhausted`.
-  - **While it runs, nothing else may use the tunnel:** no `make up`/`make test-int`, live tests, console visits or probes.
-  - Done so far: 7.1–7.5 (shaper, CONTROL switching, Mode 1, counters/gauges, tests), pilot `pilot-m1-62992b9a` 6/6 OK. Next after the run: `uv run cipherpeek data report --mode-tag m1-62992b9a`, pack + release, 7.6 histogram, 7.8 Exp 2, 7.9 train/register, 7.10 Act 2 rehearsal, 7.11 docs.
+- **P7 in progress — resume at task 7.9** (stopped 2026-12-14 at a task boundary: usage limit):
+  - Done and committed: 7.1–7.8. Mode 1 tag `m1-62992b9a`; dataset 460/460 OK (`results/dataset/report_m1-62992b9a.json`, release `data-m1-62992b9a-home-wifi-20261213`, restore tested); `results/phase7/mode1_size_hist.*`; `results/exp2/*` (Exp 2 re-run identical apart from created_at/git_sha).
+  - **Next (7.9):** `uv run cipherpeek train --env home-wifi --mode-tag m1-62992b9a` (adds the aware pairs to `configs/live.yaml`, keeps m0), `uv run cipherpeek models check`, then `make up` (rebuild: live.yaml is baked into the image) and check `curl -s 127.0.0.1:7002/models` lists `(m1-62992b9a, aware, rf|xgb)`.
+  - **Then 7.10:** `make web`, `uv run python scripts/dashboard_screens.py --act2 github,python` → `results/phase7/act2_rehearsal.json` + `docs/screenshots/p7-act2*`; add the evidence to DEMO_RUNBOOK and ADR-016, and check the Act 2 script lines in DEMO_RUNBOOK §3 against Exp 2 (measured: the not-retrained attacker drops, the retrained one recovers).
+  - **Then 7.11 + wrap-up:** add an Exp 2 card to `configs/console.yaml` results, PROGRESS measured results (Exp 2 table, overhead, size hist, dataset), `make lint test`, `make test-int`, tag `phase-07-done`.
+  - Left behind (gitignored, harmless): `logs/p7-restore/` (restore test; `rm` was denied), `logs/exp2-metrics-run1.json`.
 - **For P7 (Mode 1, live switching), from P6** (ARCHITECTURE §14, ADR-015):
   - **The dashboard is ready for Acts 2/3; no UI change should be needed.**
     - Mode buttons enable themselves from the client's `/status` → `supported_modes`. Today that is `SUPPORTED_MODES = {0}` in `tunnel/client.py`; P7 adds 1.

@@ -1,0 +1,1086 @@
+{
+  "provenance": {
+    "experiment": "exp2",
+    "label": "LIVE",
+    "created_at": "2026-12-13T19:28:57+00:00",
+    "git_sha": "1e01b15279bc4f607f65c1a1fb5b90460182d86d-dirty",
+    "data_selector": {
+      "env": "home-wifi",
+      "mode_tag": "m1-62992b9a",
+      "kind": [
+        "monitored"
+      ],
+      "status": "ok"
+    },
+    "data_hash": "043dbbdc7a265e25c70c51a0921fd0bc3dc7d8f11515dd057b91a80241780107",
+    "n_traces": 360,
+    "versions": {
+      "feature": "1-76cb6a8f",
+      "segmenter": "1-9fc426e9",
+      "cipherpeek": "0.1.0",
+      "sklearn": "1.10.0",
+      "xgboost": "3.4.1",
+      "numpy": "2.5.5"
+    },
+    "seeds": {
+      "cv": 0,
+      "search": 0,
+      "model": 0
+    },
+    "baseline_selector": {
+      "env": "home-wifi",
+      "mode_tag": "m0",
+      "kind": [
+        "monitored"
+      ],
+      "status": "ok"
+    },
+    "baseline_data_hash": "af6d29b59e9b943248e44a481650263cc94e50ad6c834db2be536b1dda2c7743"
+  },
+  "m0": {
+    "algo": "rf",
+    "variant": "full",
+    "kind": "mean decrease in impurity",
+    "aggregation": "normalised per fold model (sum 1), then mean and sample std over the outer folds",
+    "features": [
+      {
+        "name": "early.len1",
+        "group": "early",
+        "mean": 0.03559949568860183,
+        "std": 0.0020873340337350748
+      },
+      {
+        "name": "bytes.frac_out",
+        "group": "bytes",
+        "mean": 0.02890358329171368,
+        "std": 0.001559292974265701
+      },
+      {
+        "name": "cumul.c18",
+        "group": "cumul",
+        "mean": 0.02688571109441936,
+        "std": 0.001331206766469262
+      },
+      {
+        "name": "bytes.out",
+        "group": "bytes",
+        "mean": 0.02520967300778736,
+        "std": 0.0011845034466447272
+      },
+      {
+        "name": "counts.n_total",
+        "group": "counts",
+        "mean": 0.024899731857523845,
+        "std": 0.0017194672199515814
+      },
+      {
+        "name": "bytes.in",
+        "group": "bytes",
+        "mean": 0.023958390704699867,
+        "std": 0.0006592902524792549
+      },
+      {
+        "name": "cumul.c08",
+        "group": "cumul",
+        "mean": 0.023764214881282195,
+        "std": 0.0015167212010526422
+      },
+      {
+        "name": "cumul.c19",
+        "group": "cumul",
+        "mean": 0.02351074776988044,
+        "std": 0.00038531511034268356
+      },
+      {
+        "name": "cumul.c10",
+        "group": "cumul",
+        "mean": 0.023203746692010023,
+        "std": 0.0008229274306434175
+      },
+      {
+        "name": "cumul.c20",
+        "group": "cumul",
+        "mean": 0.02311128211474208,
+        "std": 0.001209629007275545
+      },
+      {
+        "name": "cumul.c07",
+        "group": "cumul",
+        "mean": 0.02283677986834331,
+        "std": 0.0006992672177898844
+      },
+      {
+        "name": "cumul.c13",
+        "group": "cumul",
+        "mean": 0.022617483810073016,
+        "std": 0.0008529210502165714
+      },
+      {
+        "name": "cumul.c06",
+        "group": "cumul",
+        "mean": 0.022350046096665733,
+        "std": 0.0009000722152125446
+      },
+      {
+        "name": "cumul.c17",
+        "group": "cumul",
+        "mean": 0.02229013894781632,
+        "std": 0.0013490856149375877
+      },
+      {
+        "name": "cumul.c09",
+        "group": "cumul",
+        "mean": 0.02181938263971248,
+        "std": 0.000904911144596339
+      },
+      {
+        "name": "cumul.c11",
+        "group": "cumul",
+        "mean": 0.021393603716707586,
+        "std": 0.0005046398186729877
+      },
+      {
+        "name": "cumul.c15",
+        "group": "cumul",
+        "mean": 0.020917409492555335,
+        "std": 0.00039576988948970327
+      },
+      {
+        "name": "bursts.in_pkts_mean",
+        "group": "bursts",
+        "mean": 0.02081867932631175,
+        "std": 0.0015872316947688292
+      },
+      {
+        "name": "ordering.conc_out_mean",
+        "group": "ordering",
+        "mean": 0.020807435019616776,
+        "std": 0.0010490959685069048
+      },
+      {
+        "name": "bursts.in_bytes_mean",
+        "group": "bursts",
+        "mean": 0.020798354898879552,
+        "std": 0.0012773770886804854
+      },
+      {
+        "name": "counts.frac_out",
+        "group": "counts",
+        "mean": 0.02062779577418456,
+        "std": 0.0013864418099457287
+      },
+      {
+        "name": "cumul.c12",
+        "group": "cumul",
+        "mean": 0.020422184002059668,
+        "std": 0.0011460249576632242
+      },
+      {
+        "name": "counts.n_out",
+        "group": "counts",
+        "mean": 0.020136004793734806,
+        "std": 0.001895608715081939
+      },
+      {
+        "name": "cumul.c14",
+        "group": "cumul",
+        "mean": 0.019859421804647823,
+        "std": 0.0013453384648862794
+      },
+      {
+        "name": "cumul.c16",
+        "group": "cumul",
+        "mean": 0.01985646082513785,
+        "std": 0.0008178562004214081
+      },
+      {
+        "name": "bytes.total",
+        "group": "bytes",
+        "mean": 0.019786990604485993,
+        "std": 0.0007241745624065287
+      },
+      {
+        "name": "counts.n_in",
+        "group": "counts",
+        "mean": 0.019177356879682094,
+        "std": 0.0016949379404283015
+      },
+      {
+        "name": "cumul.c01",
+        "group": "cumul",
+        "mean": 0.018314251847495834,
+        "std": 9.954493814675141e-05
+      },
+      {
+        "name": "cumul.c05",
+        "group": "cumul",
+        "mean": 0.018279430521802358,
+        "std": 0.0013671677918204795
+      },
+      {
+        "name": "cumul.c04",
+        "group": "cumul",
+        "mean": 0.01825537775902157,
+        "std": 0.0007993362592365392
+      },
+      {
+        "name": "cumul.c03",
+        "group": "cumul",
+        "mean": 0.017741912571535737,
+        "std": 0.0011608987767017117
+      },
+      {
+        "name": "bursts.in_pkts_std",
+        "group": "bursts",
+        "mean": 0.017579113432545243,
+        "std": 0.0012315507208040721
+      },
+      {
+        "name": "bursts.n",
+        "group": "bursts",
+        "mean": 0.017413564993798477,
+        "std": 0.0009955689984943149
+      },
+      {
+        "name": "early.first20_bytes_out",
+        "group": "early",
+        "mean": 0.016172538007162705,
+        "std": 0.001046319336683584
+      },
+      {
+        "name": "bytes.len_out_std",
+        "group": "bytes",
+        "mean": 0.01598687863096911,
+        "std": 0.000665051577740692
+      },
+      {
+        "name": "bytes.len_out_p50",
+        "group": "bytes",
+        "mean": 0.014912076808333525,
+        "std": 0.0005438186315482569
+      },
+      {
+        "name": "cumul.c02",
+        "group": "cumul",
+        "mean": 0.014182403974953961,
+        "std": 0.0008592640030350463
+      },
+      {
+        "name": "sizes.out_b0_100",
+        "group": "sizes",
+        "mean": 0.013389395945125976,
+        "std": 0.0003213595493791781
+      },
+      {
+        "name": "bursts.in_n_ge10",
+        "group": "bursts",
+        "mean": 0.01255228159183228,
+        "std": 0.0011556309874308835
+      },
+      {
+        "name": "sizes.out_b100_300",
+        "group": "sizes",
+        "mean": 0.011375802898850705,
+        "std": 0.0010834026639080104
+      },
+      {
+        "name": "bursts.in_pkts_max",
+        "group": "bursts",
+        "mean": 0.010491474987997546,
+        "std": 0.0008232494876996033
+      },
+      {
+        "name": "bytes.len_out_mean",
+        "group": "bytes",
+        "mean": 0.010348687452439534,
+        "std": 0.0006803659582887293
+      },
+      {
+        "name": "bursts.out_bytes_mean",
+        "group": "bursts",
+        "mean": 0.009984560532079901,
+        "std": 0.0006692345897549529
+      },
+      {
+        "name": "bursts.in_bytes_max",
+        "group": "bursts",
+        "mean": 0.00991230395426844,
+        "std": 0.0002638682700183914
+      },
+      {
+        "name": "sizes.out_b600_1000",
+        "group": "sizes",
+        "mean": 0.009868082914876602,
+        "std": 0.0005372599766889798
+      },
+      {
+        "name": "sizes.out_b1400_inf",
+        "group": "sizes",
+        "mean": 0.009623725153427612,
+        "std": 0.0009077303615648728
+      },
+      {
+        "name": "timing.iat_out_mean",
+        "group": "timing",
+        "mean": 0.008844262958847679,
+        "std": 0.00030054164357416107
+      },
+      {
+        "name": "ordering.out_pos_mean",
+        "group": "ordering",
+        "mean": 0.008836342966248007,
+        "std": 0.0020542631580227908
+      },
+      {
+        "name": "bytes.len_in_mean",
+        "group": "bytes",
+        "mean": 0.00863812220046718,
+        "std": 0.0007845762815482648
+      },
+      {
+        "name": "timing.iat_p90",
+        "group": "timing",
+        "mean": 0.007347906768583145,
+        "std": 0.0014081446287972836
+      },
+      {
+        "name": "ordering.out_pos_std",
+        "group": "ordering",
+        "mean": 0.006400661863804218,
+        "std": 0.0014213538429004272
+      },
+      {
+        "name": "timing.iat_in_mean",
+        "group": "timing",
+        "mean": 0.006284427368028596,
+        "std": 0.0008361218690856763
+      },
+      {
+        "name": "timing.pkts_per_s",
+        "group": "timing",
+        "mean": 0.0060906951356470024,
+        "std": 0.0008870197387750098
+      },
+      {
+        "name": "bytes.len_in_std",
+        "group": "bytes",
+        "mean": 0.005750457589741167,
+        "std": 0.0004929950256767669
+      },
+      {
+        "name": "ordering.conc_out_std",
+        "group": "ordering",
+        "mean": 0.00550941165607796,
+        "std": 0.0009198281728610233
+      },
+      {
+        "name": "timing.t_pkt75",
+        "group": "timing",
+        "mean": 0.005064104441194044,
+        "std": 0.0012735575772254205
+      },
+      {
+        "name": "timing.duration",
+        "group": "timing",
+        "mean": 0.004970535029111661,
+        "std": 0.0011328908581831642
+      },
+      {
+        "name": "sizes.in_b0_100",
+        "group": "sizes",
+        "mean": 0.004212804825412578,
+        "std": 0.0007512408584784377
+      },
+      {
+        "name": "early.first20_bytes_in",
+        "group": "early",
+        "mean": 0.004209719840119986,
+        "std": 0.001184035143834591
+      },
+      {
+        "name": "ordering.last20_bytes_in",
+        "group": "ordering",
+        "mean": 0.0039011741711831123,
+        "std": 0.0013428851691826436
+      },
+      {
+        "name": "bursts.out_pkts_max",
+        "group": "bursts",
+        "mean": 0.003745946619321116,
+        "std": 0.0003188597847621141
+      },
+      {
+        "name": "timing.iat_mean",
+        "group": "timing",
+        "mean": 0.003725913014026627,
+        "std": 0.000844694567647385
+      },
+      {
+        "name": "timing.t_pkt50",
+        "group": "timing",
+        "mean": 0.0031134961661353146,
+        "std": 0.0004847477056468482
+      },
+      {
+        "name": "timing.t_bytes_in50",
+        "group": "timing",
+        "mean": 0.00252163844061612,
+        "std": 0.0004510116579535943
+      },
+      {
+        "name": "ordering.conc_out_max",
+        "group": "ordering",
+        "mean": 0.0023881431496893214,
+        "std": 0.0005257353597613064
+      },
+      {
+        "name": "ordering.last20_n_out",
+        "group": "ordering",
+        "mean": 0.002302527466048067,
+        "std": 0.0012546019231231206
+      },
+      {
+        "name": "timing.t_pkt25",
+        "group": "timing",
+        "mean": 0.0020391935903917753,
+        "std": 0.0007005183021784161
+      },
+      {
+        "name": "early.first20_n_out",
+        "group": "early",
+        "mean": 0.002016799767974289,
+        "std": 0.0005551798437404881
+      },
+      {
+        "name": "bursts.out_pkts_mean",
+        "group": "bursts",
+        "mean": 0.0019368663542279462,
+        "std": 0.0006835003031493148
+      },
+      {
+        "name": "timing.iat_p50",
+        "group": "timing",
+        "mean": 0.0015587650024174956,
+        "std": 0.0004664940043776713
+      },
+      {
+        "name": "timing.iat_std",
+        "group": "timing",
+        "mean": 0.001492537291553558,
+        "std": 0.0006341979190927795
+      },
+      {
+        "name": "sizes.in_b1400_inf",
+        "group": "sizes",
+        "mean": 0.0014270330174874998,
+        "std": 0.0006090346372412991
+      },
+      {
+        "name": "sizes.in_b1000_1400",
+        "group": "sizes",
+        "mean": 0.0014029912454776021,
+        "std": 0.0010729652533613368
+      },
+      {
+        "name": "sizes.in_b100_300",
+        "group": "sizes",
+        "mean": 0.0013866462603373153,
+        "std": 0.00041787072021133754
+      },
+      {
+        "name": "sizes.out_b1000_1400",
+        "group": "sizes",
+        "mean": 0.0005810038708995291,
+        "std": 0.00022031984468906039
+      },
+      {
+        "name": "sizes.out_b300_600",
+        "group": "sizes",
+        "mean": 0.00020136767153109648,
+        "std": 0.00013276246110960859
+      },
+      {
+        "name": "sizes.in_b600_1000",
+        "group": "sizes",
+        "mean": 9.069886034674738e-05,
+        "std": 0.00011060106022840367
+      },
+      {
+        "name": "timing.iat_max",
+        "group": "timing",
+        "mean": 5.198300639808561e-05,
+        "std": 5.349020215067632e-05
+      },
+      {
+        "name": "early.len4",
+        "group": "early",
+        "mean": 7.463903409957195e-06,
+        "std": 1.0247872247325668e-05
+      },
+      {
+        "name": "sizes.in_b300_600",
+        "group": "sizes",
+        "mean": 2.3889054517398465e-06,
+        "std": 3.271307720528414e-06
+      },
+      {
+        "name": "bytes.len_in_p50",
+        "group": "bytes",
+        "mean": 0.0,
+        "std": 0.0
+      },
+      {
+        "name": "early.len2",
+        "group": "early",
+        "mean": 0.0,
+        "std": 0.0
+      },
+      {
+        "name": "early.len3",
+        "group": "early",
+        "mean": 0.0,
+        "std": 0.0
+      },
+      {
+        "name": "early.len5",
+        "group": "early",
+        "mean": 0.0,
+        "std": 0.0
+      }
+    ],
+    "groups": {
+      "cumul": 0.42161199043086267,
+      "bytes": 0.15349486029063739,
+      "bursts": 0.12523314669126226,
+      "counts": 0.08484088930512532,
+      "early": 0.058006017207268765,
+      "sizes": 0.053561941569224995,
+      "timing": 0.053105458212951095,
+      "ordering": 0.050145696292667456
+    },
+    "groups_note": "a group's share is the sum of its features' importances, so groups with more features (cumul has the most) tend to get a larger share"
+  },
+  "m1": {
+    "algo": "rf",
+    "variant": "full",
+    "kind": "mean decrease in impurity",
+    "aggregation": "normalised per fold model (sum 1), then mean and sample std over the outer folds",
+    "features": [
+      {
+        "name": "bytes.in",
+        "group": "bytes",
+        "mean": 0.042731542258767435,
+        "std": 0.00567832711119242
+      },
+      {
+        "name": "cumul.c19",
+        "group": "cumul",
+        "mean": 0.040881072309339475,
+        "std": 0.0037714615134949512
+      },
+      {
+        "name": "counts.n_total",
+        "group": "counts",
+        "mean": 0.040026460790571136,
+        "std": 0.0025444757120173865
+      },
+      {
+        "name": "cumul.c20",
+        "group": "cumul",
+        "mean": 0.037884236468130085,
+        "std": 0.0037145485899945803
+      },
+      {
+        "name": "counts.n_in",
+        "group": "counts",
+        "mean": 0.03683443923795454,
+        "std": 0.002281875048189524
+      },
+      {
+        "name": "bytes.total",
+        "group": "bytes",
+        "mean": 0.03680918518884674,
+        "std": 0.0028719825583158045
+      },
+      {
+        "name": "cumul.c18",
+        "group": "cumul",
+        "mean": 0.03648373773350897,
+        "std": 0.0015787752472828929
+      },
+      {
+        "name": "cumul.c17",
+        "group": "cumul",
+        "mean": 0.03279820201241729,
+        "std": 0.00205972309710391
+      },
+      {
+        "name": "cumul.c13",
+        "group": "cumul",
+        "mean": 0.03237737130484198,
+        "std": 0.006586615741132291
+      },
+      {
+        "name": "cumul.c14",
+        "group": "cumul",
+        "mean": 0.030536898680710144,
+        "std": 0.0018371727011767041
+      },
+      {
+        "name": "cumul.c15",
+        "group": "cumul",
+        "mean": 0.030528475542603017,
+        "std": 0.0026999735916045033
+      },
+      {
+        "name": "cumul.c16",
+        "group": "cumul",
+        "mean": 0.030253383389863952,
+        "std": 0.002973966388911129
+      },
+      {
+        "name": "cumul.c12",
+        "group": "cumul",
+        "mean": 0.02264464916760689,
+        "std": 0.003923832053489512
+      },
+      {
+        "name": "cumul.c07",
+        "group": "cumul",
+        "mean": 0.02190157862645168,
+        "std": 0.003939411065627686
+      },
+      {
+        "name": "cumul.c10",
+        "group": "cumul",
+        "mean": 0.021640812240573203,
+        "std": 0.002061598858575567
+      },
+      {
+        "name": "cumul.c11",
+        "group": "cumul",
+        "mean": 0.020540665132560754,
+        "std": 0.0030095452498901214
+      },
+      {
+        "name": "bursts.in_pkts_mean",
+        "group": "bursts",
+        "mean": 0.020366215310950446,
+        "std": 0.003822399473107342
+      },
+      {
+        "name": "bursts.in_bytes_mean",
+        "group": "bursts",
+        "mean": 0.01890515280002526,
+        "std": 0.0019495034909465336
+      },
+      {
+        "name": "sizes.out_b1000_1400",
+        "group": "sizes",
+        "mean": 0.018714508275108524,
+        "std": 0.0038322779835796273
+      },
+      {
+        "name": "sizes.out_b300_600",
+        "group": "sizes",
+        "mean": 0.018533824902142025,
+        "std": 0.002339177172943163
+      },
+      {
+        "name": "cumul.c08",
+        "group": "cumul",
+        "mean": 0.01849135397770183,
+        "std": 0.0027095370208690965
+      },
+      {
+        "name": "cumul.c09",
+        "group": "cumul",
+        "mean": 0.01840444928735595,
+        "std": 0.00232490779496103
+      },
+      {
+        "name": "counts.n_out",
+        "group": "counts",
+        "mean": 0.018095398719814308,
+        "std": 0.0016033473223628694
+      },
+      {
+        "name": "bytes.frac_out",
+        "group": "bytes",
+        "mean": 0.01753116465588586,
+        "std": 0.003008040253918235
+      },
+      {
+        "name": "cumul.c06",
+        "group": "cumul",
+        "mean": 0.01669851179188654,
+        "std": 0.0025328328625000133
+      },
+      {
+        "name": "sizes.in_b1400_inf",
+        "group": "sizes",
+        "mean": 0.016609827957319544,
+        "std": 0.002526126838496347
+      },
+      {
+        "name": "timing.iat_p90",
+        "group": "timing",
+        "mean": 0.01649039483815769,
+        "std": 0.0017287054037537076
+      },
+      {
+        "name": "bursts.in_n_ge10",
+        "group": "bursts",
+        "mean": 0.01624347255082982,
+        "std": 0.003142395187341877
+      },
+      {
+        "name": "ordering.conc_out_mean",
+        "group": "ordering",
+        "mean": 0.015798321891813134,
+        "std": 0.0010247936862175396
+      },
+      {
+        "name": "counts.frac_out",
+        "group": "counts",
+        "mean": 0.015457872955785167,
+        "std": 0.0016207462253875337
+      },
+      {
+        "name": "bytes.out",
+        "group": "bytes",
+        "mean": 0.015196276745578824,
+        "std": 0.002493905511652379
+      },
+      {
+        "name": "bytes.len_out_std",
+        "group": "bytes",
+        "mean": 0.014507347023652434,
+        "std": 0.0006955331046376987
+      },
+      {
+        "name": "bursts.in_pkts_std",
+        "group": "bursts",
+        "mean": 0.014141308835351377,
+        "std": 0.0009113834570720949
+      },
+      {
+        "name": "cumul.c04",
+        "group": "cumul",
+        "mean": 0.012909298915283493,
+        "std": 0.0025146900542721805
+      },
+      {
+        "name": "cumul.c05",
+        "group": "cumul",
+        "mean": 0.012506482552997248,
+        "std": 0.0010167601311010044
+      },
+      {
+        "name": "cumul.c03",
+        "group": "cumul",
+        "mean": 0.012483425325039928,
+        "std": 0.002107243269895215
+      },
+      {
+        "name": "bytes.len_in_mean",
+        "group": "bytes",
+        "mean": 0.011845525002700526,
+        "std": 0.0013738883918130087
+      },
+      {
+        "name": "bursts.n",
+        "group": "bursts",
+        "mean": 0.011342538215612385,
+        "std": 0.002091130449835416
+      },
+      {
+        "name": "timing.iat_p50",
+        "group": "timing",
+        "mean": 0.009820282842085928,
+        "std": 0.0020967668951625447
+      },
+      {
+        "name": "timing.iat_in_mean",
+        "group": "timing",
+        "mean": 0.009025493000679216,
+        "std": 0.002428702924186715
+      },
+      {
+        "name": "timing.t_pkt75",
+        "group": "timing",
+        "mean": 0.008973965101350071,
+        "std": 0.00206812525389533
+      },
+      {
+        "name": "cumul.c02",
+        "group": "cumul",
+        "mean": 0.008075446334302506,
+        "std": 0.0015578757851326163
+      },
+      {
+        "name": "bytes.len_in_std",
+        "group": "bytes",
+        "mean": 0.007802850253926607,
+        "std": 0.0015957945638259304
+      },
+      {
+        "name": "timing.t_bytes_in50",
+        "group": "timing",
+        "mean": 0.007506912343439269,
+        "std": 0.0018084285194866153
+      },
+      {
+        "name": "timing.pkts_per_s",
+        "group": "timing",
+        "mean": 0.007336690341902491,
+        "std": 0.0027742555657798893
+      },
+      {
+        "name": "bytes.len_out_mean",
+        "group": "bytes",
+        "mean": 0.007314399102342248,
+        "std": 0.002002429857947604
+      },
+      {
+        "name": "timing.iat_mean",
+        "group": "timing",
+        "mean": 0.007154289684552581,
+        "std": 0.0019816312231618113
+      },
+      {
+        "name": "timing.t_pkt50",
+        "group": "timing",
+        "mean": 0.00644698041196191,
+        "std": 0.0011828403662065207
+      },
+      {
+        "name": "sizes.in_b300_600",
+        "group": "sizes",
+        "mean": 0.006124921401133434,
+        "std": 0.0012069488227720482
+      },
+      {
+        "name": "cumul.c01",
+        "group": "cumul",
+        "mean": 0.005988205270829145,
+        "std": 0.0016328368809181927
+      },
+      {
+        "name": "timing.duration",
+        "group": "timing",
+        "mean": 0.005828793353598337,
+        "std": 0.0008488715962628732
+      },
+      {
+        "name": "ordering.out_pos_mean",
+        "group": "ordering",
+        "mean": 0.005655097498843474,
+        "std": 0.0013512306088573195
+      },
+      {
+        "name": "timing.iat_out_mean",
+        "group": "timing",
+        "mean": 0.0046338659557156785,
+        "std": 0.002194048260190147
+      },
+      {
+        "name": "ordering.out_pos_std",
+        "group": "ordering",
+        "mean": 0.004413473725796738,
+        "std": 0.0014753501687367796
+      },
+      {
+        "name": "timing.t_pkt25",
+        "group": "timing",
+        "mean": 0.004054903632176318,
+        "std": 0.000559714086628667
+      },
+      {
+        "name": "sizes.in_b1000_1400",
+        "group": "sizes",
+        "mean": 0.003794920441559715,
+        "std": 0.001696129890544797
+      },
+      {
+        "name": "bursts.in_pkts_max",
+        "group": "bursts",
+        "mean": 0.0032172937465353444,
+        "std": 0.0007861512978131526
+      },
+      {
+        "name": "bursts.in_bytes_max",
+        "group": "bursts",
+        "mean": 0.003130955154673752,
+        "std": 0.001833233754527357
+      },
+      {
+        "name": "bursts.out_pkts_mean",
+        "group": "bursts",
+        "mean": 0.0020910479472516213,
+        "std": 0.00078878428771056
+      },
+      {
+        "name": "bursts.out_bytes_mean",
+        "group": "bursts",
+        "mean": 0.0013168377300552337,
+        "std": 0.0004068850788084233
+      },
+      {
+        "name": "ordering.conc_out_std",
+        "group": "ordering",
+        "mean": 0.0011019189845719811,
+        "std": 0.0006244312081405661
+      },
+      {
+        "name": "timing.iat_std",
+        "group": "timing",
+        "mean": 0.0007490293641704562,
+        "std": 0.0003171775347771736
+      },
+      {
+        "name": "bytes.len_out_p50",
+        "group": "bytes",
+        "mean": 0.0007126714744524109,
+        "std": 0.0006239665396830698
+      },
+      {
+        "name": "bursts.out_pkts_max",
+        "group": "bursts",
+        "mean": 0.0005475695220419777,
+        "std": 0.0003244454725998871
+      },
+      {
+        "name": "sizes.out_b1400_inf",
+        "group": "sizes",
+        "mean": 0.00025761009187744773,
+        "std": 0.00018503531272638166
+      },
+      {
+        "name": "timing.iat_max",
+        "group": "timing",
+        "mean": 0.00023829377683944297,
+        "std": 0.0001890375375752252
+      },
+      {
+        "name": "ordering.conc_out_max",
+        "group": "ordering",
+        "mean": 0.0001608104560208815,
+        "std": 0.0002000640721767067
+      },
+      {
+        "name": "early.first20_bytes_in",
+        "group": "early",
+        "mean": 9.780228437435651e-05,
+        "std": 6.729089944694297e-05
+      },
+      {
+        "name": "ordering.last20_bytes_in",
+        "group": "ordering",
+        "mean": 6.544162834076237e-05,
+        "std": 6.372826113881352e-05
+      },
+      {
+        "name": "early.len3",
+        "group": "early",
+        "mean": 5.810400828708266e-05,
+        "std": 4.385080992002246e-05
+      },
+      {
+        "name": "early.first20_bytes_out",
+        "group": "early",
+        "mean": 4.002699166995861e-05,
+        "std": 2.3437799900086034e-05
+      },
+      {
+        "name": "early.first20_n_out",
+        "group": "early",
+        "mean": 3.9985293200535835e-05,
+        "std": 2.64141814461524e-05
+      },
+      {
+        "name": "ordering.last20_n_out",
+        "group": "ordering",
+        "mean": 3.6152540142429165e-05,
+        "std": 3.525717687667159e-05
+      },
+      {
+        "name": "early.len2",
+        "group": "early",
+        "mean": 1.6996967227758083e-05,
+        "std": 2.6997295220158594e-05
+      },
+      {
+        "name": "early.len4",
+        "group": "early",
+        "mean": 1.641045700417985e-05,
+        "std": 1.557576845734643e-05
+      },
+      {
+        "name": "early.len5",
+        "group": "early",
+        "mean": 5.797894235167366e-06,
+        "std": 8.930683342209535e-06
+      },
+      {
+        "name": "sizes.in_b100_300",
+        "group": "sizes",
+        "mean": 2.3703750919878227e-06,
+        "std": 3.245883394270512e-06
+      },
+      {
+        "name": "bytes.len_in_p50",
+        "group": "bytes",
+        "mean": 0.0,
+        "std": 0.0
+      },
+      {
+        "name": "sizes.out_b0_100",
+        "group": "sizes",
+        "mean": 0.0,
+        "std": 0.0
+      },
+      {
+        "name": "sizes.out_b100_300",
+        "group": "sizes",
+        "mean": 0.0,
+        "std": 0.0
+      },
+      {
+        "name": "sizes.out_b600_1000",
+        "group": "sizes",
+        "mean": 0.0,
+        "std": 0.0
+      },
+      {
+        "name": "sizes.in_b0_100",
+        "group": "sizes",
+        "mean": 0.0,
+        "std": 0.0
+      },
+      {
+        "name": "sizes.in_b600_1000",
+        "group": "sizes",
+        "mean": 0.0,
+        "std": 0.0
+      },
+      {
+        "name": "early.len1",
+        "group": "early",
+        "mean": 0.0,
+        "std": 0.0
+      }
+    ],
+    "groups": {
+      "cumul": 0.4640282560640041,
+      "bytes": 0.1544509617061531,
+      "counts": 0.11041417170412515,
+      "bursts": 0.09130239181332722,
+      "timing": 0.08825989464662938,
+      "sizes": 0.06403798344423267,
+      "ordering": 0.027231216725529396,
+      "early": 0.0002751238959990389
+    },
+    "groups_note": "a group's share is the sum of its features' importances, so groups with more features (cumul has the most) tend to get a larger share"
+  }
+}
