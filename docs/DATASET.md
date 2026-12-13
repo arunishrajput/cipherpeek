@@ -119,6 +119,13 @@ The index is written only by the collector, and the observer never reads it (`TH
   3. `uv run cipherpeek data report --mode-tag <tag>`: the `data_hash` must equal the one in the archived report.
 - Models (`artifacts/models/`) can be packed and released the same way before the demo (`models-<date>`).
 
+### Collected datasets
+| Tag / env | Collected | Content | Release | data_hash (OK traces) |
+|---|---|---|---|---|
+| `m0` / `home-wifi` | 2026-12-13, 08:22–10:25 UTC (r01 08:22, r02 08:46, r03 09:10, r04 09:34, r05 09:58; two exhausted ubuntu slots of r03/r05 were retried at 10:23/10:25) | 560 OK traces (12 × 5 × 6 + 20 × 5 × 2), 587 attempts, 26 quarantined files | `data-m0-home-wifi-20261213` (3.3 MB `.tar.zst` + `.sha256`; restore tested) | `54f5a23c752d9b2e3b263af649eb5766b8b7b77730bacfe2836346e9ab05627c` |
+
+Details: `results/dataset/report_m0.json` + PNGs. Other tags in `data/` are not datasets: `pilot-m0` (the P3 pilot) and `probe-<run_id>` (site probes).
+
 ## 10. Drift & re-collection (brief §6.5–6.6)
 - Rounds carry dates and an `env`, so new rounds can be added without disturbing old ones. Evaluations select by env and date range.
 - Venue calibration (`calib-<env>`) is small by design (P11).
