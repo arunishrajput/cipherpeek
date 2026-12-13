@@ -23,3 +23,22 @@ def exp1_command() -> None:
                 f"macro-F1 {m['macro_f1']:.4f} ± {s['macro_f1']:.4f}"
             )
     typer.echo("wrote results/exp1/metrics.json + " + ", ".join(report["figures"]))
+
+
+@eval_app.command("exp4")
+def exp4_command() -> None:
+    """Exp 4: open world, Mode 0 (site-disjoint nested CV; PR curve, AUPRC, FPR @ TPR)."""
+    from cipherpeek.eval import exp4
+
+    report = exp4.run(load_experiments_config().exp4, load_models_config())
+    for algo, variants in report["results"].items():
+        for name, r in variants.items():
+            p, m, s = r["pooled"], r["mean"], r["std"]
+            f = p["fpr_at_tpr"]
+            at = f"{f['fpr']:.4f}" if f["reached"] else f"not reached (max TPR {f['max_tpr']:.4f})"
+            typer.echo(
+                f"{algo}/{name}: pooled AUPRC {p['auprc']:.4f}, FPR@TPR{f['target_tpr']:g} {at}; "
+                f"at the inner threshold: TPR {m['tpr']:.4f} ± {s['tpr']:.4f}, "
+                f"FPR {m['fpr']:.4f} ± {s['fpr']:.4f}, precision {m['precision']:.4f}"
+            )
+    typer.echo("wrote results/exp4/metrics.json + " + ", ".join(report["figures"]))
