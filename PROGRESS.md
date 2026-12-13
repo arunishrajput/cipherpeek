@@ -4,8 +4,8 @@
 > Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
 ## Current status
-- **Current phase:** none in progress. Phase 2 is ✅ (2026-12-13).
-- **Next action:** start **Phase 3 — Collector + Mode 0 dataset** (`docs/BUILD_PLAN.md` → "Phase 3"). It has three **Ask the user** questions at kickoff (site list approval, env tag, keeping the Mac awake).
+- **Current phase:** 🟡 **Phase 3 — Collector + Mode 0 dataset** (started 2026-12-13).
+- **Next action:** Phase 3 task 3.1 (site proposal).
 - **Last updated:** 2026-12-13 (Phase 2 session)
 
 ## Phase tracker
@@ -14,7 +14,7 @@
 | 0 | Bootstrap & environment | ✅ (CI run deferred) | `phase-00-done` | 2026-12-12 |
 | 1 | Encrypted multiplexed tunnel (Mode 0) | ✅ | `phase-01-done` | 2026-12-13 |
 | 2 | Observer capture, trace schema, segmenter, threat-model tests | ✅ | `phase-02-done` | 2026-12-13 |
-| 3 | Collector + Mode 0 dataset | ⬜ | — | — |
+| 3 | Collector + Mode 0 dataset | 🟡 | — | — |
 | 4 | Features, models, Exp 1 + Exp 4 (Mode 0) | ⬜ | — | — |
 | 5 | Live inference (Mode 0 vertical slice) | ⬜ | — | — |
 | 6 | SOC dashboard | ⬜ | — | — |
