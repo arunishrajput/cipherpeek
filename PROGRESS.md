@@ -4,9 +4,10 @@
 > Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
 ## Current status
-- **Current phase:** none in progress. Phase 6 is ✅ (2026-12-13).
-- **Next action:** start **Phase 7 — Shaping engine + Mode 1 + live switching + Exp 2** (`docs/BUILD_PLAN.md` → "Phase 7").
-- **Last updated:** 2026-12-13 (Phase 6 session)
+- **Current phase:** 🟡 **Phase 7 — Shaping engine + Mode 1 + live switching + Exp 2** (started 2026-12-13).
+- **Next action:** resume Phase 7 from its first unchecked task in `docs/BUILD_PLAN.md`.
+- **User decision (P7 kickoff):** the Mode 1 dataset includes the 20 unmonitored sites × 5 rounds × 1 visit.
+- **Last updated:** 2026-12-13 (Phase 7 session)
 
 ## Phase tracker
 | Phase | Title | Status | Tag | Completed |
@@ -18,7 +19,7 @@
 | 4 | Features, models, Exp 1 + Exp 4 (Mode 0) | ✅ | `phase-04-done` | 2026-12-13 |
 | 5 | Live inference (Mode 0 vertical slice) | ✅ | `phase-05-done` | 2026-12-13 |
 | 6 | SOC dashboard | ✅ | `phase-06-done` | 2026-12-13 |
-| 7 | Shaping engine + Mode 1 + live switching + Exp 2 | ⬜ | — | — |
+| 7 | Shaping engine + Mode 1 + live switching + Exp 2 | 🟡 | — | — |
 | 8 | Mode 2 design + offline simulator + templates | ⬜ | — | — |
 | 9 | Mode 2 live + Exp 3 | ⬜ | — | — |
 | 10 | Evaluation harness + results write-up | ⬜ | — | — |
