@@ -114,6 +114,7 @@ def execute(
     record: RecordFn,
     label: str = "",
     blocked: list[str] | None = None,
+    visit: Callable[..., VisitOutcome] = run_visit,
 ) -> RunSummary:
     """Visit `slots`; a slot may be attempted until its attempt number reaches limits[key].
     `blocked` (shared across calls) collects sites skipped for the rest of the run."""
@@ -135,7 +136,7 @@ def execute(
         attempt = attempts.get(slot.key, 0) + 1
         t0 = time.monotonic()
         try:
-            outcome = run_visit(
+            outcome = visit(
                 s.launcher,
                 s.apis,
                 cfg,
@@ -306,6 +307,7 @@ def collect_run(
     visits: int,
     unmonitored_visits: int,
     retry_exhausted: bool = False,
+    visit: Callable[..., VisitOutcome] = run_visit,
 ) -> RunSummary:
     mode = mode_for_tag(mode_tag)
     ipath = index.index_path(s.data)
@@ -339,7 +341,7 @@ def collect_run(
             index.append(ipath, index_record(s, slot, attempt, o, v, env, mode_tag, mode))
 
         res = execute(
-            s, todo, attempts, limits, env, mode_tag, mode, record, f"{rid} ", total.blocked
+            s, todo, attempts, limits, env, mode_tag, mode, record, f"{rid} ", total.blocked, visit
         )
         total.attempts += res.attempts
         total.ok += res.ok

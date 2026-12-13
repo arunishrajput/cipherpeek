@@ -110,3 +110,31 @@ def run_cmd(
     )
     if res.exhausted or res.blocked:
         raise typer.Exit(2)
+
+
+@collect_app.command("leakcheck")
+def leakcheck_cmd(
+    only: Annotated[str | None, typer.Option(help="comma-separated site ids (default all)")] = None,
+    show_hosts: Annotated[
+        bool, typer.Option(help="print non-page hosts to the terminal (never saved)")
+    ] = False,
+    out: Annotated[Path | None, typer.Option(help="results JSON path")] = None,
+    config: ConfigOpt = None,
+    sites: SitesOpt = None,
+    log_level: LogOpt = None,
+) -> None:
+    """Net-log an idle browser + one visit per site; assert everything goes through SOCKS."""
+    from cipherpeek.collector.config import load_collector_config, load_sites
+    from cipherpeek.collector.leakcheck import run_leakcheck
+    from cipherpeek.collector.run import open_session
+
+    _logging(log_level)
+    cfg, sc = load_collector_config(config), load_sites(sites)
+    wanted = _ids(only)
+    chosen = [sc.get(i) for i in wanted] if wanted else list(sc.sites)
+    out = out or repo_root() / "results" / "phase3" / "leakcheck.json"
+    with open_session(cfg, sc, data_dir()) as s:
+        res = run_leakcheck(s, chosen, out, show_hosts)
+    typer.echo(f"wrote {out}: {res['verdict']} {res['violations'] or ''}")
+    if res["verdict"] != "PASS":
+        raise typer.Exit(1)
