@@ -29,7 +29,7 @@
 
 ## Pending manual actions (user)
 - [ ] **Fix the GitHub Actions billing hold** (`docs/SETUP.md` §3F). GitHub refuses to start CI jobs on the private repo: "recent account payments have failed or your spending limit needs to be increased". Runs 49006302349 and 49007552551 were never started. Once fixed, tell Claude "billing fixed"; Claude then re-runs CI (`gh run rerun 49007552551` or a new push), confirms it's green with `gh run watch`, and ticks the Phase 0 CI criterion in `docs/BUILD_PLAN.md`. It doesn't block Phase 3: `make lint test` (exactly what CI runs) is green locally. The unit tests open loopback sockets and spawn small Python subprocesses only, so they should run on GitHub's runners too.
-- [ ] **Before Phase 3's background run (task 3.9):** power settings for long runs (`docs/SETUP.md` §3B). Phase 3 asks about this at kickoff.
+- [ ] **Before Phase 3's background run (task 3.9):** power settings for long runs (`docs/SETUP.md` §3B). Phase 3 asks about this at kickoff. *2026-12-13 check after the user reported it done:* `pmset -g custom` still shows AC Power `sleep 1`, so the "Prevent automatic sleeping on power adapter" setting isn't applied. A long-running `caffeinate -dmi` (not started by Claude) was holding the Mac awake, and the Mac was on battery. Done means AC `sleep 0` (or `sudo pmset -c sleep 0`) **and** the charger connected; Claude re-verifies with `pmset -g custom`.
 - [ ] **Before demo day (Phase 11):** Docker Desktop → Settings → General → "Start Docker Desktop when you sign in" (currently off).
 
 ## Handoff notes for next session
