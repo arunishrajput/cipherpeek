@@ -176,6 +176,8 @@ class Hub:
         visit = {**prev, **ev}
         if stage == "launching":
             self.truths.expect(Truth(ev["site_id"], ev["kind"], "visit", ev["visit_id"]))
+            client = self.components["client"].data
+            visit["mode"] = client["mode"] if client else None  # the tunnel mode of this load
         if stage in ("done", "error"):
             self.truths.finish(ev["visit_id"])
             visit["finished_at"] = self.clock()
@@ -211,6 +213,7 @@ class Hub:
             "to": {
                 "value": to,
                 "site_id": site,
+                "mode": v.get("mode"),
                 "page_load_ms": v.get("page_load_ms"),
                 "baseline_ms": base,
                 "source": self.baseline.path if self.baseline else None,

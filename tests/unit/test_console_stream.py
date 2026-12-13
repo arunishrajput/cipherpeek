@@ -201,6 +201,7 @@ async def test_visit_truth_follows_its_segment_start_and_bo_to_are_computed() ->
     g = hub.gauges()
     assert g["bo"]["value"] == 0.0 and g["bo"]["live"] is False
     assert g["to"]["value"] == pytest.approx(0.25) and g["to"]["baseline_ms"] == 1000.0
+    assert g["to"]["mode"] == 0  # the tunnel mode when the visit launched
     assert "counters_before" not in hub.public_visit()
     assert not hub.visit_busy()
 

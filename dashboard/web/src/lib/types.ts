@@ -144,7 +144,7 @@ export interface Status {
   models: { active: ModelPair | null; models: ModelEntry[] } | null;
   gauges: {
     bo: Gauge & { live: boolean };
-    to: Gauge & { page_load_ms: number | null; baseline_ms: number | null; shaping_delay_ms: number | null };
+    to: Gauge & { page_load_ms: number | null; baseline_ms: number | null; shaping_delay_ms: number | null; mode: number | null };
   };
   visit: Visit | null;
   ui: { clients: number; thinned: number; dropped: number };

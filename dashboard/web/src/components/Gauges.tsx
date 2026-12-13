@@ -49,7 +49,8 @@ export function Gauges({ status }: { status: Status | null }) {
         <Meter value={to} />
         <p className="sub">
           {isNum(to)
-            ? `${g!.to.site_id}: ${ms(g!.to.page_load_ms)} vs Mode 0 median ${ms(g!.to.baseline_ms)}`
+            ? `${g!.to.site_id}: ${ms(g!.to.page_load_ms)} vs Mode 0 median ${ms(g!.to.baseline_ms)}` +
+              (g!.to.mode === 0 ? ". Mode 0 adds no shaping, so this is only site/network variation" : "")
             : g?.to.source
               ? "page-load time vs this site's Mode 0 median, after a visit"
               : "no Mode 0 baseline yet (cipherpeek eval baselines)"}
