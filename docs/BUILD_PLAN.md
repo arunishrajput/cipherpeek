@@ -305,14 +305,14 @@ Repo on GitHub · `pyproject.toml`, `uv.lock`, `Makefile`, `scripts/doctor.sh`, 
 - [x] **6.3 Panels** (ARCHITECTURE §14): waveform (canvas; rolling ~30 s; outgoing up, incoming down; segment markers) · predictions (top-3 bars, early/final badge, UNKNOWN state, latency) · "What the observer sees" (live sample rows of t/direction/length; DNS/SNI/IPs/payload/headers shown crossed out) · control strip (mode 0/1/2 with 1/2 disabled and a "coming in Phase 7/9" tooltip; attacker switch) · BO/TO gauges ("—" until data arrives) · judge site picker · results view (PNGs + key JSON values, each with its source path) · health bar · REPLAY banner.
 - [x] **6.4 Visual quality:** dark SOC theme, large type, colour-blind-safe direction colours, high projector contrast, layouts for 1920×1080 and 1366×768, subtle motion only.
 - [x] **6.5 Verification:** Playwright screenshots of each state (idle, live load, final prediction, unknown, replay, component disconnected) → `docs/screenshots/`. Check that no console errors appear.
-- [ ] **6.6 Act 1 rehearsal:** from the dashboard, the site picker launches 3 sites and their predictions appear. Note the issues found and fix them.
-- [ ] **6.7 Docs:** ARCHITECTURE §14 final, DEMO_RUNBOOK Act 1 steps updated with the real UI, CLAUDE.md commands.
+- [x] **6.6 Act 1 rehearsal:** from the dashboard, the site picker launches 3 sites and their predictions appear. Note the issues found and fix them.
+- [x] **6.7 Docs:** ARCHITECTURE §14 final, DEMO_RUNBOOK Act 1 steps updated with the real UI, CLAUDE.md commands.
 
 ### Acceptance criteria
-- [ ] `make web && uv run cipherpeek console serve` → the dashboard at `http://127.0.0.1:8080` shows all panels.
-- [ ] Act 1 performed end to end from the UI (evidence: screenshots + session log).
-- [ ] The REPLAY banner shows whenever `source=replay`. BO/TO show "—" with no data.
-- [ ] `make test` green (console backend tests).
+- [x] `make web && uv run cipherpeek console serve` → the dashboard at `http://127.0.0.1:8080` shows all panels.
+- [x] Act 1 performed end to end from the UI (evidence: screenshots + session log).
+- [x] The REPLAY banner shows whenever `source=replay`. BO/TO show "—" with no data.
+- [x] `make test` green (console backend tests).
 
 **Wrap-up:** commit `chore(progress): complete phase 6 — SOC dashboard`; tag `phase-06-done`; push.
 

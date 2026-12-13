@@ -4,8 +4,8 @@
 > Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
 ## Current status
-- **Current phase:** 🟡 Phase 6 — SOC dashboard (started 2026-12-13). Visual direction chosen by the user: **A · Seismograph** (navy ink, amber out / azure in, B612 + B612 Mono + Barlow Condensed; the guess is pinned onto the waveform).
-- **Next action:** task 6.1 (console backend).
+- **Current phase:** none in progress. Phase 6 is ✅ (2026-12-13).
+- **Next action:** start **Phase 7 — Shaping engine + Mode 1 + live switching + Exp 2** (`docs/BUILD_PLAN.md` → "Phase 7").
 - **Last updated:** 2026-12-13 (Phase 6 session)
 
 ## Phase tracker
@@ -17,7 +17,7 @@
 | 3 | Collector + Mode 0 dataset | ✅ | `phase-03-done` | 2026-12-13 |
 | 4 | Features, models, Exp 1 + Exp 4 (Mode 0) | ✅ | `phase-04-done` | 2026-12-13 |
 | 5 | Live inference (Mode 0 vertical slice) | ✅ | `phase-05-done` | 2026-12-13 |
-| 6 | SOC dashboard | 🟡 | — | — |
+| 6 | SOC dashboard | ✅ | `phase-06-done` | 2026-12-13 |
 | 7 | Shaping engine + Mode 1 + live switching + Exp 2 | ⬜ | — | — |
 | 8 | Mode 2 design + offline simulator + templates | ⬜ | — | — |
 | 9 | Mode 2 live + Exp 3 | ⬜ | — | — |
@@ -35,17 +35,22 @@
 - [ ] **Before demo day (Phase 11):** Docker Desktop → Settings → General → "Start Docker Desktop when you sign in" (currently off).
 
 ## Handoff notes for next session
-- **For P6 (the console), from P5** (ARCHITECTURE §10 is the contract; ADR-014):
-  - **One WebSocket** (`ws://127.0.0.1:7002/ws/events`) carries everything the panels need, and every message has `source` (`live` | `replay`):
-    - `packets`, `segment_start`, `segment_end`;
-    - `prediction {seg_id, stage: early|final, top3, unknown, p_unmonitored, threshold, model_id, mode_tag, attacker, algo, latency_ms, cutoff_lag_ms}`;
-    - `model`, `source`, `replay_item {trace_id, t, …}`.
-  - **Replay times are virtual** (seconds since the replay started, not epoch). The waveform must work in relative time.
-  - **REST:** `GET /models`, `POST /model {mode_tag, attacker, algo?}` (applies from the next segment), `GET|POST /source` (`{kind: replay, playlist: <name>}` or `{kind: live}`). Recording is refused while replaying.
-  - **Judge visits:** `cipherpeek.collector.demo.demo_visit(launcher, apis, cfg, seg, url, site_id)` inside `collector.run.open_session(cfg, sites, data_dir(), headless=False)`. It is Playwright's sync API: run it in a worker thread from the async console. It returns `page_load_ms` (for TO_live). The live TO baseline file (`results/baselines/page_load_m0.json`, EXPERIMENTS §3.4) doesn't exist yet.
-  - **Replay ground truth** for the operator: join `replay_item.trace_id` with `data/index.jsonl` on the console side, never in the observer. Playlists: `cipherpeek demo playlist <name> --env home-wifi --sites …` → `data/playlists/<name>.json`.
-  - **Early predictions are provisional.** They're unknown more often (live e2e: 3 of 12 early unknown vs 1 of 12 final). Show the final as the verdict.
-  - **Live default:** RF (`configs/observer.yaml` → `inference.default_model`). Measured live latency p95 ≈ 28–64 ms (`results/perf/live_latency.json`). A user sees the final ≈ idle gap 2.5 s + cutoff lag ≈ 0.3 s after the page's last packet.
+- **For P7 (Mode 1, live switching), from P6** (ARCHITECTURE §14, ADR-015):
+  - **The dashboard is ready for Acts 2/3; no UI change should be needed.**
+    - Mode buttons enable themselves from the client's `/status` → `supported_modes`. Today that is `SUPPORTED_MODES = {0}` in `tunnel/client.py`; P7 adds 1.
+    - The **Defense-aware** button enables when `/models` lists a loaded `(m<mode>, aware, algo)` pair. The console maps baseline → `m0`, aware → `m<current mode>` (`console.stream.attacker_mode_tag`).
+  - **BO gauge:** the client's counters between the visit's launch and close, `(Δwire − Δraw)/Δraw` over both directions. In Mode 1 it should show the padding cost; check it against the offline BO.
+  - **TO gauge:** compares with `results/baselines/page_load_m0.json` (`cipherpeek eval baselines`). Each visit records its tunnel mode (`visit.mode`).
+    - In Mode 0 the caption says TO is only site/network variation.
+    - `to.shaping_delay_ms` is a placeholder (`null` → "—"): wire it to the summed shaping delay the tunnel ends report (EXPERIMENTS §3.4) in `console.hub.Hub.gauges`.
+  - **Run it:** `make up`, `make web`, `uv run cipherpeek console serve` → http://127.0.0.1:8080. Re-run the screenshots with `uv run python scripts/dashboard_screens.py` (~3 min, two headed visits); the Act 1 rehearsal with `--act1 github,rust,debian`.
+  - **Truth binding:** `console.stream.TruthBinder` binds a visit's site (announced at launch) or a replay trace id (joined from the index in `console.labels`) to the next `segment_start`. Keep it operator-side: `tests/threat_model/test_console_label_free.py` fails if a label, URL or host reaches the observer.
+  - **The console reaches the stack over HTTP/WS only** (`console.links`): ~2 Hz polls, the observer WS forwarded in order, packets re-batched at ≤ 20 Hz. A P7 mode-switch API on the client is forwarded by `Control.set_mode` (client `PUT /mode`), with the client's 409 passed through.
+  - **Judge visits:** one worker thread owns the Playwright session (`console.visits`). `collector.demo.demo_visit` gained an optional `progress(stage, info)` callback; the CLI path is unchanged.
+- **For P6 (the console), from P5** (kept for reference; ARCHITECTURE §10 is the observer contract):
+  - One WebSocket (`ws://127.0.0.1:7002/ws/events`), every message tagged `source` (`live` | `replay`). Replay times are virtual.
+  - Early predictions are provisional (live e2e: 3 of 12 early unknown vs 1 of 12 final).
+  - Live default RF; measured live latency p95 ≈ 28–64 ms (`results/perf/live_latency.json`).
 - **Stack notes from P5:**
   - `make down` also removes the test `origin`; `make up` doesn't start it. Use `make test-int` (it starts the `test` profile) before integration tests.
   - After any code or config change, `make up` rebuilds the image the observer runs.
@@ -117,6 +122,18 @@
 - Earlier planning decisions still stand: single-Mac topology (ADR-002), Claude proposes sites in P3 for the user to approve, LLM track = stretch S2 self-hosted.
 
 ## Measured results
+- **P6 Act 1 rehearsal** (`results/phase6/act1_rehearsal.json`, LIVE, git `78101af`, 3 visits started by clicking the dashboard's site picker, RF m0 baseline). Small n: rehearsal evidence, not an accuracy metric:
+
+  | site | final guess | vs truth | click → early | click → final | page load |
+  |---|---|---|---|---|---|
+  | github | github 93% | match | 2.1 s | 11.88 s | 2812 ms |
+  | rust | rust 77% | match | 4.16 s | 7.35 s | 3488 ms |
+  | debian | debian 65% | match | 6.76 s | 13.39 s | 11061 ms |
+
+  - Browser console errors during the run: 0. Times are read from the dashboard DOM, polled every 0.15 s.
+- **P6 live TO reference** (`results/baselines/page_load_m0.json`, LIVE, git `a8706ee`, data_hash `54f5a23c…` = the m0 dataset's): median Navigation Timing page load per site over 560 OK m0 traces, 32 sites (with n, p25, p75).
+- **P6 dashboard states:** screenshots in `docs/screenshots/p6-*.png` (idle, live load, final, unknown, replay, disconnected, results at 1920×1080 and most at 1366×768; host-only replay; the Act 1 visits). `scripts/dashboard_screens.py` reported no browser console errors or warnings.
+  - The UNKNOWN shot is a visit to w3c (a background site): final UNKNOWN, ground truth "correct: not a monitored site".
 - **P5 live end to end** (`results/phase5/live_e2e_m0.json`, LIVE, git `39db18f`, 12 headed demo-launcher visits, one per monitored site, RF m0 baseline, Chromium 160.0.8195.19). Small n, so counts:
   - final 11 of 12 correct at τ, 1 unknown (rust: top guess go, p 0.16), 0 wrong site, truth in the top-3 12 of 12;
   - early 9 of 12 correct, 3 unknown, 0 wrong site;
@@ -209,6 +226,13 @@
   - Offloads off (`tso gso gro off` on both containers): max frame.len 1514, max tcp.len 1448 in both directions; tshark dropped 0 packets. iperf3 throughput 9.12 Gbit/s (b→a) and 9.04 Gbit/s (a→b), versus 82.39 / 80.25 Gbit/s with default offloads.
 
 ## Known issues / tech debt
+- **A judge waits ~7–13 s per pick (P6).** In the rehearsal, the final guess came 7.35–13.39 s after the click (`results/phase6/act1_rehearsal.json`). That covers waiting for a quiet tunnel (idle gap + margin), the browser launch, the load and the 2.5 s cut. Early guesses come sooner. The runbook tells the operator to wait for FINAL. P11 may shorten the quiet-tunnel wait.
+- **TO in Mode 0 is only site/network drift (P6).** In the rehearsal, debian loaded in 11.06 s against its 4.22 s m0 median (TO +162.3 %, on screen only). The gauge's caption says so in Mode 0. In Modes 1/2, TO mixes this drift with the real cost. The fair TO is the interleaved `overhead` dataset (EXPERIMENTS §3.4, P9).
+- **Every visit leaves a short "close burst" segment (P6).** After the browser closes, a few packets (e.g. 2–38) open a segment that the segmenter discards (< 50). The verdict panel keeps the last verdict and shows "Listening: segment n has k packets (under 50 is dropped as noise)". It does not switch to "Reading…" unless a visit is loading or the segment reaches 50 packets.
+- **The headed judge browser opens on the Mac's main screen (P6).** With the dashboard full-screen on the projector, decide in P11 which screen shows what (DEMO_RUNBOOK §2).
+- **Replay ground truth needs the console running before each replayed trace starts (P6).** A trace announced before the console connected shows "no ground truth", which is honest.
+- **Live confidence can sit near τ (P6).** debian's final was 65 % against τ 0.64 in the rehearsal (correct, but close). Venue calibration is P11.
+- **Starlette's TestClient warns that it uses httpx** (deprecation warning in `make test` output, harmless). If it becomes an error, swap to its successor or httpx's ASGI transport plus a WS test client.
 - **The Mode 0 closed world is at the ceiling (P4).** On 12 sites through an unpadded tunnel, Exp 1 top-1 is 0.99–1.00. The shuffled-label control rules out label leakage, and the first five packet sizes alone already carry much of the signal (a terminal-only check, not saved). All rounds come from one afternoon on one network (below), so live accuracy at the expo may be lower (P11 calibration). Say "on our dataset" when quoting.
 - **Open-world false positives are whole look-alike sites (P4).** FPR at τ swings between folds (RF full 0.0500 ± 0.1118) because a fold's FPR jumps by 0.25 when one of its 4 background sites is mistaken for a monitored site on every visit (fedora → codeberg for RF, xkcd → go for XGB). In the demo, a judge browsing such a site may get a confident wrong label. The early models flag more background sites; show early predictions as provisional (P5/P6).
 - **RF is ~30× slower than XGB per prediction** (`results/perf/inference_latency.json`), but still ~10 ms. Fine for live use; worth knowing for replay at high speed.
@@ -239,6 +263,41 @@
 - The spike takes about 3–4 minutes, mostly tshark draining a ~4 M-packet backlog at full iperf3 rate. That's fine for a one-off check.
 
 ## Session log
+### 2026-12-13 — Phase 6: SOC dashboard (✅)
+- **User decision:** visual direction **A · Seismograph** (from three options: Seismograph, Redacted intercept, Bench oscilloscope).
+- **Decisions (ADR-015):**
+  - one console process, one UI WebSocket: observer messages forwarded in order, packets ≤ 20 Hz with counted thinning, ~2 Hz status, bounded per-client queues, per-component "disconnected";
+  - ground truth joined on the console side and bound to the next segment;
+  - judge visits on one worker thread that owns the Playwright session; `demo_visit` gained a `progress` callback;
+  - BO from client counters around a visit, TO against a measured m0 page-load median (new `cipherpeek eval baselines`); in Mode 0 the TO caption says it's only drift;
+  - mode, attacker and model buttons are data-driven (the client's new `supported_modes`, the loaded `/models`);
+  - results view from files plus JSON pointers;
+  - numbers in B612 with tabular figures (B612 Mono's decimal point read as a space).
+- **Built:**
+  - `cipherpeek.console`: `config`, `stream`, `hub`, `links`, `visits`, `labels`, `results`, `api`, `cli` → `cipherpeek console serve`;
+  - `configs/console.yaml`; `eval/baselines.py` + `cipherpeek eval baselines` + `baselines` in `configs/experiments.yaml`;
+  - `dashboard/web` (Vite 8 + React 19 + TS 7, `@fontsource` fonts): waveform with pinned guesses, What the observer sees, the observer's guess, site picker, gauges, control strip, health bar, REPLAY banner, results view;
+  - `make web` / `web-dev` / `console`; `scripts/dashboard_screens.py` (+ `--act1`);
+  - client `/status` → `supported_modes`;
+  - tests: `tests/unit/test_console_stream.py`, `tests/unit/test_console_api.py`, `tests/threat_model/test_console_label_free.py`.
+- **Evidence:**
+  - `make lint test` → 424 passed; `make test-int` → 19 passed (after the stack rebuild with `supported_modes`).
+  - **Acceptance 1:** `make web` (npm ci + type-check + build) then `uv run cipherpeek console serve` → `GET /` 200, title "CipherPeek · observer console", all panels in `docs/screenshots/p6-idle-*.png`.
+  - **Acceptance 2:** Act 1 from the UI. `scripts/dashboard_screens.py --act1 github,rust,debian` clicked the site picker: 3 of 3 final guesses matched ground truth (`results/phase6/act1_rehearsal.json`, screenshots `p6-act1-*`).
+  - **Acceptance 3:** REPLAY banner and magenta frame in `p6-replay-*` (Docker replay) and `p6-host-replay-*` (rung C, stack down: client/exit "unreachable", replay verdicts ✓ against the index). BO/TO "—" in `p6-idle-*`.
+  - **Acceptance 4:** console backend unit tests green; the threat-model test's label leak was mutation-checked (an injected label in `/model` failed it).
+  - No browser console errors or warnings in any screenshot run.
+- **Found and fixed along the way:**
+  - a conditional error row shifted the grid, hiding the lower row;
+  - replay time 0.0 was treated as missing (no shading or pin);
+  - negative times before a load printed as "+-x";
+  - the browser's close burst replaced the last verdict;
+  - B612 Mono's decimal point read as a space;
+  - the screenshot script raced the previous visit's "Done" and timed the early guess on the previous verdict;
+  - the TO gauge in Mode 0 was easy to misread as tunnel cost;
+  - the worker's busy flag cleared after its final event.
+- **Docs:** ARCHITECTURE §14 final (+ §6.4, §15–§17); ADR-015; THREAT_MODEL §5.6/§6; EXPERIMENTS §3.4 as built; DEMO_RUNBOOK §2 + Act 1 on the dashboard + rungs B/C + troubleshooting; SETUP Phase 6 notes; the CLAUDE.md command table; BUILD_PLAN (all P6 boxes).
+
 ### 2026-12-13 — Phase 5: Live inference, Mode 0 vertical slice (✅)
 - **Decisions (ADR-014):**
   - live default RF;

@@ -247,6 +247,6 @@
   - The judge waits for the whole visit: a quiet tunnel first (`idle_gap_s` + margin), then the browser launch, the load and the cut. In the rehearsal the final guess appeared 7.35–13.39 s after the click (`results/phase6/act1_rehearsal.json`).
   - The headed judge browser opens on the Mac's main screen. Where it opens relative to the projector is a P11 demo-setup item.
 - **Evidence:**
-  - Unit + threat-model tests: `tests/unit/test_console_stream.py`, `tests/unit/test_console_api.py`, `tests/threat_model/test_console_label_free.py` (`make test`: 425 passed).
+  - Unit + threat-model tests: `tests/unit/test_console_stream.py`, `tests/unit/test_console_api.py`, `tests/threat_model/test_console_label_free.py` (`make test`: 424 passed; `make test-int`: 19 passed).
   - Screenshots of every state, with no browser console errors or warnings: `docs/screenshots/p6-*.png` (`scripts/dashboard_screens.py`). The states are idle, live load, final, unknown (w3c, a background site: UNKNOWN, ground truth "correct: not a monitored site"), replay, component disconnected and results.
   - **Act 1 rehearsal** (`results/phase6/act1_rehearsal.json`, LIVE, git `78101af`, 3 site-picker visits): github 93 %, rust 77 %, debian 65 %. All three were final verdicts matching ground truth, with 0 browser console errors.
