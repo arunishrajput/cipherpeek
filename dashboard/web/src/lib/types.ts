@@ -54,7 +54,7 @@ export interface TruthMsg {
   source: Source;
   seg_id: number;
   label: string;
-  kind: string; // monitored | unmonitored | close (the demo browser closing after that visit)
+  kind: string; // monitored | unmonitored | after (that visit's browser after its page load)
   via: "visit" | "replay";
   ref: string;
 }

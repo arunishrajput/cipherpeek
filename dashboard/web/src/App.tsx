@@ -52,10 +52,10 @@ export function App() {
       ? {
           seg_id: s.openSeg,
           packets: Math.max(obs?.segmenter.current_packets ?? 0, seen),
-          closing: openSeg?.truth?.kind === "close",
+          closing: openSeg?.truth?.kind === "after",
         }
       : null;
-  const recent = [...s.segs].reverse().filter((x) => x.final && x.seg_id !== s.focusSeg && x.truth?.kind !== "close");
+  const recent = [...s.segs].reverse().filter((x) => x.final && x.seg_id !== s.focusSeg && x.truth?.kind !== "after");
   const segStart = [openSeg?.start_t, focus?.start_t].find((t) => t !== undefined && Number.isFinite(t)) ?? null;
   const ui = cfg?.ui ?? { waveform_window_s: 30, observer_rows: 7, replay_speeds: [1] };
 

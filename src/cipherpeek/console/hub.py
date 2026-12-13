@@ -20,7 +20,7 @@ from typing import Any
 
 from cipherpeek.console.config import ConsoleConfig
 from cipherpeek.console.stream import (
-    CLOSE_KIND,
+    AFTER_KIND,
     PacketBatcher,
     PacketHistory,
     PageLoadBaseline,
@@ -183,7 +183,7 @@ class Hub:
             visit["mode"] = client["mode"] if client else None  # the tunnel mode of this load
         if stage == "closing":  # the page load was cut; what follows is the browser closing
             self.truths.expect_close(
-                Truth(ev["site_id"], CLOSE_KIND, "visit", ev["visit_id"]),
+                Truth(ev["site_id"], AFTER_KIND, "visit", ev["visit_id"]),
                 self.clock() + self.cfg.stream.close_burst_window_s,
             )
         if stage in ("done", "error"):

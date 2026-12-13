@@ -153,10 +153,10 @@ export function Waveform({ windowS, segs, openSeg, source, connected }: Props) {
         const isFinal = !!s.final;
         const label = pred.unknown ? "UNKNOWN" : pred.top3[0].label.toUpperCase();
         const conf = pred.unknown ? "" : ` ${Math.round(pred.top3[0].p * 100)}%`;
-        const closing = s.truth?.kind === "close"; // the demo browser closing: not a page load
+        const closing = s.truth?.kind === "after"; // the demo browser after its page load
         const mark =
           isFinal && s.truth && !closing && !pred.unknown ? (s.truth.label === pred.top3[0].label ? " ✓" : " ✗") : "";
-        const text = `${closing ? "browser close · " : isFinal ? "" : "early · "}${label}${conf}${mark}`;
+        const text = `${closing ? "after load · " : isFinal ? "" : "early · "}${label}${conf}${mark}`;
         ctx.font = `600 ${1.2 * rem}px "Barlow Condensed", sans-serif`;
         const tw = ctx.measureText(text).width + rem * 0.9;
         row = x < lastRight + 6 ? (row + 1) % 2 : 0;

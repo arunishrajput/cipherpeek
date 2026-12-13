@@ -80,19 +80,19 @@ class PacketHistory:
 # --- ground truth (operator side) ----------------------------------------------------------------
 
 
-CLOSE_KIND = "close"  # the demo browser closing its connections after a visit: not a page load
+AFTER_KIND = "after"  # the demo browser's traffic after its page load: late requests, closing
 
 
-@dataclass(frozen=True)
-class _CloseMarker:
+@dataclass
+class _AfterMarker:
     truth: "Truth"
-    until: float
+    until: float | None  # None: while the visit is active; set when the browser closes
 
 
 @dataclass(frozen=True)
 class Truth:
     label: str  # the site id the operator knows was loaded
-    kind: str  # monitored | unmonitored | close (the browser's close burst after that visit) | …
+    kind: str  # monitored | unmonitored | after (that visit's browser, after its page load) | …
     via: str  # "visit" (the console opened it) | "replay" (joined from the index by trace id)
     ref: str  # the visit id or the replayed trace id
 
@@ -107,42 +107,59 @@ class TruthBinder:
     If that segment is discarded (too short), the truth waits for the next one, but only while
     its visit or replay item is still active, so it can never land on an unrelated segment.
 
-    When the demo browser closes after a visit, its connections' teardown (TLS close_notify,
-    FINs, plus any cover traffic that data starts in a defended mode) can form a segment long
-    enough to be kept. `expect_close` marks the next segment starting before `until` as that
-    close burst (kind `close`), so the dashboard doesn't present it as a page load.
+    The demo browser opens exactly one page. Anything it sends after that page load's segment
+    (a site's late requests, then the teardown when the console closes it: TLS close_notify,
+    FINs, plus the cover traffic that data starts in a defended mode) can form further segments
+    long enough to be kept. While the visit is active, and until `close_window` after the browser
+    closed (`expect_close`), such segments get kind `after`, so the dashboard never presents them
+    as a page load. Only visits do this; a replayed trace is a single recorded segment.
     """
 
     def __init__(self, keep: int) -> None:
         self.keep = keep
         self.pending: Truth | None = None
-        self._close: _CloseMarker | None = None
+        self._after: _AfterMarker | None = None
         self._active: set[str] = set()
         self._bound: OrderedDict[int, Truth] = OrderedDict()
 
     def expect(self, truth: Truth) -> None:
         self._active.add(truth.ref)
         self.pending = truth
-        self._close = None
+        self._after = None
+
+    def _arm_after(self, truth: Truth) -> None:
+        self._after = _AfterMarker(Truth(truth.label, AFTER_KIND, truth.via, truth.ref), None)
 
     def expect_close(self, truth: Truth, until: float) -> None:
-        """The visit's browser is closing now: its page load has been cut (or failed)."""
+        """The visit's browser is closing now: its page load has been cut (or failed). `truth`
+        names the visit; segments starting up to `until` are its after-load traffic."""
         if self.pending is not None and self.pending.ref == truth.ref:
             self.pending = None  # nothing after this point is the visit's page load
-        self._close = _CloseMarker(truth, until)
+        if self._after is None or self._after.truth.ref != truth.ref:
+            self._arm_after(truth)
+        assert self._after is not None
+        self._after.until = until
 
     def finish(self, ref: str) -> None:
-        """The visit closed (or the next replay item began): no more segments belong to it."""
+        """The visit closed (or the next replay item began): no more page loads belong to it."""
         self._active.discard(ref)
         if self.pending is not None and self.pending.ref == ref:
             self.pending = None
+        if self._after is not None and self._after.truth.ref == ref and self._after.until is None:
+            self._after = None  # it never reached `closing` (failed): nothing to expect
 
     def on_segment_start(self, seg_id: int, now: float | None = None) -> Truth | None:
         truth, self.pending = self.pending, None
-        if truth is None and self._close is not None:
-            marker, self._close = self._close, None
-            if now is None or now <= marker.until:
-                truth = marker.truth
+        if truth is not None:
+            if truth.via == "visit":
+                self._arm_after(truth)  # later segments of this browser are not page loads
+        elif self._after is not None:
+            m = self._after
+            live = m.truth.ref in self._active if m.until is None else now is None or now <= m.until
+            if live:
+                truth = m.truth
+            else:
+                self._after = None
         if truth is not None:
             self._bound[seg_id] = truth
             while len(self._bound) > self.keep:
@@ -155,7 +172,7 @@ class TruthBinder:
         truth = self._bound.pop(seg_id, None)
         if (
             truth is not None
-            and truth.kind != CLOSE_KIND
+            and truth.kind != AFTER_KIND
             and truth.ref in self._active
             and self.pending is None
         ):
@@ -166,7 +183,7 @@ class TruthBinder:
 
     def clear(self) -> None:
         self.pending = None
-        self._close = None
+        self._after = None
         self._active.clear()
         self._bound.clear()
 

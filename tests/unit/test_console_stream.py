@@ -10,7 +10,7 @@ from hypothesis import strategies as st
 from cipherpeek.console.config import load_console_config
 from cipherpeek.console.hub import Hub
 from cipherpeek.console.stream import (
-    CLOSE_KIND,
+    AFTER_KIND,
     PacketBatcher,
     PacketHistory,
     PageLoadBaseline,
@@ -82,7 +82,8 @@ def test_truth_binds_to_the_next_segment_only() -> None:
     b = TruthBinder(keep=10)
     b.expect(PY)
     assert b.on_segment_start(7) == PY
-    assert b.on_segment_start(8) is None
+    later = b.on_segment_start(8)  # never the page truth again; while the visit runs it is
+    assert later != PY and later.kind == AFTER_KIND  # that browser's after-load traffic (P7)
     assert b.get(7) == PY
 
 
@@ -104,23 +105,40 @@ def test_finished_visit_without_a_segment_leaves_nothing_pending() -> None:
     assert b.on_segment_start(1) is None
 
 
-def test_the_browser_close_burst_is_tagged_and_never_takes_a_page_truth() -> None:
-    b = TruthBinder(keep=8)
-    page = Truth("python", "monitored", "visit", "v1")
+def test_the_demo_browsers_traffic_after_its_page_load_is_tagged_after() -> None:
+    b = TruthBinder(keep=16)
+    page = Truth("github", "monitored", "visit", "v1")
     b.expect(page)
     assert b.on_segment_start(1, now=10.0) == page  # the page load
-    b.expect_close(Truth("python", CLOSE_KIND, "visit", "v1"), until=13.0)
-    closing = b.on_segment_start(2, now=10.4)  # the browser's teardown right after
-    assert closing is not None and closing.kind == CLOSE_KIND
-    b.on_segment_end(2, kept=False)
+    late = b.on_segment_start(2, now=13.0)  # the site's late requests, before the close
+    assert late is not None and late.kind == AFTER_KIND and late.ref == "v1"
+    b.expect_close(Truth("github", AFTER_KIND, "visit", "v1"), until=17.0)
+    assert b.on_segment_start(3, now=14.2).kind == AFTER_KIND  # the close burst
     b.finish("v1")
-    assert b.on_segment_start(3, now=10.9) is None  # used once, never re-pended
-    # a marker that is never used expires, and a new visit replaces it
-    b.expect_close(Truth("go", CLOSE_KIND, "visit", "v2"), until=20.0)
-    assert b.on_segment_start(4, now=21.0) is None
-    b.expect_close(Truth("go", CLOSE_KIND, "visit", "v2"), until=30.0)
-    b.expect(Truth("rust", "monitored", "visit", "v3"))
-    assert b.on_segment_start(5, now=25.0).label == "rust"
+    assert b.on_segment_start(4, now=16.0).kind == AFTER_KIND  # still inside the window
+    assert b.on_segment_start(5, now=18.0) is None  # expired: not this visit's any more
+    assert b.on_segment_start(6, now=18.5) is None
+    b.on_segment_end(3, kept=False)
+    assert b.pending is None  # an after-truth is never re-pended as a page load
+
+
+def test_after_tagging_never_takes_the_page_load_itself() -> None:
+    b = TruthBinder(keep=16)
+    page = Truth("rust", "monitored", "visit", "v1")
+    b.expect(page)
+    assert b.on_segment_start(1, now=1.0) == page  # a short fragment first...
+    b.on_segment_end(1, kept=False)
+    assert b.on_segment_start(2, now=1.5) == page  # ...the load still gets the page truth
+    b.expect(Truth("go", "monitored", "visit", "v2"))  # a new visit drops the old marker
+    assert b.on_segment_start(3, now=20.0).label == "go"
+    # a visit that fails before `closing` leaves nothing armed
+    b.expect(Truth("arxiv", "monitored", "visit", "v3"))
+    b.finish("v3")
+    assert b.on_segment_start(4, now=30.0) is None
+    # replayed traces never arm it
+    b.expect(Truth("python", "monitored", "replay", "t1"))
+    assert b.on_segment_start(5, now=40.0).via == "replay"
+    assert b.on_segment_start(6, now=40.5) is None
 
 
 def test_binder_forgets_old_segments() -> None:

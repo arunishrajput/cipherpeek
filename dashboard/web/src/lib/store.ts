@@ -170,9 +170,10 @@ export class ConsoleStore {
         });
         break;
       case "prediction": {
-        // The demo browser's close burst can be long enough to be classified, but it is not a
-        // page load: it never takes the verdict panel from the page it followed.
-        const closing = this.state.segs.find((x) => x.seg_id === m.seg_id)?.truth?.kind === "close";
+        // The demo browser's traffic after its page load (a site's late requests, the close
+        // burst) can be long enough to be classified, but it is not a page load: it never takes
+        // the verdict panel from the page it followed.
+        const closing = this.state.segs.find((x) => x.seg_id === m.seg_id)?.truth?.kind === "after";
         this.set({
           segs: this.upsertSeg(m.seg_id, { [m.stage]: m }),
           ...(closing ? {} : { focusSeg: m.seg_id }),

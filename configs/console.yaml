@@ -27,9 +27,11 @@ stream:                          # the ONE UI WebSocket (/ws)
   history_segments: 20           # recent segments + predictions + truths kept for the same
   reconnect_min_s: 0.5           # observer WS reconnect backoff
   reconnect_max_s: 5
-  close_burst_window_s: 3        # a segment starting this soon after the demo browser closed is
-                                 #   its close burst (tagged "browser closing", not a page load).
-                                 #   Shorter than the quiet wait (2.5 s + margin) before a next visit
+  close_burst_window_s: 3        # segments of the demo browser after its page load (late requests
+                                 #   while the visit runs, and any starting this soon after the
+                                 #   browser closed) are tagged "after the page load", never shown
+                                 #   as a page load. Shorter than the quiet wait (2.5 s + margin)
+                                 #   before the next visit can start
 
 ui:                              # read by the dashboard from /api/state
   waveform_window_s: 30          # rolling waveform width

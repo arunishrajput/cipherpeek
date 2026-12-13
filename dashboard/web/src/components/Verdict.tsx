@@ -53,7 +53,7 @@ function TruthLine({ seg, pred }: { seg: Seg; pred: Prediction }) {
 export function Verdict({ seg, open, recent, loading, minPackets }: Props) {
   const pred = seg?.final ?? seg?.early ?? null;
   const newer = !!open && (!seg || open.seg_id > seg.seg_id);
-  // a few stray packets, or the demo browser's close burst, don't replace the last verdict
+  // a few stray packets, or the demo browser's traffic after its page load, don't replace the last verdict
   const reading = newer && !open!.closing && (loading || !pred || open!.packets >= (minPackets ?? 0));
   const listening = newer && !reading;
 
@@ -121,7 +121,7 @@ export function Verdict({ seg, open, recent, loading, minPackets }: Props) {
       {listening && (
         <p className="listening">
           {open!.closing
-            ? `Segment ${open!.seg_id} is the demo browser closing its connections (${int(open!.packets)} packets, not a page load)`
+            ? `Segment ${open!.seg_id} is the demo browser's traffic after the page load: late requests or closing (${int(open!.packets)} packets, not a page load)`
             : `Listening: segment ${open!.seg_id} has ${int(open!.packets)} packets`}
           {!open!.closing && minPackets ? ` (under ${minPackets} is dropped as noise)` : ""}
         </p>
