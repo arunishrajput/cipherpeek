@@ -1,7 +1,8 @@
-"""THREAT_MODEL §6: results JSON, the live mapping, model metadata, model files and feature
-caches contain no hostnames or URLs. Site *labels* (short ids without dots) are allowed, e.g. in
-label-indexed metrics. The forbidden hostnames are every host in configs/sites.yaml (URLs,
-final_hosts, spares), with and without "www.". Never weaken this test (CLAUDE.md rule 1).
+"""THREAT_MODEL §6: results JSON, the live mapping, model metadata, model files, feature caches
+and the Mode 2 sets/template books contain no hostnames or URLs. Site *labels* (short ids without
+dots) are allowed, e.g. in label-indexed metrics. The forbidden hostnames are every host in
+configs/sites.yaml (URLs, final_hosts, spares), with and without "www.". Never weaken this test
+(CLAUDE.md rule 1).
 
 Artifacts (gitignored) are scanned when present on this machine; committed results always are.
 Text files are scanned for hostnames and URL patterns. Parquet files are scanned on their decoded
@@ -78,6 +79,9 @@ def files() -> list[Path]:
     feats = artifacts_dir() / "features"
     if feats.exists():
         out += sorted(feats.rglob("*.parquet"))
+    mode2 = artifacts_dir() / "mode2"  # P8: anonymity sets and template books
+    if mode2.exists():
+        out += sorted(mode2.rglob("*.json"))
     return out
 
 

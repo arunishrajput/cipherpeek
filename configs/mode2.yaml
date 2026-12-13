@@ -1,0 +1,23 @@
+# Mode 2 design parameters: Chameleon-inspired many-to-many morphing (ADR-007, ARCHITECTURE §6.6).
+# The per-point knobs K (set size), P (templates per set) and delay_ms (delay budget) come from the
+# sweep (configs/experiments.yaml -> exp3_sim) or an operating point (configs/mode2_points.yaml).
+# Everything here was fixed before the SIMULATED sweep ran.
+
+cell_wire: 1448            # bytes of one Mode 2 cell on the wire: a 1426 B frame + 22 B TLS record
+                           #   overhead = one full TCP segment (ARCHITECTURE §5). Every Mode 2 frame is a cell
+slot_ms: 50                # schedule slot: each end writes its slot's cells at the slot start
+quantile: 0.75             # each template slot covers this share of its members' demand (method "higher")
+decide_ms: 500             # global schedule until here; then the trie picks the template (one fixed time)
+burst_gap_us: 20           # simulator only: spacing of the cells written back to back at a slot start
+prefix:                    # the trie key: the client's view of the real traffic before decide_ms
+  symbols: 8               # direction runs kept (at most)
+  base_bytes: 512          # run bytes -> bucket 0 below this, else 1 + floor(log2(bytes / base_bytes))
+  max_bucket: 8            # buckets above this are clipped
+  min_support: 3           # trie nodes with fewer training traces are pruned (lookup stops above them)
+tail:                      # regularized tail after the template ends (or when real data outgrows it)
+  rate_hz: {up: 40, down: 400}   # cells per second per direction while real data is queued
+  quantum: 8               # then padding up to a multiple of this many tail cells (Tamaraw-style)
+routing: trie              # trie | oracle (simulator-only ablation: the true set, template uniform)
+seed: 0                    # template subsets and routing draws (live: a random session nonce per load)
+sets:
+  delay_ms: 250            # delay budget used to cost candidate sets (sets_K<k>.json depend on K only)

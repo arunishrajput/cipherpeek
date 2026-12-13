@@ -16,7 +16,12 @@ import cipherpeek.capture
 
 SRC = Path(cipherpeek.__file__).parent
 OBSERVER_PATH = ("features", "models", "observer")  # everything downstream of capture
-OPERATOR_SIDE = ("cipherpeek.tunnel", "cipherpeek.collector", "cipherpeek.console")
+OPERATOR_SIDE = (
+    "cipherpeek.tunnel",
+    "cipherpeek.collector",
+    "cipherpeek.console",
+    "cipherpeek.morph",  # P8: Mode 2 sets/templates are built from labels
+)
 CAPTURE_ONLY_MODULES = ("ipaddress", "subprocess")  # address handling, spawning tshark
 CAPTURE_ONLY_WORDS = ("tshark", "dumpcap", "tcpdump")
 
