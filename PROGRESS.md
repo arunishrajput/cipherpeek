@@ -4,9 +4,9 @@
 > Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
 ## Current status
-- **Current phase:** none in progress. Phase 5 is ✅ (2026-12-13).
-- **Next action:** start **Phase 6 — SOC dashboard** (`docs/BUILD_PLAN.md` → "Phase 6"). It opens by asking the user to pick one of 2–3 visual directions.
-- **Last updated:** 2026-12-13 (Phase 5 session)
+- **Current phase:** 🟡 Phase 6 — SOC dashboard (started 2026-12-13). Visual direction chosen by the user: **A · Seismograph** (navy ink, amber out / azure in, B612 + B612 Mono + Barlow Condensed; the guess is pinned onto the waveform).
+- **Next action:** task 6.1 (console backend).
+- **Last updated:** 2026-12-13 (Phase 6 session)
 
 ## Phase tracker
 | Phase | Title | Status | Tag | Completed |
@@ -17,7 +17,7 @@
 | 3 | Collector + Mode 0 dataset | ✅ | `phase-03-done` | 2026-12-13 |
 | 4 | Features, models, Exp 1 + Exp 4 (Mode 0) | ✅ | `phase-04-done` | 2026-12-13 |
 | 5 | Live inference (Mode 0 vertical slice) | ✅ | `phase-05-done` | 2026-12-13 |
-| 6 | SOC dashboard | ⬜ | — | — |
+| 6 | SOC dashboard | 🟡 | — | — |
 | 7 | Shaping engine + Mode 1 + live switching + Exp 2 | ⬜ | — | — |
 | 8 | Mode 2 design + offline simulator + templates | ⬜ | — | — |
 | 9 | Mode 2 live + Exp 3 | ⬜ | — | — |
