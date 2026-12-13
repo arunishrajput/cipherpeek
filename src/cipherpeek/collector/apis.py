@@ -1,0 +1,140 @@
+"""Thin HTTP clients for the observer (:7002) and tunnel client (:7001) APIs (ARCHITECTURE §10).
+
+The collector talks to the observer only through these calls: wait for quiet, arm a recording
+with an opaque trace id and a label-free path, read the result. No label ever crosses (THREAT_MODEL
+§5.6).
+"""
+
+import time
+from typing import Any
+
+import httpx
+
+from cipherpeek.collector.config import Endpoints
+
+FINAL_STATES = ("done", "timeout", "error")
+TUNNEL_COUNTERS = ("up_real", "up_wire", "down_real", "down_wire")
+
+
+class InfraError(RuntimeError):
+    """The stack (tunnel, observer) is not usable right now; not the site's fault."""
+
+
+class ArmConflict(InfraError):
+    pass
+
+
+class Apis:
+    def __init__(self, endpoints: Endpoints) -> None:
+        self.observer = endpoints.observer_api.rstrip("/")
+        self.client = endpoints.client_api.rstrip("/")
+        self.http = httpx.Client(timeout=endpoints.http_timeout_s)
+
+    def close(self) -> None:
+        self.http.close()
+
+    def _get(self, url: str) -> dict[str, Any]:
+        try:
+            r = self.http.get(url)
+            r.raise_for_status()
+            return r.json()
+        except httpx.HTTPError as exc:
+            raise InfraError(f"GET {url}: {exc}") from exc
+
+    # --- health -----------------------------------------------------------------------------------
+
+    def healthy(self) -> tuple[bool, str]:
+        """(ok, what is wrong): the tunnel must be connected and the observer capturing."""
+        try:
+            tunnel = self.http.get(f"{self.client}/health").status_code == 200
+            observer = self.http.get(f"{self.observer}/health").status_code == 200
+        except httpx.HTTPError as exc:
+            return False, f"API unreachable ({type(exc).__name__})"
+        if not tunnel:
+            return False, "tunnel not connected"
+        if not observer:
+            return False, "observer not capturing"
+        return True, ""
+
+    def wait_healthy(self, max_wait_s: float, poll_s: float) -> None:
+        deadline = time.monotonic() + max_wait_s
+        while True:
+            ok, why = self.healthy()
+            if ok:
+                return
+            if time.monotonic() >= deadline:
+                raise InfraError(f"stack unhealthy for {max_wait_s:.0f}s: {why}")
+            time.sleep(poll_s)
+
+    # --- observer ---------------------------------------------------------------------------------
+
+    def observer_status(self) -> dict[str, Any]:
+        return self._get(f"{self.observer}/status")
+
+    def idle_s(self) -> float:
+        return float(self._get(f"{self.observer}/idle")["idle_s"])
+
+    def wait_idle(
+        self, min_idle_s: float, drain_s: float, max_wait_s: float, poll_s: float
+    ) -> None:
+        """Silent for `min_idle_s`, confirmed by a second reading one drain margin later (/idle
+        counts only packets already parsed; ARCHITECTURE §10)."""
+        deadline = time.monotonic() + max_wait_s
+        while time.monotonic() < deadline:
+            first = self.idle_s()
+            if first >= min_idle_s:
+                time.sleep(drain_s)
+                if self.idle_s() >= first + drain_s * 0.8:
+                    return
+            time.sleep(poll_s)
+        raise InfraError(f"tunnel not idle for {min_idle_s:.2f}s within {max_wait_s:.0f}s")
+
+    def arm(self, trace_id: str, rel_path: str, timeout_s: float) -> dict[str, Any]:
+        body = {"trace_id": trace_id, "rel_path": rel_path, "timeout_s": timeout_s}
+        try:
+            r = self.http.post(f"{self.observer}/record/arm", json=body)
+        except httpx.HTTPError as exc:
+            raise InfraError(f"arm: {exc}") from exc
+        if r.status_code == 409:
+            raise ArmConflict(r.json().get("detail", "conflict"))
+        if r.status_code != 200:
+            raise InfraError(f"arm: HTTP {r.status_code} {r.text[:200]}")
+        return r.json()
+
+    def record(self, trace_id: str) -> dict[str, Any]:
+        return self._get(f"{self.observer}/record/{trace_id}")
+
+    def wait_record(self, trace_id: str, max_wait_s: float, poll_s: float) -> dict[str, Any]:
+        deadline = time.monotonic() + max_wait_s
+        rec = self.record(trace_id)
+        while rec["state"] not in FINAL_STATES and time.monotonic() < deadline:
+            time.sleep(poll_s)
+            rec = self.record(trace_id)
+        return rec
+
+    def wait_no_active_recording(self, max_wait_s: float, poll_s: float) -> None:
+        """A previous run may have left a recording armed (e.g. after a crash): let it expire."""
+        deadline = time.monotonic() + max_wait_s
+        while self.observer_status().get("recording") and time.monotonic() < deadline:
+            time.sleep(poll_s)
+
+    # --- tunnel client ----------------------------------------------------------------------------
+
+    def client_status(self) -> dict[str, Any]:
+        return self._get(f"{self.client}/status")
+
+
+def snapshot(apis: Apis) -> dict[str, Any]:
+    """Counters read before and after a visit: tunnel bytes, reconnects, capture drops."""
+    c = apis.client_status()
+    o = apis.observer_status()
+    return {
+        "mode": c["mode"],
+        "connects": c["tunnel"]["connects"],
+        "counters": {k: c["counters"][k] for k in TUNNEL_COUNTERS},
+        "queue_drops": o["capture"]["queue_drops"],
+    }
+
+
+def counter_delta(before: dict[str, Any], after: dict[str, Any]) -> dict[str, int]:
+    return {k: after["counters"][k] - before["counters"][k] for k in TUNNEL_COUNTERS}

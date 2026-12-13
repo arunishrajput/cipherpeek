@@ -1,0 +1,232 @@
+# CipherPeek site list (docs/DATASET.md §12). Edit freely; the collector reads it at start.
+# `id` is the class label used everywhere downstream (index, models, results). It is a short name,
+# never a hostname: no dots. URLs and hosts live only in this file and in the collector.
+#   kind        monitored (the 12 classes) | unmonitored (open-world background, Exp 4)
+#   group_hint  look-alike group for Mode 2 anonymity sets (monitored); a category for unmonitored
+#   final_hosts extra hosts the page may end on (default: the URL's host without "www.", or any
+#               subdomain of it)
+#
+# Status: PROPOSAL (Phase 3 task 3.1), pending the probe (task 3.2) and the user's approval.
+
+sites:
+  # --- monitored: 4 look-alike groups x 3 (K = 2, 3, 4, 6 all divide 12) ---------------------
+  - id: python
+    url: https://www.python.org/
+    kind: monitored
+    group_hint: lang
+    notes: Language homepage, medium weight, widely recognised; stable layout.
+  - id: rust
+    url: https://www.rust-lang.org/
+    kind: monitored
+    group_hint: lang
+    notes: Language homepage, light static site; look-alike of python/go.
+  - id: go
+    url: https://go.dev/
+    kind: monitored
+    group_hint: lang
+    notes: Language homepage, light; completes the language triple.
+  - id: debian
+    url: https://www.debian.org/
+    kind: monitored
+    group_hint: distro
+    notes: Distro homepage, light and very stable (was in the P2 probe).
+  - id: ubuntu
+    url: https://ubuntu.com/
+    kind: monitored
+    group_hint: distro
+    notes: Distro homepage, heavy marketing page; recognisable.
+  - id: archlinux
+    url: https://archlinux.org/
+    kind: monitored
+    group_hint: distro
+    notes: Distro homepage, very light; news list changes slowly.
+  - id: github
+    url: https://github.com/
+    kind: monitored
+    group_hint: code
+    notes: Code hosting, heavy logged-out landing page; the most recognisable dev site.
+  - id: gitlab
+    url: https://gitlab.com/
+    kind: monitored
+    group_hint: code
+    notes: Code hosting; logged-out visits redirect to its own marketing subdomain (allowed).
+  - id: codeberg
+    url: https://codeberg.org/
+    kind: monitored
+    group_hint: code
+    notes: Code hosting (Forgejo), light; look-alike of github/gitlab.
+  - id: wikipedia
+    url: https://www.wikipedia.org/
+    kind: monitored
+    group_hint: reference
+    notes: Reference portal, light and very stable; the most recognisable site on the list.
+  - id: archive
+    url: https://archive.org/
+    kind: monitored
+    group_hint: reference
+    notes: Reference/library, heavy JS app shell.
+  - id: arxiv
+    url: https://arxiv.org/
+    kind: monitored
+    group_hint: reference
+    notes: Reference/papers, light static listing; stable.
+
+  # --- unmonitored: open-world background browsing (disjoint from monitored) ------------------
+  - id: torproject
+    url: https://www.torproject.org/
+    kind: unmonitored
+    group_hint: org
+    notes: Privacy org; light.
+  - id: eff
+    url: https://www.eff.org/
+    kind: unmonitored
+    group_hint: org
+    notes: Digital-rights org; medium, Drupal.
+  - id: signal
+    url: https://signal.org/
+    kind: unmonitored
+    group_hint: org
+    notes: Messaging org; light static site.
+  - id: mozilla
+    url: https://www.mozilla.org/
+    kind: unmonitored
+    group_hint: org
+    notes: Browser vendor; medium, redirects to a locale path.
+  - id: apache
+    url: https://www.apache.org/
+    kind: unmonitored
+    group_hint: org
+    notes: Software foundation; light.
+  - id: letsencrypt
+    url: https://letsencrypt.org/
+    kind: unmonitored
+    group_hint: org
+    notes: Certificate authority; light static site.
+  - id: owasp
+    url: https://owasp.org/
+    kind: unmonitored
+    group_hint: org
+    notes: Security foundation; medium.
+  - id: nodejs
+    url: https://nodejs.org/
+    kind: unmonitored
+    group_hint: dev
+    notes: Runtime homepage; look-alike of the monitored language sites (hard negatives).
+  - id: ruby
+    url: https://www.ruby-lang.org/
+    kind: unmonitored
+    group_hint: dev
+    notes: Language homepage; hard negative for the lang group.
+  - id: fedora
+    url: https://fedoraproject.org/
+    kind: unmonitored
+    group_hint: dev
+    notes: Distro homepage; hard negative for the distro group.
+  - id: kernel
+    url: https://www.kernel.org/
+    kind: unmonitored
+    group_hint: dev
+    notes: Kernel archive homepage; very light.
+  - id: mdn
+    url: https://developer.mozilla.org/
+    kind: unmonitored
+    group_hint: dev
+    notes: Web docs; medium JS app.
+  - id: w3c
+    url: https://www.w3.org/
+    kind: unmonitored
+    group_hint: dev
+    notes: Standards body; medium.
+  - id: postgresql
+    url: https://www.postgresql.org/
+    kind: unmonitored
+    group_hint: dev
+    notes: Database homepage; light.
+  - id: bbc
+    url: https://www.bbc.com/
+    kind: unmonitored
+    group_hint: news
+    notes: News front page; heavy and changing (realistic background noise).
+  - id: nasa
+    url: https://www.nasa.gov/
+    kind: unmonitored
+    group_hint: news
+    notes: Agency homepage; heavy WordPress.
+  - id: who
+    url: https://www.who.int/
+    kind: unmonitored
+    group_hint: news
+    notes: Health agency homepage; heavy.
+  - id: duckduckgo
+    url: https://duckduckgo.com/
+    kind: unmonitored
+    group_hint: web
+    notes: Search landing page; light.
+  - id: openstreetmap
+    url: https://www.openstreetmap.org/
+    kind: unmonitored
+    group_hint: web
+    notes: Map; loads tiles once, then idle.
+  - id: xkcd
+    url: https://xkcd.com/
+    kind: unmonitored
+    group_hint: web
+    notes: Comic; very light, changes three times a week.
+
+# Candidates kept in reserve: probed alongside the list, swapped in if an active site fails.
+spares:
+  - id: kotlin
+    url: https://kotlinlang.org/
+    kind: monitored
+    group_hint: lang
+    notes: Spare for the lang group.
+  - id: linuxmint
+    url: https://linuxmint.com/
+    kind: monitored
+    group_hint: distro
+    notes: Spare for the distro group.
+  - id: sourcehut
+    url: https://sr.ht/
+    kind: monitored
+    group_hint: code
+    notes: Spare for the code group; very light.
+  - id: wiktionary
+    url: https://www.wiktionary.org/
+    kind: monitored
+    group_hint: reference
+    notes: Spare for the reference group; same portal template as wikipedia (hardest look-alike).
+  - id: stackoverflow
+    url: https://stackoverflow.com/
+    kind: monitored
+    group_hint: code
+    notes: Recognisable, but may show a bot challenge to automated browsers.
+  - id: thehindu
+    url: https://www.thehindu.com/
+    kind: unmonitored
+    group_hint: news
+    notes: Indian news front page; heavy ads.
+  - id: isro
+    url: https://www.isro.gov.in/
+    kind: unmonitored
+    group_hint: news
+    notes: Indian space agency; may be slow.
+  - id: sqlite
+    url: https://sqlite.org/
+    kind: unmonitored
+    group_hint: dev
+    notes: Database homepage; tiny.
+  - id: php
+    url: https://www.php.net/
+    kind: unmonitored
+    group_hint: dev
+    notes: Language homepage; medium.
+  - id: hackernews
+    url: https://news.ycombinator.com/
+    kind: unmonitored
+    group_hint: web
+    notes: Link aggregator; tiny, changes constantly.
+  - id: npr
+    url: https://www.npr.org/
+    kind: unmonitored
+    group_hint: news
+    notes: News front page; heavy.

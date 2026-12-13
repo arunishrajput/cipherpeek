@@ -1,0 +1,132 @@
+# CipherPeek collector configuration (docs/DATASET.md §2–§5, docs/ARCHITECTURE.md §11).
+# Every value here is a protocol constant, a configured default or a tunable, never a measured result.
+# Changing anything under browser/visit/quality changes collector_version(), recorded per trace.
+
+endpoints:                       # tests/unit/test_collector_config.py keeps these in sync with
+  socks_proxy: socks5://127.0.0.1:1080   # tunnel.yaml client.socks_port
+  client_api: http://127.0.0.1:7001      # tunnel.yaml client.control_port
+  observer_api: http://127.0.0.1:7002    # observer.yaml service.port
+  http_timeout_s: 5
+
+browser:                         # the ONE launcher shared by collection and the demo (ADR-011)
+  channel: chromium              # full Chromium, new headless mode (not the headless shell)
+  headless: true                 # collection; the demo launcher passes headless=false
+  headed_user_agent: true        # send the headed UA ("Chrome/…", not "HeadlessChrome/…") in both
+                                 #   modes, so sites serve collection and demo the same page
+  viewport: {width: 1366, height: 768}
+  device_scale_factor: 1
+  locale: en-US
+  timezone: Asia/Kolkata
+  service_workers: block
+  args:                          # DATASET.md §3; Playwright adds its own defaults before these
+    - --disable-quic                         # no HTTP/3 (QUIC can't use SOCKS anyway)
+    - --disable-background-networking
+    - --disable-component-update
+    - --disable-sync
+    - --no-first-run
+    - --no-default-browser-check
+    - --disable-domain-reliability
+    - --no-pings
+    - --metrics-recording-only
+    - --disable-breakpad
+    - --disable-client-side-phishing-detection
+    - --dns-prefetch-disable
+    - --disable-default-apps
+    - --disable-extensions
+    - --mute-audio
+  # Chromium honours only the LAST --disable-features switch, and Playwright passes its own first
+  # (P3 finding: a second list re-enabled HttpsUpgrades). So the launcher passes ONE merged list:
+  # Playwright 1.66's defaults, then ours. The preflight check fails if Playwright's list grows.
+  disable_features:
+    # Playwright 1.66 defaults (kept so they stay disabled)
+    - AvoidUnnecessaryBeforeUnloadCheckSync
+    - DestroyProfileOnBrowserClose
+    - HttpsUpgrades
+    - HttpsFirstBalancedModeAutoEnable
+    - LensOverlay
+    - MediaRouter
+    - PaintHolding
+    - SuppressFullscreenFromUnfocusedView
+    - ThirdPartyStoragePartitioning
+    - AvoidCorsURLLoaderRestartOnRedirect
+    - TcpPortRandomizationWin
+    - OptimizationHints
+    - NetworkTimeServiceQuerying
+    - AimEnabled
+    - PreconnectToSearch
+    - msForceBrowserSignIn
+    - msEdgeUpdateLaunchServicesPreferredVersion
+    # ours (DATASET.md §3)
+    - Translate
+    - AutofillServerCommunication
+    - InterestFeedContentSuggestions
+  prefs:                         # written to <profile>/Default/Preferences before launch
+    safebrowsing: {enabled: false, enhanced: false}
+    net: {network_prediction_options: 2}    # 2 = never: no prefetch / preconnect
+  local_state:                   # written to <profile>/Local State (browser-wide prefs)
+    dns_over_https: {mode: "off"}           # no Secure DNS auto-upgrade: its DoH probes try
+                                            #   direct sockets (P3 net-log finding)
+
+visit:                           # DATASET.md §2 (ARCHITECTURE §11)
+  nav_timeout_s: 45              # page.goto(…, wait_until="load")
+  idle_margin_s: 0.5             # arm only after the tunnel is idle >= observer idle_gap_s + this
+  idle_wait_max_s: 120           # give up waiting for a quiet tunnel after this (infra problem)
+  idle_confirm_s: 0.25           # second /idle reading this much later confirms silence
+                                 #   (= observer.yaml service.tick_lag_s; unit test keeps in sync)
+  record_start_timeout_s: 20     # the trace's first kept segment must start within this of arming
+  dwell_min_s: 1.0               # stay at least this long after the load event
+  dwell_max_s: 40                # never longer than this after navigation (> max_trace_s + idle_gap_s)
+  record_finish_timeout_s: 40    # after close, wait this long for the recording to finish
+  launch_tolerance_s: 0.25       # a trace may start this long before launch (clock offset, capture lag)
+  poll_interval_s: 0.2
+  infra_wait_max_s: 300          # tunnel or observer unhealthy: wait this long, then stop the run
+
+quality:                         # DATASET.md §5
+  min_packets: 50                # trace with fewer packets -> too_small (observer discards < 50 anyway)
+  min_bytes_in: 5000             # trace with fewer downstream payload bytes -> too_small
+  cap_hit_policy: keep           # keep (flag cap_hit) | quarantine: the live pipeline cuts at the same cap
+  quarantine_consent: true       # a consent wall that appears on an approved site is a change -> quarantine
+  max_retries: 2                 # per slot: 1 attempt + this many retries (more only with --retry-exhausted)
+  site_block_after: 6            # this many failed attempts in a row on one site -> skip it for the run
+  captcha_title_patterns:        # case-insensitive regexes on document.title
+    - just a moment
+    - attention required
+    - access denied
+    - are you a (ro)?bot
+    - verify you are human
+    - security check
+    - captcha
+    - request blocked
+  captcha_selectors:             # any match (visible or not) -> captcha
+    - "#challenge-form"
+    - "#challenge-running"
+    - "#cf-challenge-running"
+    - ".cf-turnstile"
+    - "iframe[src*='challenges.cloudflare.com']"
+    - "#px-captcha"
+    - "iframe[src*='captcha-delivery.com']"
+    - "iframe[src*='hcaptcha.com']"
+    - "iframe[title*='reCAPTCHA' i][src*='bframe']"
+  consent_selectors:             # a visible match -> consent (common consent-management platforms)
+    - "#onetrust-banner-sdk"
+    - "#onetrust-consent-sdk .ot-sdk-container"
+    - ".fc-consent-root"
+    - "#qc-cmp2-container"
+    - "[id^='sp_message_container']"
+    - "#didomi-popup"
+    - "#CybotCookiebotDialog"
+    - "#usercentrics-root"
+    - "#truste-consent-track"
+    - ".truste_overlay"
+
+rounds:                          # DATASET.md §4
+  seed: 20261213                 # per-round shuffle seed (round r uses seed + r)
+  min_site_gap_s: 60             # politeness: at least this long between visits to the same site
+
+probe:
+  visits: 3                      # per candidate site (task 3.2)
+
+leakcheck:
+  idle_s: 15                     # net-log an idle browser (no navigation) for this long
+  dwell_s: 8                     # per visit, after the load event
+  capture_mode: Default          # --net-log-capture-mode (no cookies or credentials)
