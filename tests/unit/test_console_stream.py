@@ -10,6 +10,7 @@ from hypothesis import strategies as st
 from cipherpeek.console.config import load_console_config
 from cipherpeek.console.hub import Hub
 from cipherpeek.console.stream import (
+    CLOSE_KIND,
     PacketBatcher,
     PacketHistory,
     PageLoadBaseline,
@@ -101,6 +102,25 @@ def test_finished_visit_without_a_segment_leaves_nothing_pending() -> None:
     b.expect(PY)
     b.finish("v1")
     assert b.on_segment_start(1) is None
+
+
+def test_the_browser_close_burst_is_tagged_and_never_takes_a_page_truth() -> None:
+    b = TruthBinder(keep=8)
+    page = Truth("python", "monitored", "visit", "v1")
+    b.expect(page)
+    assert b.on_segment_start(1, now=10.0) == page  # the page load
+    b.expect_close(Truth("python", CLOSE_KIND, "visit", "v1"), until=13.0)
+    closing = b.on_segment_start(2, now=10.4)  # the browser's teardown right after
+    assert closing is not None and closing.kind == CLOSE_KIND
+    b.on_segment_end(2, kept=False)
+    b.finish("v1")
+    assert b.on_segment_start(3, now=10.9) is None  # used once, never re-pended
+    # a marker that is never used expires, and a new visit replaces it
+    b.expect_close(Truth("go", CLOSE_KIND, "visit", "v2"), until=20.0)
+    assert b.on_segment_start(4, now=21.0) is None
+    b.expect_close(Truth("go", CLOSE_KIND, "visit", "v2"), until=30.0)
+    b.expect(Truth("rust", "monitored", "visit", "v3"))
+    assert b.on_segment_start(5, now=25.0).label == "rust"
 
 
 def test_binder_forgets_old_segments() -> None:

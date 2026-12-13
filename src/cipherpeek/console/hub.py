@@ -20,6 +20,7 @@ from typing import Any
 
 from cipherpeek.console.config import ConsoleConfig
 from cipherpeek.console.stream import (
+    CLOSE_KIND,
     PacketBatcher,
     PacketHistory,
     PageLoadBaseline,
@@ -135,7 +136,7 @@ class Hub:
             if truth is not None:
                 self.truths.expect(truth)
         elif kind == "segment_start":
-            truth = self.truths.on_segment_start(int(msg["seg_id"]))
+            truth = self.truths.on_segment_start(int(msg["seg_id"]), self.clock())
             if truth is not None:
                 follow.append(
                     {"type": "truth", "source": src, "seg_id": msg["seg_id"], **truth.as_dict()}
@@ -180,6 +181,11 @@ class Hub:
             self.truths.expect(Truth(ev["site_id"], ev["kind"], "visit", ev["visit_id"]))
             client = self.components["client"].data
             visit["mode"] = client["mode"] if client else None  # the tunnel mode of this load
+        if stage == "closing":  # the page load was cut; what follows is the browser closing
+            self.truths.expect_close(
+                Truth(ev["site_id"], CLOSE_KIND, "visit", ev["visit_id"]),
+                self.clock() + self.cfg.stream.close_burst_window_s,
+            )
         if stage in ("done", "error"):
             self.truths.finish(ev["visit_id"])
             visit["finished_at"] = self.clock()

@@ -80,10 +80,19 @@ class PacketHistory:
 # --- ground truth (operator side) ----------------------------------------------------------------
 
 
+CLOSE_KIND = "close"  # the demo browser closing its connections after a visit: not a page load
+
+
+@dataclass(frozen=True)
+class _CloseMarker:
+    truth: "Truth"
+    until: float
+
+
 @dataclass(frozen=True)
 class Truth:
     label: str  # the site id the operator knows was loaded
-    kind: str  # monitored | unmonitored | …
+    kind: str  # monitored | unmonitored | close (the browser's close burst after that visit) | …
     via: str  # "visit" (the console opened it) | "replay" (joined from the index by trace id)
     ref: str  # the visit id or the replayed trace id
 
@@ -97,17 +106,30 @@ class TruthBinder:
     A visit (or replayed trace) is announced first; the next `segment_start` is its page load.
     If that segment is discarded (too short), the truth waits for the next one, but only while
     its visit or replay item is still active, so it can never land on an unrelated segment.
+
+    When the demo browser closes after a visit, its connections' teardown (TLS close_notify,
+    FINs, plus any cover traffic that data starts in a defended mode) can form a segment long
+    enough to be kept. `expect_close` marks the next segment starting before `until` as that
+    close burst (kind `close`), so the dashboard doesn't present it as a page load.
     """
 
     def __init__(self, keep: int) -> None:
         self.keep = keep
         self.pending: Truth | None = None
+        self._close: _CloseMarker | None = None
         self._active: set[str] = set()
         self._bound: OrderedDict[int, Truth] = OrderedDict()
 
     def expect(self, truth: Truth) -> None:
         self._active.add(truth.ref)
         self.pending = truth
+        self._close = None
+
+    def expect_close(self, truth: Truth, until: float) -> None:
+        """The visit's browser is closing now: its page load has been cut (or failed)."""
+        if self.pending is not None and self.pending.ref == truth.ref:
+            self.pending = None  # nothing after this point is the visit's page load
+        self._close = _CloseMarker(truth, until)
 
     def finish(self, ref: str) -> None:
         """The visit closed (or the next replay item began): no more segments belong to it."""
@@ -115,8 +137,12 @@ class TruthBinder:
         if self.pending is not None and self.pending.ref == ref:
             self.pending = None
 
-    def on_segment_start(self, seg_id: int) -> Truth | None:
+    def on_segment_start(self, seg_id: int, now: float | None = None) -> Truth | None:
         truth, self.pending = self.pending, None
+        if truth is None and self._close is not None:
+            marker, self._close = self._close, None
+            if now is None or now <= marker.until:
+                truth = marker.truth
         if truth is not None:
             self._bound[seg_id] = truth
             while len(self._bound) > self.keep:
@@ -127,7 +153,12 @@ class TruthBinder:
         if kept:
             return
         truth = self._bound.pop(seg_id, None)
-        if truth is not None and truth.ref in self._active and self.pending is None:
+        if (
+            truth is not None
+            and truth.kind != CLOSE_KIND
+            and truth.ref in self._active
+            and self.pending is None
+        ):
             self.pending = truth
 
     def get(self, seg_id: int) -> Truth | None:
@@ -135,6 +166,7 @@ class TruthBinder:
 
     def clear(self) -> None:
         self.pending = None
+        self._close = None
         self._active.clear()
         self._bound.clear()
 

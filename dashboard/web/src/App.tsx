@@ -46,9 +46,16 @@ export function App() {
   const focus = s.segs.find((x) => x.seg_id === s.focusSeg) ?? null;
   const openStart = s.segs.find((x) => x.seg_id === s.openSeg)?.start_t;
   const seen = openStart !== undefined && Number.isFinite(openStart) ? countSince(openStart) : 0;
-  const open = s.openSeg !== null ? { seg_id: s.openSeg, packets: Math.max(obs?.segmenter.current_packets ?? 0, seen) } : null;
-  const recent = [...s.segs].reverse().filter((x) => x.final && x.seg_id !== s.focusSeg);
   const openSeg = s.segs.find((x) => x.seg_id === s.openSeg);
+  const open =
+    s.openSeg !== null
+      ? {
+          seg_id: s.openSeg,
+          packets: Math.max(obs?.segmenter.current_packets ?? 0, seen),
+          closing: openSeg?.truth?.kind === "close",
+        }
+      : null;
+  const recent = [...s.segs].reverse().filter((x) => x.final && x.seg_id !== s.focusSeg && x.truth?.kind !== "close");
   const segStart = [openSeg?.start_t, focus?.start_t].find((t) => t !== undefined && Number.isFinite(t)) ?? null;
   const ui = cfg?.ui ?? { waveform_window_s: 30, observer_rows: 7, replay_speeds: [1] };
 

@@ -7,7 +7,7 @@ import type { Prediction } from "../lib/types";
 
 interface Props {
   seg: Seg | null; // the newest segment with a guess
-  open: { seg_id: number; packets: number } | null; // a segment the observer is reading now
+  open: { seg_id: number; packets: number; closing: boolean } | null; // a segment the observer is reading now
   recent: Seg[]; // earlier page loads with a final guess, newest first
   loading: boolean; // a judge visit is loading a page right now
   minPackets: number | null; // shorter segments are dropped as noise (the segmenter's rule)
@@ -53,8 +53,8 @@ function TruthLine({ seg, pred }: { seg: Seg; pred: Prediction }) {
 export function Verdict({ seg, open, recent, loading, minPackets }: Props) {
   const pred = seg?.final ?? seg?.early ?? null;
   const newer = !!open && (!seg || open.seg_id > seg.seg_id);
-  // a few stray packets (e.g. the browser's close burst) don't replace the last verdict
-  const reading = newer && (loading || !pred || open!.packets >= (minPackets ?? 0));
+  // a few stray packets, or the demo browser's close burst, don't replace the last verdict
+  const reading = newer && !open!.closing && (loading || !pred || open!.packets >= (minPackets ?? 0));
   const listening = newer && !reading;
 
   return (
@@ -120,8 +120,10 @@ export function Verdict({ seg, open, recent, loading, minPackets }: Props) {
 
       {listening && (
         <p className="listening">
-          Listening: segment {open!.seg_id} has {int(open!.packets)} packets
-          {minPackets ? ` (under ${minPackets} is dropped as noise)` : ""}
+          {open!.closing
+            ? `Segment ${open!.seg_id} is the demo browser closing its connections (${int(open!.packets)} packets, not a page load)`
+            : `Listening: segment ${open!.seg_id} has ${int(open!.packets)} packets`}
+          {!open!.closing && minPackets ? ` (under ${minPackets} is dropped as noise)` : ""}
         </p>
       )}
 

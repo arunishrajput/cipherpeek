@@ -32,6 +32,7 @@ class Stream(StrictModel):
     history_segments: NonNegativeInt
     reconnect_min_s: PositiveFloat
     reconnect_max_s: PositiveFloat
+    close_burst_window_s: PositiveFloat
 
 
 class Ui(StrictModel):

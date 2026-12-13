@@ -169,9 +169,16 @@ export class ConsoleStore {
           openSeg: this.state.openSeg === m.seg_id ? null : this.state.openSeg,
         });
         break;
-      case "prediction":
-        this.set({ segs: this.upsertSeg(m.seg_id, { [m.stage]: m }), focusSeg: m.seg_id });
+      case "prediction": {
+        // The demo browser's close burst can be long enough to be classified, but it is not a
+        // page load: it never takes the verdict panel from the page it followed.
+        const closing = this.state.segs.find((x) => x.seg_id === m.seg_id)?.truth?.kind === "close";
+        this.set({
+          segs: this.upsertSeg(m.seg_id, { [m.stage]: m }),
+          ...(closing ? {} : { focusSeg: m.seg_id }),
+        });
         break;
+      }
       case "truth":
         this.set({ segs: this.upsertSeg(m.seg_id, { truth: m }) });
         break;
