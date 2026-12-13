@@ -1,0 +1,331 @@
+{
+  "experiment": "phase3-site-probe",
+  "label": "LIVE",
+  "created_at": "2026-12-13T07:55:20+00:00",
+  "git_sha": "dd9cda591d88da304aeb0d427cd4b6da8ec51155",
+  "run_id": "20261213T075107Z",
+  "raw_data": "data/probe/phase3/20261213T075107Z/ (local only, gitignored)",
+  "env": "home-wifi",
+  "versions": {
+    "chromium": "160.0.8195.19",
+    "collector_version": "1-646d9caa",
+    "segmenter_version": "1-9fc426e9"
+  },
+  "protocol": {
+    "visits_per_site": 3,
+    "retries": 0,
+    "seed": 20261213,
+    "min_site_gap_s": 60.0,
+    "quality_reasons": [
+      "tunnel_reconnect",
+      "capture_drop",
+      "nav_error",
+      "http_error",
+      "captcha",
+      "consent",
+      "offsite_redirect",
+      "close_in_trace",
+      "no_segment",
+      "noise_start",
+      "cut_before_load",
+      "too_small",
+      "cap_hit"
+    ],
+    "recommendation_rule": "keep if every probe visit passed the quality rules and none hit a segmenter cap (a cap means persistent streaming or autoplay media, DATASET.md \u00a712.3), else replace",
+    "user_agent_overridden": true
+  },
+  "totals": {
+    "attempts": 15,
+    "ok": 15,
+    "quarantined": {},
+    "sites_keep": 5,
+    "sites_replace": 0
+  },
+  "sites": [
+    {
+      "site_id": "launchpad",
+      "kind": "monitored",
+      "group_hint": "code",
+      "spare": true,
+      "visits": 3,
+      "ok": 3,
+      "recommendation": "keep",
+      "reasons": {},
+      "loaded": 3,
+      "nav_errors": {},
+      "http_status": [
+        200
+      ],
+      "final_host_ok": 3,
+      "captcha": 0,
+      "consent": 0,
+      "cap_hit": 0,
+      "end_reasons": {
+        "gap": 3
+      },
+      "n_packets": {
+        "n": 3,
+        "mean": 551.0,
+        "min": 548.0,
+        "max": 554.0,
+        "cv": 0.0044
+      },
+      "bytes_in": {
+        "n": 3,
+        "mean": 596365.0,
+        "min": 596096.0,
+        "max": 596531.0,
+        "cv": 0.0003
+      },
+      "duration_s": {
+        "n": 3,
+        "mean": 8.0183,
+        "min": 6.1967,
+        "max": 9.0916,
+        "cv": 0.1615
+      },
+      "load_event_s": {
+        "n": 3,
+        "mean": 5.1242,
+        "min": 4.9724,
+        "max": 5.3937,
+        "cv": 0.0373
+      },
+      "start_offset_s": {
+        "n": 3,
+        "mean": 0.0095,
+        "min": 0.0056,
+        "max": 0.0158,
+        "cv": 0.4733
+      }
+    },
+    {
+      "site_id": "gitea",
+      "kind": "monitored",
+      "group_hint": "code",
+      "spare": true,
+      "visits": 3,
+      "ok": 3,
+      "recommendation": "keep",
+      "reasons": {},
+      "loaded": 3,
+      "nav_errors": {},
+      "http_status": [
+        200
+      ],
+      "final_host_ok": 3,
+      "captcha": 0,
+      "consent": 0,
+      "cap_hit": 0,
+      "end_reasons": {
+        "gap": 3
+      },
+      "n_packets": {
+        "n": 3,
+        "mean": 4215.6667,
+        "min": 4187.0,
+        "max": 4249.0,
+        "cv": 0.0061
+      },
+      "bytes_in": {
+        "n": 3,
+        "mean": 5396531.3333,
+        "min": 5389547.0,
+        "max": 5405396.0,
+        "cv": 0.0012
+      },
+      "duration_s": {
+        "n": 3,
+        "mean": 4.9044,
+        "min": 4.0842,
+        "max": 6.4421,
+        "cv": 0.2219
+      },
+      "load_event_s": {
+        "n": 3,
+        "mean": 4.7712,
+        "min": 3.9849,
+        "max": 6.2997,
+        "cv": 0.2266
+      },
+      "start_offset_s": {
+        "n": 3,
+        "mean": 0.0053,
+        "min": 0.0047,
+        "max": 0.0058,
+        "cv": 0.0858
+      }
+    },
+    {
+      "site_id": "pagure",
+      "kind": "monitored",
+      "group_hint": "code",
+      "spare": true,
+      "visits": 3,
+      "ok": 3,
+      "recommendation": "keep",
+      "reasons": {},
+      "loaded": 3,
+      "nav_errors": {},
+      "http_status": [
+        200
+      ],
+      "final_host_ok": 3,
+      "captcha": 0,
+      "consent": 0,
+      "cap_hit": 0,
+      "end_reasons": {
+        "gap": 3
+      },
+      "n_packets": {
+        "n": 3,
+        "mean": 3518.6667,
+        "min": 3518.0,
+        "max": 3519.0,
+        "cv": 0.0001
+      },
+      "bytes_in": {
+        "n": 3,
+        "mean": 4602610.3333,
+        "min": 4602023.0,
+        "max": 4603440.0,
+        "cv": 0.0001
+      },
+      "duration_s": {
+        "n": 3,
+        "mean": 9.8854,
+        "min": 6.9944,
+        "max": 12.2215,
+        "cv": 0.2195
+      },
+      "load_event_s": {
+        "n": 3,
+        "mean": 6.207,
+        "min": 5.0764,
+        "max": 6.8879,
+        "cv": 0.1297
+      },
+      "start_offset_s": {
+        "n": 3,
+        "mean": 0.0059,
+        "min": 0.0055,
+        "max": 0.0062,
+        "cv": 0.0489
+      }
+    },
+    {
+      "site_id": "sourceforge",
+      "kind": "monitored",
+      "group_hint": "code",
+      "spare": true,
+      "visits": 3,
+      "ok": 3,
+      "recommendation": "keep",
+      "reasons": {},
+      "loaded": 3,
+      "nav_errors": {},
+      "http_status": [
+        200
+      ],
+      "final_host_ok": 3,
+      "captcha": 0,
+      "consent": 0,
+      "cap_hit": 0,
+      "end_reasons": {
+        "gap": 3
+      },
+      "n_packets": {
+        "n": 3,
+        "mean": 2588.0,
+        "min": 2559.0,
+        "max": 2610.0,
+        "cv": 0.0083
+      },
+      "bytes_in": {
+        "n": 3,
+        "mean": 2535904.6667,
+        "min": 2532886.0,
+        "max": 2538951.0,
+        "cv": 0.001
+      },
+      "duration_s": {
+        "n": 3,
+        "mean": 17.6866,
+        "min": 17.3381,
+        "max": 18.2607,
+        "cv": 0.0231
+      },
+      "load_event_s": {
+        "n": 3,
+        "mean": 4.8852,
+        "min": 3.4747,
+        "max": 6.5035,
+        "cv": 0.2549
+      },
+      "start_offset_s": {
+        "n": 3,
+        "mean": 0.943,
+        "min": 0.0043,
+        "max": 2.8199,
+        "cv": 1.4075
+      }
+    },
+    {
+      "site_id": "bitbucket",
+      "kind": "monitored",
+      "group_hint": "code",
+      "spare": true,
+      "visits": 3,
+      "ok": 3,
+      "recommendation": "keep",
+      "reasons": {},
+      "loaded": 3,
+      "nav_errors": {},
+      "http_status": [
+        200
+      ],
+      "final_host_ok": 3,
+      "captcha": 0,
+      "consent": 0,
+      "cap_hit": 0,
+      "end_reasons": {
+        "gap": 3
+      },
+      "n_packets": {
+        "n": 3,
+        "mean": 5315.6667,
+        "min": 5307.0,
+        "max": 5327.0,
+        "cv": 0.0016
+      },
+      "bytes_in": {
+        "n": 3,
+        "mean": 6183495.3333,
+        "min": 6178294.0,
+        "max": 6187121.0,
+        "cv": 0.0006
+      },
+      "duration_s": {
+        "n": 3,
+        "mean": 8.1384,
+        "min": 6.5012,
+        "max": 10.5745,
+        "cv": 0.2158
+      },
+      "load_event_s": {
+        "n": 3,
+        "mean": 6.4042,
+        "min": 3.8396,
+        "max": 9.2658,
+        "cv": 0.3475
+      },
+      "start_offset_s": {
+        "n": 3,
+        "mean": 0.0056,
+        "min": 0.0053,
+        "max": 0.0063,
+        "cv": 0.0837
+      }
+    }
+  ]
+}
