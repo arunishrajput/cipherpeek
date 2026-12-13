@@ -36,6 +36,10 @@
 - [ ] **Before demo day (Phase 11):** Docker Desktop → Settings → General → "Start Docker Desktop when you sign in" (currently off).
 
 ## Handoff notes for next session
+- **P8 in progress (2026-12-14).** Design: ADR-007 (Proposed). User decision: Mode 2 picks the set from the **destination** (the site the client connects to) and a random template in it; the radix trie routes only sites outside the book (and is a sweep ablation).
+  - **Background run** (started 2026-12-14, AC power + caffeinate checked): `caffeinate -i sh -c 'uv run cipherpeek mode2 sets && uv run cipherpeek eval sim-validity && uv run cipherpeek eval exp3-sim' > logs/p8-exp3sim.log 2>&1`.
+  - **Resume:** re-run the same command. `exp3-sim` caches every finished point in `artifacts/exp3_sim/` and skips it; `--fresh` recomputes. ~26 s per point, 75 points.
+  - **Outputs:** `results/exp3_sim/{sets,sim_validity,pareto}.json`, `pareto.png`, `configs/mode2_points.yaml`. Then `uv run cipherpeek mode2 build` → `artifacts/mode2/templates_<id>.json`.
 - **For P8 (Mode 2 design + offline simulator), from P7** (ARCHITECTURE §6.3–§6.6, ADR-016, EXPERIMENTS §4):
   - **The shaper is ready for Mode 2.** Add `policies/mode2.py` and register it in `policies.build`. Bump nothing in Mode 1.
     - A policy decides `shape(frame) -> wire frames` and the cover traffic (`cover_gap` / `cover_frame` while active).
