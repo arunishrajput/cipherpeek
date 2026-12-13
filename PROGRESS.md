@@ -34,7 +34,12 @@
 - [ ] **Before demo day (Phase 11):** Docker Desktop → Settings → General → "Start Docker Desktop when you sign in" (currently off).
 
 ## Handoff notes for next session
-- **P3 in progress.** Tasks 3.1–3.7 code done; site probe done; **site list approved by the user 2026-12-13** (gitlab → bitbucket, nasa → isro). Next: leak check (3.7 run), pilot (3.8), full run (3.9).
+- **P3 in progress — full Mode 0 run (task 3.9) in the background** (launched 2026-12-13 ~13:55 IST; AC power + Raycast caffeinate checked with `pmset`).
+  - Command: `caffeinate -i ./scripts/collect_resilient.sh --mode-tag m0 --rounds 5 --visits 6 --unmonitored-visits 2 --env home-wifi > logs/collect-m0.log 2>&1`
+  - 560 slots (12 × 5 × 6 monitored + 20 × 5 × 2 unmonitored), estimated ~2.5–3 h. Log `logs/collect-m0.log`; data `data/traces/home-wifi/m0/r0N/`, `data/index.jsonl`.
+  - **Resume:** re-run the same command; it skips slots that are already OK (the index is the state). Exit 2 = some slots exhausted their 3 attempts or a site was blocked: check the log, then `--retry-exhausted` or replace the site.
+  - **Progress:** `grep -c "\] ok" logs/collect-m0.log`, or `uv run cipherpeek data report --mode-tag m0` (writes results/dataset/, fine to re-run).
+  - Done before it: site list approved by the user (gitlab → bitbucket, nasa → isro); leak check; pilot (`pilot-m0`, 9/9 OK, `results/phase3/pilot/`).
   - Probe runs: `data/probe/phase3/20261213T072105Z/` (main, 43 × 3) and the code-spares run (5 × 3), summarised in `results/phase3/site_probe.json` / `site_probe_code_spares.json`. Re-summarise: `uv run cipherpeek collect probe --env home-wifi --summarise data/probe/phase3/<run_id>`.
   - `data/probe/phase3/20261213T071949Z/` + `data/traces/home-wifi/probe-20261213T071949Z/` are a 2-visit smoke run: ignore (the user may delete them).
 - **Repo:** https://github.com/arunishrajput/cipherpeek (private), branch `main`, tags `phase-00-done`, `phase-01-done`, `phase-02-done`. Commits go directly on `main`.
