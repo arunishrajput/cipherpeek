@@ -88,7 +88,7 @@
 - **Consequences:** needs Node at build time only. `make web` builds `dist/`, and preflight checks that it exists.
 
 ## ADR-007 — Mode 2 algorithm (Chameleon-inspired many-to-many morphing)
-- **Status:** **Proposed** (P8, 2026-12-14). Parameters and evidence are filled in as the simulator measures them; Accepted at the end of P8.
+- **Status:** **Accepted** (P8, 2026-12-14). Routing by destination and the primary operating point are user decisions (2026-12-14). Every number below is **SIMULATED** unless marked LIVE.
 - **Context:**
   - Papers read for this decision (`RESEARCH.md`):
     - **Chameleon** (Cui et al., arXiv:2608.20160): picks morphing candidates with high intra-class diversity and low inter-class disparity (HiLoD), maps each trace at random to one of several candidates shared across sites, and keeps the two PT endpoints in sync with a radix trie over packet-direction prefixes (normalized prefix matching, trace mutation).
@@ -162,7 +162,22 @@
   - What leaks, and is measured: the chosen template (≈ the set), forced cells, and the tail.
   - A load to a site in the book starts on a set template, and a load to any other site starts on the global schedule. An observer can tell the two apart. Since the book is public (Kerckhoffs), that reveals "one of the book's sites", which matters in the open world (`THREAT_MODEL.md` §7). Exp 3 is closed world.
   - P9 needs a destination → set table at the client, built from `configs/sites.yaml` (operator-side; the book itself carries set indices only).
-- **Evidence:** filled in during P8 (`results/exp3_sim/`).
+- **Evidence** (`results/exp3_sim/`, git `9493958`, m0 monitored data_hash `af6d29b5…`):
+  - **Sets** (`sets.json`): exhaustive partitions costed with one template per set (coverage 1.0, D 250 ms). The mean relative padding is K2 8.083, K3 10.887, K4 16.271 and K6 29.007. The `group_hint` grouping at K3 would cost 44.060. Leave-one-round-out data picks the same partition for every K.
+  - **Simulator validity** (`sim_validity.json`): Mode 1 simulated on the m0 traces vs the LIVE Mode 1 dataset (`m1-62992b9a`), same attackers:
+    - retrained, nested LORO top-1: RF 0.9944 sim vs 0.9889 live; XGB 0.9694 vs 0.9750;
+    - not retrained (trained on m0): RF 0.5556 vs 0.5278; XGB 0.1583 vs 0.1583;
+    - trained on simulated Mode 1, tested on live Mode 1, pooled top-1: 0.9833 for both RF and XGB;
+    - BO total (mean over sites of per-site median change vs m0): 0.5080 sim vs 0.4797 live.
+    - The simulator reproduces the one defense we have measured live closely. It is still an approximation (`APPROXIMATIONS`).
+  - **Sweep** (`pareto.json`, `pareto.png`): 72 grid points (K × P × D × coverage) + 3 ablations, 360 monitored traces each, strongest of RF / XGB. On the 13-point front:
+    - **knee K3-P2-D500-q1** (the user's primary point): top-1 0.333 ± 0.029, within-set 0.333 vs chance 0.333, set-level 1.000, BO 6.57, open-loop TO 0.024, forced cells 0.2 %;
+    - **lowest BO K2-P4-D500-q0.9**: top-1 0.697 ± 0.028, within-set 0.697 vs 0.5, BO 2.39;
+    - **most private within 500 ms K6-P4-D500-q1**: top-1 0.161 ± 0.046, within-set 0.161 vs 0.167, BO 14.64.
+    - Coverage 1.0 points sit at about chance within their sets. Coverage 0.9 halves the cost but leaks (forced cells 1.6–10 %).
+    - Ablations at K3-P2-D250-q1: every load routed by the trie gives top-1 0.436 at BO 25.66 (34 % routed to their own set; with a 1000 ms decision, 0.344 at 30.71). Coverage 0.75 gives 0.875 at 1.47. Both are dominated by destination routing.
+  - **Books** (`cipherpeek mode2 build`, `artifacts/mode2/templates_{273e37b1,78c3e045,4611ba0e}.json`): coverage-1.0 templates dominate 100 % of their training traces in every slot; coverage-0.9 templates dominate 0–56 %. Templates last 42–511 slots (2.1–25.6 s), and every load that draws one lasts at least that long on the wire.
+  - **Mode 1 reference (LIVE, Exp 2):** the retrained attacker's top-1 on Mode 1 is 0.9889 (RF) / 0.9750 (XGB) at BO 0.48.
 
 ## ADR-008 — Mode 2 evaluation: offline simulator sweep (SIMULATED) + live validation (LIVE)
 - **Status:** Accepted (planning).

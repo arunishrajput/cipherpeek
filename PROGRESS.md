@@ -4,8 +4,8 @@
 > Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
 ## Current status
-- **Current phase:** 🟡 Phase 8 — Mode 2 design + offline simulator + templates (started 2026-12-14).
-- **Next action:** continue Phase 8 from its first unchecked task in `docs/BUILD_PLAN.md`.
+- **Current phase:** none in progress. Phase 8 is ✅ (2026-12-14).
+- **Next action:** start **Phase 9 — Mode 2 live in the tunnel + Exp 3** (`docs/BUILD_PLAN.md` → "Phase 9"). The primary point is **K3-P2-D500-q1** (user's choice).
 - **Last updated:** 2026-12-14 (Phase 8 session)
 
 ## Phase tracker
@@ -19,7 +19,7 @@
 | 5 | Live inference (Mode 0 vertical slice) | ✅ | `phase-05-done` | 2026-12-13 |
 | 6 | SOC dashboard | ✅ | `phase-06-done` | 2026-12-13 |
 | 7 | Shaping engine + Mode 1 + live switching + Exp 2 | ✅ | `phase-07-done` | 2026-12-14 |
-| 8 | Mode 2 design + offline simulator + templates | 🟡 | — | — |
+| 8 | Mode 2 design + offline simulator + templates | ✅ | `phase-08-done` | 2026-12-14 |
 | 9 | Mode 2 live + Exp 3 | ⬜ | — | — |
 | 10 | Evaluation harness + results write-up | ⬜ | — | — |
 | 11 | Demo hardening & delivery | ⬜ | — | — |
@@ -36,11 +36,27 @@
 - [ ] **Before demo day (Phase 11):** Docker Desktop → Settings → General → "Start Docker Desktop when you sign in" (currently off).
 
 ## Handoff notes for next session
-- **P8 in progress (2026-12-14).** Design: ADR-007 (Proposed). User decision: Mode 2 picks the set from the **destination** (the site the client connects to) and a random template in it; the radix trie routes only sites outside the book (and is a sweep ablation).
-  - **Background run** (started 2026-12-14, AC power + caffeinate checked): `caffeinate -i sh -c 'uv run cipherpeek mode2 sets && uv run cipherpeek eval sim-validity && uv run cipherpeek eval exp3-sim' > logs/p8-exp3sim.log 2>&1`.
-  - **Resume:** re-run the same command. `exp3-sim` caches every finished point in `artifacts/exp3_sim/` and skips it; `--fresh` recomputes. ~26 s per point, 75 points.
-  - **Outputs:** `results/exp3_sim/{sets,sim_validity,pareto}.json`, `pareto.png`, `configs/mode2_points.yaml`. Then `uv run cipherpeek mode2 build` → `artifacts/mode2/templates_<id>.json`.
-- **For P8 (Mode 2 design + offline simulator), from P7** (ARCHITECTURE §6.3–§6.6, ADR-016, EXPERIMENTS §4):
+- **For P9 (Mode 2 live), from P8** (ADR-007, ARCHITECTURE §6.6, `configs/mode2.yaml`, `configs/mode2_points.yaml`):
+  - **What to build:** `policies/mode2.py` on both ends, running `cipherpeek.morph.engine`'s rules live on a 50 ms slot timer per session:
+    - every frame becomes a 1426 B cell (DATA split/padded, PAD, CONTROL too);
+    - at each slot start write `max(plan[k], forced)` cells for your own direction, FIFO; forced = queued bytes that would exceed the delay budget;
+    - after the plan: the regularized tail (`tail.rate_hz`, then pad up to `tail.quantum`);
+    - count held time into `*_delay_ms`.
+  - **Routing (user decision):**
+    - **destination**: the client maps the page load's first OPEN hostname to a site id (`configs/sites.yaml`: url host + final_hosts) → set index (`artifacts/mode2/sets_K<k>.json` / the point's `sets`) → a random template of the set via `Book.pick_in_set(set, nonce)` with a fresh random nonce per load. Send `CONTROL{op:"template", id, session}`; both ends follow the template from slot 0 on their own clock (client: first OPEN sent; exit: first OPEN received).
+    - **trie fallback** for hosts not in the table: the global schedule until `decide_ms` (500), then `Book.route(prefix_key(client view), nonce)`. The client view is its own real up events + the real down bytes delivered (`morph.build.client_view`).
+  - **Books:** `uv run cipherpeek mode2 build` (deterministic from m0, seconds) → `artifacts/mode2/templates_<config_id>.json`; `morph.build.load_book(path)` rebuilds the trie. Primary `273e37b1` (K3-P2-D500-q1), secondary `78c3e045` (K2-P4-D500-q0.9) and `4611ba0e` (K6-P4-D500-q1). The mode tag should be `m2-<config_id>`. Books carry set indices only; the threat-model scan covers `artifacts/mode2/`. The observer may never import `cipherpeek.morph` (test).
+  - **Watch out:**
+    - templates are 2.1–25.6 s long and every load that draws one lasts at least that long on the wire (full-template morphing). Judge waits grow, and a new page load starting during a template is an edge case for 9.2;
+    - the dashboard's BO gauge will show large values (simulated BO 6.57 at the primary point);
+    - the simulator is open loop, so live TO will be larger than `to_sim` (0.024 at the primary);
+    - P9's Exp 3 LIVE compares against `results/exp3_sim/pareto.json` points by name.
+  - **Re-running P8 evidence** (no stack needed):
+    - `uv run cipherpeek mode2 sets` (~15 s);
+    - `uv run cipherpeek eval sim-validity` (~3 min);
+    - `caffeinate -i uv run cipherpeek eval exp3-sim` (~35 min fresh; cached points in `artifacts/exp3_sim/` make a re-run take seconds; `--fresh` recomputes; a re-run gave identical JSON apart from created_at/git_sha);
+    - `uv run cipherpeek mode2 build`.
+- **For P8 (Mode 2 design + offline simulator), from P7** (kept for reference; ARCHITECTURE §6.3–§6.6, ADR-016, EXPERIMENTS §4):
   - **The shaper is ready for Mode 2.** Add `policies/mode2.py` and register it in `policies.build`. Bump nothing in Mode 1.
     - A policy decides `shape(frame) -> wire frames` and the cover traffic (`cover_gap` / `cover_frame` while active).
     - Mode 2 also needs a release queue (delay). That is new code in `Shaper`; count the held time into `DirectionCounters.delay_ms`, which the collector and console already read.
@@ -141,6 +157,28 @@
 - Earlier planning decisions still stand: single-Mac topology (ADR-002), Claude proposes sites in P3 for the user to approve, LLM track = stretch S2 self-hosted.
 
 ## Measured results
+- **P8 Exp 3 SIMULATED sweep** (`results/exp3_sim/pareto.json` + `pareto.png`, label **SIMULATED**, git `9493958`, m0 monitored data_hash `af6d29b5…`, 360 traces, feature `1-76cb6a8f`). Protocol: every m0 trace is shaped by a Mode 2 book built without its own round. Routing is by destination. The attacker is retrained (nested LORO); the stronger of RF/XGB counts. 72 grid points (K 2/3/4/6 × P 1/2/4 × D 100/250/500 ms × coverage 0.9/1.0) + 3 ablations; 13 points on the front. Operating points (`configs/mode2_points.yaml`):
+
+  | point | role | top-1 (12 sites) | within-set vs 1/K | set-level | BO | TO (open loop) | forced cells |
+  |---|---|---|---|---|---|---|---|
+  | K3-P2-D500-q1 | knee, **primary** (user) | 0.333 ± 0.029 | 0.333 vs 0.333 | 1.000 | 6.57 | 0.024 | 0.2 % |
+  | K2-P4-D500-q0.9 | lowest BO | 0.697 ± 0.028 | 0.697 vs 0.500 | 1.000 | 2.39 | 0.049 | 2.6 % |
+  | K6-P4-D500-q1 | most private ≤ 500 ms | 0.161 ± 0.046 | 0.161 vs 0.167 | 1.000 | 14.64 | 0.012 | 0.2 % |
+
+  - Ablations at K3-P2-D250-q1:
+    - every load routed by the prefix trie: top-1 0.436 at BO 25.66, with 34.4 % of traces routed to their own set;
+    - the same with a 1000 ms decision: 0.344 at 30.71;
+    - coverage 0.75: 0.875 at 1.47.
+  - Reference, LIVE (Exp 2): the retrained attacker's top-1 on Mode 1 is 0.9889 (RF) at BO 0.48.
+- **P8 simulator validity** (`results/exp3_sim/sim_validity.json`, **SIMULATED** vs LIVE Mode 1 `m1-62992b9a`, git `9493958`). Simulated Mode 1 on the m0 traces vs the live Mode 1 dataset, same attackers:
+  - retrained top-1, RF 0.9944 ± 0.0124 sim vs 0.9889 ± 0.0152 live; XGB 0.9694 ± 0.0410 vs 0.9750 ± 0.0228;
+  - not retrained: RF 0.5556 vs 0.5278, XGB 0.1583 vs 0.1583;
+  - trained on sim, tested on live, pooled: 0.9833 (both algos);
+  - BO total 0.5080 sim vs 0.4797 live (up 7.2368 vs 6.7935, down 0.2780 vs 0.2780), packets +0.4594 vs +0.4217.
+- **P8 anonymity sets** (`results/exp3_sim/sets.json`, SIMULATED cost model, git `9493958`). Mean relative padding of one coverage-1.0 template per set at D 250 ms (not a sweep result):
+  - K2 8.083, K3 10.887 (`group_hint` grouping: 44.060), K4 16.271, K6 29.007;
+  - every K picks the same partition on leave-one-round-out data;
+  - K3 sets: {archive, go, ubuntu}, {archlinux, rust, wikipedia}, {arxiv, codeberg, python}, {bitbucket, debian, github}.
 - **P7 Exp 2, Mode 1 vs a retrained attacker** (`results/exp2/metrics.json`, LIVE, git `1e01b15` plus the uncommitted plot-label fix of `7369552` (a re-run gave identical JSON apart from created_at/git_sha), data m0 `54f5a23c…` + m1-62992b9a `2f4b377a…`, 360 + 360 monitored traces, 12 sites). Closed-world top-1, mean ± std (LORO folds; Mode 1 rounds for zero-shot):
 
   | algo | Mode 0, trained on m0 (LORO) | Mode 1, not retrained (zero-shot) | Mode 1, retrained (aware LORO) | drop | rebound |
@@ -283,6 +321,15 @@
   - Offloads off (`tso gso gro off` on both containers): max frame.len 1514, max tcp.len 1448 in both directions; tshark dropped 0 packets. iperf3 throughput 9.12 Gbit/s (b→a) and 9.04 Gbit/s (a→b), versus 82.39 / 80.25 Gbit/s with default offloads.
 
 ## Known issues / tech debt
+- **Mode 2 numbers are SIMULATED until P9 (P8).** The simulator approximations are listed in every file:
+  - packets, not frames;
+  - open loop: a delayed request doesn't delay its response, so TO is a lower bound;
+  - cells leave back to back at slot starts;
+  - instantaneous template sync.
+  - It matched live Mode 1 closely (sim validity), but Mode 2 adds delay, which the open loop can't propagate.
+- **Mode 2 is expensive and long on the wire (P8).** The primary point costs a simulated BO of 6.57, and templates last up to 25.6 s, so every load lasts at least its template's length (full-template morphing). Cheaper points leak: coverage 0.9's forced cells mirror the site's excess traffic. Trimming templates to a duration quantile (with the tail handling the rest) is a possible P9/P11 knob, not built.
+- **Prefix-trie routing is weak on our traces (P8, ADR-007).** It sent 34 % of traces to their own set at K3 (chance 25 %). Sites in the book are therefore routed by destination (user decision), and the trie serves only other sites. Two consequences: a load to a book site is distinguishable from a load to any other site, and the anonymity set leaks by design.
+- **P8 sim-validity / sets were first written with a dirty tree** (doc edits during the background run). They were regenerated on a clean tree (`9493958`), and the committed files carry the clean sha.
 - **Mode 1 packets are buckets except when TCP merges records (P7, ADR-016).** Every TLS record is a bucket, but a congestion-limited sender can pack queued records into MSS-sized segments: about 1 in 10 000 packets in the m1 dataset (`results/phase7/mode1_size_hist.json`), more on full-speed bulk uploads. Pacing on the kernel's unsent queue would avoid it; not done for a deliberately naive mode.
 - **The demo browser's after-load traffic can be classified (P7).** A site's late requests (github) and the close burst can form kept segments in Mode 1. The console tags them `after` so they never replace the page verdict (ADR-016 item 11), but the observer still predicts them. The tag also covers anything else that starts on the tunnel while a judge visit runs or within 3 s of its close.
 - **TO across datasets is drift-dominated (P7).** Exp 2's TO compares sessions ~7 h apart (page load −0.0571 mean, although Mode 1 adds no delay). Quote BO from Exp 2; TO waits for the P9 interleaved `overhead` dataset.
@@ -298,7 +345,7 @@
 - **The Mode 0 closed world is at the ceiling (P4).** On 12 sites through an unpadded tunnel, Exp 1 top-1 is 0.99–1.00. The shuffled-label control rules out label leakage, and the first five packet sizes alone already carry much of the signal (a terminal-only check, not saved). All rounds come from one afternoon on one network (below), so live accuracy at the expo may be lower (P11 calibration). Say "on our dataset" when quoting.
 - **Open-world false positives are whole look-alike sites (P4).** FPR at τ swings between folds (RF full 0.0500 ± 0.1118) because a fold's FPR jumps by 0.25 when one of its 4 background sites is mistaken for a monitored site on every visit (fedora → codeberg for RF, xkcd → go for XGB). In the demo, a judge browsing such a site may get a confident wrong label. The early models flag more background sites; show early predictions as provisional (P5/P6).
 - **RF is ~30× slower than XGB per prediction** (`results/perf/inference_latency.json`), but still ~10 ms. Fine for live use; worth knowing for replay at high speed.
-- **Models are not backed up** (`artifacts/` is gitignored). They retrain from the dataset in ~20 s with the same ids. The parity-m0 data isn't released either (it's small and re-collectable in ~18 min; DATASET §9 if it's ever needed).
+- **Models are not backed up** (`artifacts/` is gitignored). They retrain from the dataset in ~20 s with the same ids. The same goes for the P8 Mode 2 books and sets (`uv run cipherpeek mode2 sets && uv run cipherpeek mode2 build`, deterministic, seconds) and the sweep cache (`artifacts/exp3_sim/`, ~35 min to recompute). The parity-m0 data isn't released either (it's small and re-collectable in ~18 min; DATASET §9 if it's ever needed).
 - **ubuntu.com stalls intermittently (P3).**
   - 11 of the 27 m0 quarantines are ubuntu (nav_error 3, cut_before_load 4, late_start 3, no_segment 1). A terminal-only diagnostic showed one of ubuntu.com's own scripts taking 11.96 s in one load: the server, not the tunnel.
   - Live (P5/P11), a judge's ubuntu visit may produce a split or slow trace.
@@ -325,6 +372,43 @@
 - The spike takes about 3–4 minutes, mostly tshark draining a ~4 M-packet backlog at full iperf3 rate. That's fine for a one-off check.
 
 ## Session log
+### 2026-12-14 — Phase 8: Mode 2 design + offline simulator + templates (✅)
+- **User decisions:**
+  - **Mode 2 routes by destination** (the client knows the site it connects to), with the radix trie as the router for sites outside the book. Chosen after the probes showed prefix routing finding the right set ~30–40 % of the time.
+  - **Primary operating point K3-P2-D500-q1.**
+- **Papers read:** Chameleon (full text) and Lightening the Load (arXiv v2) → ADR-007 (Accepted).
+- **Calibration** (terminal-only, before the design was fixed):
+  - per-trace supersequence templates cost 3–12× (timing jitter);
+  - per-slot quantile templates cost ~1×, but their forced cells leak;
+  - early-prefix routing is weak;
+  - `group_hint` sets cost ~5× more padding.
+- **Built:**
+  - `cipherpeek.morph`: `config`, `bursts` (bursts, slots, demand, prefix symbols), `trie` (radix trie + seeded draw), `engine` (slot schedule, forced cells, regularized tail), `sets` (exhaustive partition), `build` (books, client view, config id, JSON), `cli`;
+  - `configs/mode2.yaml`;
+  - `cipherpeek.eval.simulate` (Mode 1 + Mode 2) and `cipherpeek.eval.exp3_sim` (sets report, sim validity, sweep, Pareto front, operating-point rule, summary, figure);
+  - `cipherpeek mode2 sets|build`, `cipherpeek eval sim-validity|exp3-sim`;
+  - `configs/experiments.yaml` `sim_validity` / `exp3_sim`, and the generated `configs/mode2_points.yaml`;
+  - console results cards for Exp 3 SIMULATED and the simulator check;
+  - tests: `test_morph.py`, `test_simulate.py` (hypothesis: add-only, FIFO, within budget, deterministic), `test_eval_exp3_sim.py`.
+  - Threat-model tests strengthened: `cipherpeek.morph` is operator-side, and `artifacts/mode2/` is scanned.
+- **Evidence:**
+  - `make lint test` green (see the wrap-up commit);
+  - `results/exp3_sim/{sets,sim_validity,pareto}.json` + `pareto.png`, labelled SIMULATED and regenerated by command (a re-run gave identical JSON apart from created_at/git_sha);
+  - books `artifacts/mode2/templates_{273e37b1,78c3e045,4611ba0e}.json`.
+  - No stack, browsing or data collection this phase.
+- **Found and fixed along the way:**
+  - the first design (trie routing for every load, coverage 0.75) gave top-1 0.650 at BO 5.38 in a probe, which led to the routing decision;
+  - a docstring-wrapped threat-model test was rewrapped;
+  - the shared test helpers moved to `tests/unit/morph_fakes.py`.
+- **Docs:**
+  - ADR-007 Accepted with evidence;
+  - ARCHITECTURE §6.6 (P8 design), §16, §17;
+  - THREAT_MODEL §6–§7 (Mode 2 leaks, new test rows);
+  - EXPERIMENTS §4 + Exp 3 as built (front on overall top-1, fixed before the sweep);
+  - RESEARCH (papers read);
+  - BUILD_PLAN (amendment + all P8 boxes);
+  - the CLAUDE.md command table.
+
 ### 2026-12-13/14 — Phase 7: Shaping engine + Mode 1 + live switching + Exp 2 (✅)
 - **User decision:** the Mode 1 dataset includes the 20 unmonitored sites × 5 rounds × 1 visit (so the aware attacker is open-world like the baseline).
 - **Decisions (ADR-016):**

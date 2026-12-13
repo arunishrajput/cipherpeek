@@ -220,7 +220,12 @@ mux (real frames) ──► Shaper.send ──► policy.shape(frame) → wire f
     - lookup takes the deepest node with ≥ `min_support` training traces;
     - the template is drawn in proportion to its support there, seeded by (seed, session nonce).
 - **Sync (P9).** The client sends `CONTROL{op:"template", id, session}`. The exit applies the template to its down direction from the same slot index on its own clock.
-- **Knobs:** K (set size), P (templates per set), D (delay budget), template coverage `quantile`. They are swept offline (SIMULATED, `cipherpeek eval exp3-sim` → `results/exp3_sim/pareto.{json,png}`), and the chosen operating points are in `configs/mode2_points.yaml` (task 8.10). Validity of the simulator: Mode 1 simulated vs live (`results/exp3_sim/sim_validity.json`).
+- **Knobs:** K (set size), P (templates per set), D (delay budget), template coverage `quantile`. They are swept offline (SIMULATED, `cipherpeek eval exp3-sim` → `results/exp3_sim/pareto.{json,png}`). Validity of the simulator: Mode 1 simulated vs live (`results/exp3_sim/sim_validity.json`).
+- **Operating points** (`configs/mode2_points.yaml`, rule in EXPERIMENTS §4): **primary K3-P2-D500-q1** (the knee; the user's choice for P9 and Act 3), plus K2-P4-D500-q0.9 (lowest BO) and K6-P4-D500-q1 (most private within 500 ms). Their books are `artifacts/mode2/templates_273e37b1.json`, `…78c3e045.json` and `…4611ba0e.json`, and P9's mode tags will be `m2-<config_id>`. The numbers are in ADR-007's evidence.
+- **P9 notes:**
+  - the client needs a destination → set table from `configs/sites.yaml`;
+  - templates last up to ~25.6 s on the wire (full-template morphing), which matters for judge waits and for the segmenter;
+  - every frame must become a cell, including CONTROL and PAD.
 - **What leaks (measured, `THREAT_MODEL.md` §7):** the template, and so the set; forced cells, which mirror the site's own excess traffic; and the tail. We claim only ≈ 1/K within a set, and report set-level and within-set accuracy.
 
 ## 7. Capture path (P2 — final, ADR-003, ADR-005)
