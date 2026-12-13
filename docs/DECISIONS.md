@@ -109,9 +109,14 @@
 - **Decision:** `data/` and `artifacts/` are gitignored. Datasets are packed per mode tag into `.tar.zst` + sha256 and uploaded to private-repo releases. Small `results/` JSON/PNG files **are** committed.
 
 ## ADR-011 — Browser: Playwright-bundled Chromium, same binary & mode for collection and demo
-- **Status:** Proposed (parity checked in P5).
+- **Status:** Accepted (parity checked in P5, 2026-12-13).
 - **Context:** Judges need a visible (headed) browser, while collection is automated. Playwright's default headless mode uses a separate "headless shell" binary whose traffic can differ.
 - **Decision:** Use full Chromium (`channel="chromium"`) for both: new headless mode for collection, headed for the demo, with identical flags and prefs through one shared launcher. P5 measures headed-vs-collection parity on held-out visits. If parity is poor, either collect headed or fine-tune (a new ADR).
+- **Outcome (P5):** parity is good enough: no recollection or fine-tuning. Evidence: `results/phase5/parity_check.json` (LIVE, git `3da6750`, 72 parity traces, 12 monitored sites, collected 12:49–13:07 UTC, Chromium 160.0.8195.19), rounds alternating headed / headless (H L L H H L) in one session.
+  - **RF final:** headed 34/36 correct at τ (2 unknown, 0 wrong site; top-1 36/36); headless control 36/36. The drop (0.0556) is below the pre-registered `flag_drop` 0.10, so the check is **not flagged**.
+  - **The other models:** RF early 33/36 vs 33/36; XGB final 34/36 vs 35/36; XGB early 35/36 vs 34/36. No model named a wrong site in either group.
+  - **Traffic:** headed / headless median ratios are 0.94–1.07 for packets and bytes on every site except ubuntu's upstream bytes (0.47). ubuntu's upstream volume is bimodal in the m0 training data too, so 2 of 3 headed visits landing in the low mode isn't attributable to the browser mode (n = 3).
+  - **Attempts:** headed 36 OK of 39, headless 36 OK of 38 (quarantined: late_start / cut_before_load, mostly ubuntu, as in P3).
 
 ## ADR-012 — Collection visit & browser noise configuration (P3)
 - **Status:** Accepted (P3, 2026-12-13).
@@ -203,3 +208,13 @@
   - The dashboard (P6) gets every message it needs from one WebSocket: packets, segments, predictions, and model/source changes, each tagged `live` or `replay`.
   - A replayed trace's predictions equal the offline predictions for that file (unit test), so replay is a faithful fallback, clearly labelled.
   - The index gained an optional field (`headless`). Old lines read as `null` and no `data_hash` changed.
+- **Evidence:**
+  - **Live end to end:** `results/phase5/live_e2e_m0.json` (LIVE, git `39db18f`, 12 headed visits, one per monitored site, RF). Final: 11 of 12 correct at τ, 1 unknown (rust: top guess go at p 0.16), 0 wrong site, truth in the top-3 12 of 12. Early: 9 of 12 correct, 3 unknown, 0 wrong site. No extra kept segment after any load.
+  - **Live latency:** `results/perf/live_latency.json` (same run; observer in the Docker Desktop VM, Linux aarch64, 12 CPUs). Early: n 12, p50 22.57 ms, p95 27.79 ms, max 27.92 ms. Final: n 12, p50 28.90 ms, p95 63.94 ms, max 106.11 ms. All 24: p50 27.11 ms, p95 29.41 ms.
+    - **p95 is within the 100 ms target for both stages; one final (bitbucket, 5271 packets) took 106.11 ms.**
+    - Cutoff lag p50 311.4 ms, p95 355.8 ms: the 0.25 s tick lag plus the 0.1 s tick interval, by design.
+    - Live calls take longer than the offline benchmark (`results/perf/inference_latency.json`, RF final p50 10.14 ms). A terminal-only check in the container (not saved) timed warm, back-to-back RF predictions like the offline figure. So the extra time comes from predicting "cold", once per page load after seconds of idle.
+    - **Fix plan if the max matters:** switch `inference.default_model.algo` to `xgb` (offline p50 0.33 ms; Exp 4 AUPRC 0.9963 vs RF 0.9970; FPR at τ higher, mostly for the early model). Or move predictions to a warm worker thread. Re-measure with `cipherpeek eval live-e2e` (P11 venue run).
+  - **Parity:** ADR-011 outcome above.
+  - **Replay:** unit tests (`tests/unit/test_observer_replay.py`: replayed predictions equal offline predictions; segments equal the stored traces) and integration (`tests/integration/test_live_inference.py`: replay in the container, recording refused, back to live). Host-only replay was checked by hand with the stack down (0 containers): `observer serve --source replay` streamed early + final predictions labelled `replay` for a 3-trace playlist.
+  - **Tests:** `make lint test` 388 passed; `make test-int` 19 passed (P5 added `test_live_inference.py`: 3).

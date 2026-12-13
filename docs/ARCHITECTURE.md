@@ -268,7 +268,7 @@ Pipeline: `Source (live capture | replay) → Segmenter → recorder + inference
 - `packets {events: [[t, direction, length], …]}`, batched every `ws_batch_interval_s` (or at `ws_batch_max_events`). In replay, `t` is the virtual time.
 - `segment_start {seg_id, t}` and `segment_end {seg_id, kept, start_t, n_packets, bytes_out, bytes_in, duration_s, cap_hit, end_reason, segmenter_version}`.
 - `prediction {seg_id, stage: early|final, n_packets, top3: [{label, p}], unknown, p_unmonitored, threshold, model_id, mode_tag, attacker, algo, latency_ms, cutoff_lag_ms (final)}`.
-- `model {mode_tag, attacker, algo, final, early}` after a swap; `source {kind, live_available, replay}` after a switch; `replay_item {item, n_items, loop, trace_id}` before each replayed trace (the opaque id lets operator-side tools join their own labels).
+- `model {mode_tag, attacker, algo, final, early}` after a swap; `source {kind, live_available, replay}` after a switch; `replay_item {item, n_items, loop, trace_id, t}` just before each replayed trace's first packet, after the previous trace's segment was cut (the service cuts at `t` first: the same cut the packet would make), so the stream reads end → item → start at any speed. The opaque id lets operator-side tools join their own labels.
 - Segment and control messages flush pending packets first, so the order is exact. A client that falls behind loses messages (`ws.dropped`), never the pipeline.
 
 - `cipherpeek observer tail [--packets] [--count N]` prints this stream, including predictions (debug, and the P5 acceptance check).
@@ -401,5 +401,5 @@ Python 3.12 (uv-managed) · asyncio + `ssl` (TLS 1.3) · FastAPI + uvicorn + web
 - ~~Flow-control design (WINDOW frames vs. read-pausing) — P1.~~ Decided in P1: per-stream credit `WINDOW` frames (§5.1).
 - ~~Whether asyncio's SSL transport keeps the 1 frame : 1 record mapping — P1.~~ Verified in P1: yes (§5, `tests/integration/test_frame_record.py`).
 - ~~Final `idle_gap_s` and whether to keep pure ACKs — P2 (with data).~~ Decided in P2: ADR-004, ADR-005.
-- Headless vs headed Chromium parity between collection and demo — P3/P5 (ADR-011).
+- ~~Headless vs headed Chromium parity between collection and demo — P3/P5 (ADR-011).~~ Checked in P5: not flagged (ADR-011 outcome, `results/phase5/parity_check.json`).
 - Mode 2 algorithm details — P8 (ADR-007).

@@ -4,9 +4,9 @@
 > Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
 ## Current status
-- **Current phase:** 5 — Live inference (Mode 0 vertical slice), 🟡 started 2026-12-13.
-- **Next action:** start **Phase 5 — Live inference (Mode 0 vertical slice)** (`docs/BUILD_PLAN.md` → "Phase 5"). The m0 models are registered and mapped in `configs/live.yaml`.
-- **Last updated:** 2026-12-13 (Phase 4 session)
+- **Current phase:** none in progress. Phase 5 is ✅ (2026-12-13).
+- **Next action:** start **Phase 6 — SOC dashboard** (`docs/BUILD_PLAN.md` → "Phase 6"). It opens by asking the user to pick one of 2–3 visual directions.
+- **Last updated:** 2026-12-13 (Phase 5 session)
 
 ## Phase tracker
 | Phase | Title | Status | Tag | Completed |
@@ -16,7 +16,7 @@
 | 2 | Observer capture, trace schema, segmenter, threat-model tests | ✅ | `phase-02-done` | 2026-12-13 |
 | 3 | Collector + Mode 0 dataset | ✅ | `phase-03-done` | 2026-12-13 |
 | 4 | Features, models, Exp 1 + Exp 4 (Mode 0) | ✅ | `phase-04-done` | 2026-12-13 |
-| 5 | Live inference (Mode 0 vertical slice) | 🟡 | — | — |
+| 5 | Live inference (Mode 0 vertical slice) | ✅ | `phase-05-done` | 2026-12-13 |
 | 6 | SOC dashboard | ⬜ | — | — |
 | 7 | Shaping engine + Mode 1 + live switching + Exp 2 | ⬜ | — | — |
 | 8 | Mode 2 design + offline simulator + templates | ⬜ | — | — |
@@ -35,14 +35,34 @@
 - [ ] **Before demo day (Phase 11):** Docker Desktop → Settings → General → "Start Docker Desktop when you sign in" (currently off).
 
 ## Handoff notes for next session
-- **P5 in progress: parity collection (task 5.6).** Command: `caffeinate -i ./scripts/collect_parity.sh > logs/collect-parity.log 2>&1` (12 monitored sites × 6 rounds, pattern H L L H H L, kind `parity`, tag `parity-m0`). Resumable: re-run the same command. Then `uv run cipherpeek eval parity`. Nothing else may use the tunnel while it runs.
-- **Models for P5** (ARCHITECTURE §12–§13, ADR-013):
+- **For P6 (the console), from P5** (ARCHITECTURE §10 is the contract; ADR-014):
+  - **One WebSocket** (`ws://127.0.0.1:7002/ws/events`) carries everything the panels need, and every message has `source` (`live` | `replay`):
+    - `packets`, `segment_start`, `segment_end`;
+    - `prediction {seg_id, stage: early|final, top3, unknown, p_unmonitored, threshold, model_id, mode_tag, attacker, algo, latency_ms, cutoff_lag_ms}`;
+    - `model`, `source`, `replay_item {trace_id, t, …}`.
+  - **Replay times are virtual** (seconds since the replay started, not epoch). The waveform must work in relative time.
+  - **REST:** `GET /models`, `POST /model {mode_tag, attacker, algo?}` (applies from the next segment), `GET|POST /source` (`{kind: replay, playlist: <name>}` or `{kind: live}`). Recording is refused while replaying.
+  - **Judge visits:** `cipherpeek.collector.demo.demo_visit(launcher, apis, cfg, seg, url, site_id)` inside `collector.run.open_session(cfg, sites, data_dir(), headless=False)`. It is Playwright's sync API: run it in a worker thread from the async console. It returns `page_load_ms` (for TO_live). The live TO baseline file (`results/baselines/page_load_m0.json`, EXPERIMENTS §3.4) doesn't exist yet.
+  - **Replay ground truth** for the operator: join `replay_item.trace_id` with `data/index.jsonl` on the console side, never in the observer. Playlists: `cipherpeek demo playlist <name> --env home-wifi --sites …` → `data/playlists/<name>.json`.
+  - **Early predictions are provisional.** They're unknown more often (live e2e: 3 of 12 early unknown vs 1 of 12 final). Show the final as the verdict.
+  - **Live default:** RF (`configs/observer.yaml` → `inference.default_model`). Measured live latency p95 ≈ 28–64 ms (`results/perf/live_latency.json`). A user sees the final ≈ idle gap 2.5 s + cutoff lag ≈ 0.3 s after the page's last packet.
+- **Stack notes from P5:**
+  - `make down` also removes the test `origin`; `make up` doesn't start it. Use `make test-int` (it starts the `test` profile) before integration tests.
+  - After any code or config change, `make up` rebuilds the image the observer runs.
+  - Headed visits (`demo visit`, `eval live-e2e`, headed parity rounds) open real Chromium windows on the Mac's screen.
+  - `PYTHONUNBUFFERED=1` when redirecting `observer tail` to a file.
+- **Re-running P5 evidence:**
+  - `uv run cipherpeek eval parity` (instant, from the stored parity-m0 traces);
+  - `uv run cipherpeek eval live-e2e --env home-wifi` (~3 min, live, headed; numbers vary run to run);
+  - host-only replay: `make down`, then `uv run cipherpeek observer serve --source replay --playlist data/playlists/p5-host-replay.json --speed 2` + `uv run cipherpeek observer tail`;
+  - the parity data itself: `caffeinate -i ./scripts/collect_parity.sh` (~18 min; resumable, and a re-run with everything OK does nothing).
+- **Models** (ARCHITECTURE §12–§13, ADR-013; used live since P5):
   - `configs/live.yaml` maps `(m0, baseline, rf|xgb)` → `final` + `early` model ids in `artifacts/models/`.
   - Load with `cipherpeek.models.registry.load(model_id, segmenter_version)`, passing the **running** segmenter's version (`observer.segmenter.segmenter_version(cfg)`). It refuses feature/segmenter mismatches.
   - Read from `meta.json`: τ at `open_world.threshold`, the early model's n at `truncate_n` (50), and the class order at `classes` (open world, includes `unmonitored`).
   - Prediction path: segment → `to_trace` → `tabular.extract` (early: `tabular.truncate(trace, n)` first) → `model.predict_proba(x[None, :])` → `models.metrics.ow_decision(proba, classes.index("unmonitored"))` → unknown if score < τ (or −∞), else top-3 over the monitored classes.
-  - **Which algorithm runs live is P5's choice.** Both are far inside the 100 ms budget for extract + predict (`results/perf/inference_latency.json`: p50 RF final 10.14 ms, XGB final 0.33 ms). Exp 4 ties them on AUPRC.
-  - **Docker:** the observer container mounts only `data/` today. P5 must mount `artifacts/` (read-only). `configs/` (incl. `live.yaml`) is baked into the image, so run `make up` (rebuild) after any `cipherpeek train`.
+  - Live default chosen in P5: RF (ADR-014). Offline extract + predict p50: RF final 10.14 ms, XGB final 0.33 ms (`results/perf/inference_latency.json`).
+  - **Docker:** the observer mounts `artifacts/` read-only and loads the models at start-up (`curl -s 127.0.0.1:7002/models`). `configs/` (incl. `live.yaml`) is baked into the image, so run `make up` (rebuild) after any `cipherpeek train`.
   - `cipherpeek models check` = the same load the observer will do, from the host.
 - **Re-running P4 evidence** (≈3 min total, no stack needed):
   - `uv run cipherpeek train --env home-wifi --mode-tag m0` reproduces the same model ids;
@@ -56,18 +76,20 @@
   - **Import boundary:** `features`/`models` may **not** import `cipherpeek.collector`. Since P4 they read the index through `cipherpeek.common.index`, which `capture`/`features`/`observer` may not import (`tests/threat_model/test_import_boundaries.py`). Never weaken the test.
   - Restore elsewhere: `gh release download data-m0-home-wifi-20261213 -D data/archives && uv run cipherpeek data unpack data/archives/cipherpeek-data-m0-home-wifi-20261213.tar.zst` (DATASET §9; tested).
   - `configs/sites.yaml` (approved) holds `group_hint` for the Mode 2 look-alike groups (lang, distro, code, reference; P8).
-- **Site notes for P4/P5:**
+- **Site notes:**
   - ubuntu's server stalls intermittently: 26.8 % of its attempts were quarantined, and its OK traces are the longest monitored ones (p50 12.92 s). A judge picking it live may see a slower or split trace (Known issues).
   - archlinux traces are tiny (56–66 packets).
   - bbc (unmonitored) is the longest (p50 16.76 s).
   - One OK trace hit a cap (`flags_on_ok_traces`).
 - **Collector (P3, ARCHITECTURE §11; commands in CLAUDE.md):**
-  - **One browser launcher:** `cipherpeek.collector.browser.Launcher`. The P5/P6 demo launcher must use it (headed: `Launcher(cfg, pw, headless=False)`; call `preflight()` first), or the UA and flags will differ from training.
+  - **One browser launcher:** `cipherpeek.collector.browser.Launcher`. The P5 demo launcher (`collector.demo`) uses it headed through `open_session(…, headless=False)`. P6 must use the same path, or the UA and flags will differ from training.
   - **Nothing else may use the tunnel during a collection:** no other browser on :1080, no `make test-int`, no probe or leak check.
   - **Long runs:** `caffeinate -i ./scripts/collect_resilient.sh <collect run args> > logs/collect-<tag>.log 2>&1`. The run is resumable (the index is its state). Exit 2 means slots exhausted or a site blocked: diagnose, then `--retry-exhausted`.
   - **Diagnosing a slow site** (terminal only): load it with the launcher and print per-request timings. The P3 one-off script lived in the scratchpad and wasn't kept; `--show-hosts` on the leak check is the saved equivalent for non-page requests.
 - **Other data in `data/` (not datasets):**
   - `pilot-m0` (9 traces, `results/phase3/pilot/`);
+  - `parity-m0` (P5 parity check: 72 OK traces, `kind: parity`, `results/phase5/parity_check.json`; never trained on);
+  - `data/playlists/` (`smoke.json`, `p5-host-replay.json`: label-free replay playlists from P5);
   - `probe-20261213T072105Z` / `data/probe/phase3/20261213T072105Z/` (main probe) and the code-spares probe run;
   - the 2-visit smoke run (see Pending manual actions);
   - `data/probe/phase2/` (P2 probe).
@@ -87,14 +109,41 @@
   - `uv run python scripts/segmentation_probe.py` (~8 min, needs internet; restarts the observer so its lag max covers the run). Raw data goes to `data/probe/phase2/<run_id>/`, and `--analyze <dir>` redoes only the analysis. The P2 run is `20261213T060432Z`; `20261213T055752Z` is a 2-visit smoke run, ignore it.
   - `uv run python scripts/capture_latency.py` (~1 min, test stack).
 - **Tests:**
-  - unit + static threat-model (`make test`): 351 (P4 added 88: features, models, eval, threat model);
-  - integration (`make test-int`): 16 = P1's 10 + `test_observer.py` (2) + `tests/threat_model/test_capture_filter.py` (3) + `test_hostname_never_observed.py` (1). Not re-run in P3 or P4, because no stack code changed;
-  - live: 1 (`browser_smoke`).
+  - unit + static threat-model (`make test`): 388 (P5 added 37: observer inference/replay/tail/API, demo, parity + e2e logic, collector parity lines, `test_replay_label_free.py`);
+  - integration (`make test-int`): 19 = P1's 10 + `test_observer.py` (2) + `test_capture_filter.py` (3) + `test_hostname_never_observed.py` (1) + P5's `test_live_inference.py` (3);
+  - live: 1 (`browser_smoke`). P5's live checks are the `eval live-e2e` / parity commands, not pytest.
   - Threat-model integration tests live in `tests/threat_model/` with `pytestmark = integration`; their conftest reuses `tests/integration/stackutil.py`.
 - **Toolchain:** unchanged. No new dependencies in P3 (zstd for archives comes from pyarrow).
 - Earlier planning decisions still stand: single-Mac topology (ADR-002), Claude proposes sites in P3 for the user to approve, LLM track = stretch S2 self-hosted.
 
 ## Measured results
+- **P5 live end to end** (`results/phase5/live_e2e_m0.json`, LIVE, git `39db18f`, 12 headed demo-launcher visits, one per monitored site, RF m0 baseline, Chromium 160.0.8195.19). Small n, so counts:
+  - final 11 of 12 correct at τ, 1 unknown (rust: top guess go, p 0.16), 0 wrong site, truth in the top-3 12 of 12;
+  - early 9 of 12 correct, 3 unknown, 0 wrong site;
+  - 0 extra kept segments after a load.
+- **P5 live inference latency** (`results/perf/live_latency.json`, same run; observer in the Docker Desktop VM, Linux aarch64, 12 CPUs). `latency_ms` = trigger → prediction handed to the WebSocket, target < 100 ms (NFR-1):
+
+  | stage | n | p50 | p95 | max |
+  |---|---|---|---|---|
+  | early | 12 | 22.57 ms | 27.79 ms | 27.92 ms |
+  | final | 12 | 28.90 ms | 63.94 ms | 106.11 ms |
+  | all | 24 | 27.11 ms | 29.41 ms | 106.11 ms |
+
+  - p95 is within the target for both stages. One final (bitbucket, 5271 packets) exceeded it (106.11 ms); the note and fix plan are in ADR-014.
+  - Cutoff lag (separate, by design): p50 311.4 ms, p95 355.8 ms, max 357.0 ms.
+- **P5 parity check** (`results/phase5/parity_check.json`, LIVE, git `3da6750`, data_hash `9f446d98…`, 72 OK traces = 12 sites × 6 rounds, H L L H H L, collected 12:49–13:07 UTC). Correct at τ (unknown, wrong site), headed vs headless control, n 36 each:
+
+  | model | headed | headless |
+  |---|---|---|
+  | RF final | 34 (2, 0) | 36 (0, 0) |
+  | RF early | 33 (3, 0) | 33 (3, 0) |
+  | XGB final | 34 (2, 0) | 35 (1, 0) |
+  | XGB early | 35 (1, 0) | 34 (2, 0) |
+
+  - Flag rule (RF final, pre-registered `flag_drop` 0.10): drop 0.0556 → **not flagged** (ADR-011 outcome).
+  - Headed RF final misses: arxiv 1, ubuntu 1 (both unknown).
+  - Headed / headless traffic median ratios 0.94–1.07 on every site except ubuntu upstream bytes (0.47; ubuntu's upstream is bimodal in m0 too).
+  - Attempts: headed 36/39 OK, headless 36/38.
 - **P4 Exp 1, closed world** (`results/exp1/metrics.json`, label LIVE, git `d4191c1`, data_hash `af6d29b5…`, 360 monitored traces, 12 sites, feature `1-76cb6a8f`, segmenter `1-9fc426e9`). Nested LORO, 5 folds; mean ± sample std over folds:
 
   | algo / variant | top-1 | top-3 | macro-F1 |
@@ -163,7 +212,7 @@
 - **The Mode 0 closed world is at the ceiling (P4).** On 12 sites through an unpadded tunnel, Exp 1 top-1 is 0.99–1.00. The shuffled-label control rules out label leakage, and the first five packet sizes alone already carry much of the signal (a terminal-only check, not saved). All rounds come from one afternoon on one network (below), so live accuracy at the expo may be lower (P11 calibration). Say "on our dataset" when quoting.
 - **Open-world false positives are whole look-alike sites (P4).** FPR at τ swings between folds (RF full 0.0500 ± 0.1118) because a fold's FPR jumps by 0.25 when one of its 4 background sites is mistaken for a monitored site on every visit (fedora → codeberg for RF, xkcd → go for XGB). In the demo, a judge browsing such a site may get a confident wrong label. The early models flag more background sites; show early predictions as provisional (P5/P6).
 - **RF is ~30× slower than XGB per prediction** (`results/perf/inference_latency.json`), but still ~10 ms. Fine for live use; worth knowing for replay at high speed.
-- **Models are not backed up** (`artifacts/` is gitignored). They retrain from the dataset in ~20 s with the same ids.
+- **Models are not backed up** (`artifacts/` is gitignored). They retrain from the dataset in ~20 s with the same ids. The parity-m0 data isn't released either (it's small and re-collectable in ~18 min; DATASET §9 if it's ever needed).
 - **ubuntu.com stalls intermittently (P3).**
   - 11 of the 27 m0 quarantines are ubuntu (nav_error 3, cut_before_load 4, late_start 3, no_segment 1). A terminal-only diagnostic showed one of ubuntu.com's own scripts taking 11.96 s in one load: the server, not the tunnel.
   - Live (P5/P11), a judge's ubuntu visit may produce a split or slow trace.
@@ -174,7 +223,11 @@
 - **The launcher depends on Playwright's default feature list** (ADR-012). The preflight fails loudly if a Playwright upgrade grows that list: copy the new names into `configs/collector.yaml`.
 - **The probe's recommendation rule changed mid-session** (cap hits → replace). `site_probe.json` was re-summarised from the saved lines (`--summarise`), and that run's `meta.json` was derived from the first summary of the same run.
 - **One unnamed traffic annotation** (`annotation#68163855`, 2 requests to an ad-network host on bbc) appeared in one earlier leak-check run. It went through SOCKS (not a leak) and didn't recur in the final run.
-- **Extra kept segments after a load (P5).** A site with irregular post-load activity can produce a second kept segment after the main trace (1 of 15 probe visits: github r3, 59 packets). Armed recording records only the first, so training data is unaffected. The live pipeline (P5) must decide whether to predict on such follow-ups, e.g. by a minimum size or a cool-down.
+- **Extra kept segments after a load (decided in P5).** A site with irregular post-load activity can produce a second kept segment after the main trace (P2 probe: github r3, 59 packets). The live pipeline predicts every kept segment. The demo launcher closes the browser once the load is cut, so follow-ups are rare: 0 in the 12 live e2e visits. In one terminal smoke visit (not saved), github's late upload arrived 2.66 s after the page went quiet and was split off, and that load's final was UNKNOWN (its early was right).
+- **Live RF predictions are slower than the offline benchmark (P5).** Live p50 is ~23–29 ms, against offline 10.14 ms. A terminal-only check in the container (not saved) timed warm, back-to-back RF predictions like the offline figure, so the cost is predicting "cold" once per load. One live final took 106.11 ms (bitbucket, the largest trace); p95 stays within 100 ms. Fix plan (ADR-014): switch the default to XGB or use a warm worker thread, then re-measure (P11).
+- **Live e2e numbers vary run to run (P5).** The e2e ran 3 times this session. Only the last, on a clean tree, is kept and cited (the first two outputs were overwritten). It is small-n evidence. Early predictions are unknown more often than finals, so the dashboard should show early as provisional.
+- **ubuntu's upstream volume is bimodal** (~119 KB or ~50 KB per load) in m0 and in the parity rounds. A site property, not the browser mode (P5 parity traffic table).
+- **Intermittent capture-order mismatch in `test_capture_filter.py` (P5).** In 1 of 4 full integration runs this session, the observer's packet list differed from the independent reference capture at one position: an outgoing 36 B packet against an incoming 1448 B one. WS drops were 0 and capture drops 0. 3 isolated reruns of the test and the next 3 full runs were green. Most likely the two independent taps queued near-simultaneous packets of opposite directions in a different order. P5 code emits events synchronously in capture order. The threat-model test is left unchanged (rule 1); if it recurs, investigate with per-packet timestamps.
 - **`/idle` lags the wire by the pipeline delay** (< 2 ms when quiet, more under bulk load). Callers needing real silence take two readings (see handoff). `pipeline_lag_s.max` in `/status` is cumulative since the observer started.
 - **The observer depends on the client's netns.** If `client` is recreated without the observer, the observer loses its interfaces. `make up` recreates both; Compose `restart: on-failure` only covers a dying capture.
 - **`logs/` files can read as empty from a sandboxed shell** while a background job still holds them open; the job's real outputs are in `results/`.
@@ -186,6 +239,45 @@
 - The spike takes about 3–4 minutes, mostly tshark draining a ~4 M-packet backlog at full iperf3 rate. That's fine for a one-off check.
 
 ## Session log
+### 2026-12-13 — Phase 5: Live inference, Mode 0 vertical slice (✅)
+- **Decisions (ADR-014):**
+  - live default RF;
+  - preload + version-check every `live.yaml` pair, never fatal;
+  - pair bound at segment start (swap applies from the next segment);
+  - early at the meta's n, final at cutoff, inline;
+  - `latency_ms` = trigger → WS hand-off, with `cutoff_lag_ms` reported separately;
+  - label-free replay playlists with a virtual clock (capped at the next packet), and the live capture kept running during replay;
+  - the demo launcher = the shared launcher, headed, with a dwell until the observer cut the load;
+  - parity design: counterbalanced headed/headless rounds in one session, flag rule fixed before collection.
+  - **ADR-011 → Accepted:** parity not flagged.
+- **Built:**
+  - `observer/inference.py` (ModelBank, LoadedModel, load_bank) and `observer/replay.py` (Playlist, ReplaySource);
+  - service: two sources, inference, set_model/set_source, runtime block;
+  - API `GET /models`, `POST /model`, `GET|POST /source`; `observer serve --source replay`; `observer tail` prints predictions;
+  - `collector/demo.py` + `cipherpeek demo visit|playlist`;
+  - `collect run --kind parity --headed`, the `parity-m0` tag, the index `headless` field, `scripts/collect_parity.sh`;
+  - `eval/parity.py` + `eval/live_e2e.py` (`cipherpeek eval parity|live-e2e`);
+  - config sections `inference`/`replay` (observer.yaml) and `parity`/`live_e2e` (experiments.yaml);
+  - tests: 37 unit/threat-model + 3 integration.
+- **Evidence:**
+  - `make lint test` → 388 passed; `make test-int` → 19 passed (3 full runs green after one intermittent failure, see Known issues).
+  - **Acceptance 1:** `cipherpeek demo visit python` with `observer tail` → `[live] seg 13 EARLY -> python … python 0.87 (26.1 ms)` then `[live] seg 13 FINAL -> python … python 0.92 (31.3 ms, cutoff +320 ms)` (`logs/p5-acceptance-tail.log`, local).
+  - **Acceptance 2:** `results/perf/live_latency.json`, p95 within target, one max over with a note + fix plan.
+  - **Acceptance 3:** `make down` (0 cipherpeek containers), then `observer serve --source replay`: `/health` `{"source":"replay"}`, and the tail showed `[replay]` early + final for wikipedia, github, rust in order (`logs/p5-host-replay-tail.log`, local).
+  - **Acceptance 4:** `results/phase5/parity_check.json` + `live_e2e_m0.json` exist; decisions in ADR-011/014.
+  - In the container, all 4 models load (`GET /models`). `cipherpeek models check` OK.
+  - The m0 data_hash is unchanged after the index field was added (`data report` to scratch → `54f5a23c…`).
+- **Found along the way:**
+  - A replayed trace was announced before the previous segment's cut at high speed. Fixed: the service cuts first (same cut).
+  - `tail` lines were invisible when redirected (stdout buffering).
+  - `make down` removes the test origin.
+  - Live RF predictions are slower than offline (cold model).
+  - The github late upload can split off.
+- **Docs:**
+  - ARCHITECTURE §10 final API + §11, §13, §16, §17, §20; ADR-011 outcome; ADR-014;
+  - DATASET (parity, `headless`, playlists); THREAT_MODEL §5.6/§6; EXPERIMENTS §3.5;
+  - DEMO_RUNBOOK fallback B/C; SETUP Phase 5 notes; the CLAUDE.md command table; BUILD_PLAN (all P5 boxes).
+
 ### 2026-12-13 — Phase 4: Features, models, Exp 1 + Exp 4 (✅)
 - **Decisions (ADR-013):**
   - the index read side moved to `common.index`, with new label-index boundary tests;

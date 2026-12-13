@@ -270,19 +270,19 @@ Repo on GitHub · `pyproject.toml`, `uv.lock`, `Makefile`, `scripts/doctor.sh`, 
 - [x] **5.1 Inference pipeline** in the observer: an early prediction at `n_early` packets and a final one at segment end. Top-3 + unknown rule (ARCHITECTURE §10), with `latency_ms` measured per inference and included in each WS message.
 - [x] **5.2 Model hot-swap:** preload every model in `configs/live.yaml`; `POST /model`, `GET /models`; swapping takes effect for the next segment.
 - [x] **5.3 Sources:** `LiveSource` (capture) and `ReplaySource` (traces chosen by index filter or playlist file; real-time or sped-up; loop), through the same pipeline. Every message carries `source: live|replay`. `POST /source`.
-- [ ] **5.4 Host-only replay:** `uv run cipherpeek observer serve --source replay` works with Docker stopped (fallback ladder).
-- [ ] **5.5 Demo launcher** (`cipherpeek demo visit <site_id|url>`): the shared browser launcher, **headed**, fresh profile. Waits for observer idle, records `page_load_ms`, and closes after the dwell.
-- [ ] **5.6 Headed-vs-collection parity check** (ADR-011): use the demo launcher for 12 sites × 3 visits (tagged `kind: parity`, excluded from training) and evaluate the m0 models on them → `results/phase5/parity_check.json`. If accuracy is clearly worse than the Exp 1 CV results, tell the user and decide (an ADR) whether to recollect headed or fine-tune. Don't hide it.
-- [ ] **5.7 Live end-to-end check:** a script visits every monitored site once via the demo launcher and records the live predictions vs ground truth and latency p50/p95 → `results/phase5/live_e2e_m0.json` (labelled LIVE, small n) and `results/perf/live_latency.json`.
-- [ ] **5.8 Tests:** pipeline unit tests (fake source → expected messages), replay tests, hot-swap test; integration: a live segment produces a prediction message.
-- [ ] **5.9 Docs:** ARCHITECTURE §10 final API, CLAUDE.md commands (`demo visit`, replay usage), ADR-011 outcome.
+- [x] **5.4 Host-only replay:** `uv run cipherpeek observer serve --source replay` works with Docker stopped (fallback ladder).
+- [x] **5.5 Demo launcher** (`cipherpeek demo visit <site_id|url>`): the shared browser launcher, **headed**, fresh profile. Waits for observer idle, records `page_load_ms`, and closes after the dwell.
+- [x] **5.6 Headed-vs-collection parity check** (ADR-011): use the demo launcher for 12 sites × 3 visits (tagged `kind: parity`, excluded from training) and evaluate the m0 models on them → `results/phase5/parity_check.json`. If accuracy is clearly worse than the Exp 1 CV results, tell the user and decide (an ADR) whether to recollect headed or fine-tune. Don't hide it.
+- [x] **5.7 Live end-to-end check:** a script visits every monitored site once via the demo launcher and records the live predictions vs ground truth and latency p50/p95 → `results/phase5/live_e2e_m0.json` (labelled LIVE, small n) and `results/perf/live_latency.json`.
+- [x] **5.8 Tests:** pipeline unit tests (fake source → expected messages), replay tests, hot-swap test; integration: a live segment produces a prediction message.
+- [x] **5.9 Docs:** ARCHITECTURE §10 final API, CLAUDE.md commands (`demo visit`, replay usage), ADR-011 outcome.
 
 ### Acceptance criteria
-- [ ] `uv run cipherpeek demo visit <monitored site>` → `cipherpeek observer tail` shows an early and a final top-3 prediction with `source: live`.
-- [ ] `results/perf/live_latency.json` exists (p50/p95 reported honestly against the < 100 ms target; if missed, there's a note and a fix plan).
-- [ ] Replay with Docker stopped streams labelled `replay` predictions.
-- [ ] `results/phase5/parity_check.json` and `live_e2e_m0.json` exist; any decisions are recorded.
-- [ ] `make test` and `make test-int` green.
+- [x] `uv run cipherpeek demo visit <monitored site>` → `cipherpeek observer tail` shows an early and a final top-3 prediction with `source: live`.
+- [x] `results/perf/live_latency.json` exists (p50/p95 reported honestly against the < 100 ms target; if missed, there's a note and a fix plan).
+- [x] Replay with Docker stopped streams labelled `replay` predictions.
+- [x] `results/phase5/parity_check.json` and `live_e2e_m0.json` exist; any decisions are recorded.
+- [x] `make test` and `make test-int` green.
 
 **Wrap-up:** commit `chore(progress): complete phase 5 — live inference`; tag `phase-05-done`; push.
 
