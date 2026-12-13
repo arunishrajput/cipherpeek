@@ -4,10 +4,9 @@
 > Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
 ## Current status
-- **Current phase:** 🟡 **Phase 7 — Shaping engine + Mode 1 + live switching + Exp 2** (started 2026-12-13).
-- **Next action:** resume Phase 7 at task 7.9 (see Handoff notes).
-- **User decision (P7 kickoff):** the Mode 1 dataset includes the 20 unmonitored sites × 5 rounds × 1 visit.
-- **Last updated:** 2026-12-13 (Phase 7 session)
+- **Current phase:** none in progress. Phase 7 is ✅ (2026-12-14).
+- **Next action:** start **Phase 8 — Mode 2 design + offline simulator + templates** (`docs/BUILD_PLAN.md` → "Phase 8").
+- **Last updated:** 2026-12-14 (Phase 7 session)
 
 ## Phase tracker
 | Phase | Title | Status | Tag | Completed |
@@ -19,7 +18,7 @@
 | 4 | Features, models, Exp 1 + Exp 4 (Mode 0) | ✅ | `phase-04-done` | 2026-12-13 |
 | 5 | Live inference (Mode 0 vertical slice) | ✅ | `phase-05-done` | 2026-12-13 |
 | 6 | SOC dashboard | ✅ | `phase-06-done` | 2026-12-13 |
-| 7 | Shaping engine + Mode 1 + live switching + Exp 2 | 🟡 | — | — |
+| 7 | Shaping engine + Mode 1 + live switching + Exp 2 | ✅ | `phase-07-done` | 2026-12-14 |
 | 8 | Mode 2 design + offline simulator + templates | ⬜ | — | — |
 | 9 | Mode 2 live + Exp 3 | ⬜ | — | — |
 | 10 | Evaluation harness + results write-up | ⬜ | — | — |
@@ -33,27 +32,36 @@
 - [x] **Sleep prevention for long runs** (`docs/SETUP.md` §3B): done 2026-12-13 with Raycast's Caffeinate. Verified: `caffeinate -dmi` under Raycast Backend asserts `PreventUserIdleSystemSleep` indefinitely. The AC `sleep` setting itself is still 1, which is fine while Raycast keeps caffeinate on. Long jobs also run under `caffeinate -i`.
 - [x] **At the start of Phase 3's background run (task 3.9):** charger connected and lid open. Checked 2026-12-13 before launch: `pmset -g batt` → AC Power; `pmset -g assertions` → Raycast's caffeinate active. Phases 7 and 9 need the same check before their long runs.
 - [ ] **Optional cleanup (any time):** delete the 2-visit smoke run from P3, `data/probe/phase3/20261213T071949Z/` and `data/traces/home-wifi/probe-20261213T071949Z/`. Claude's `rm` was denied by the safety check; it's harmless if left (its own mode tag, never part of a dataset).
+- [ ] **Optional cleanup (any time):** `logs/p7-restore/` (the P7 release restore test, a copy of the m1 dataset) and `logs/exp2-metrics-run1.json`. Claude's `rm` was denied by the safety check; both are gitignored and harmless.
 - [ ] **Before demo day (Phase 11):** Docker Desktop → Settings → General → "Start Docker Desktop when you sign in" (currently off).
 
 ## Handoff notes for next session
-- **P7 in progress — resume at task 7.9** (stopped 2026-12-14 at a task boundary: usage limit):
-  - Done and committed: 7.1–7.8. Mode 1 tag `m1-62992b9a`; dataset 460/460 OK (`results/dataset/report_m1-62992b9a.json`, release `data-m1-62992b9a-home-wifi-20261213`, restore tested); `results/phase7/mode1_size_hist.*`; `results/exp2/*` (Exp 2 re-run identical apart from created_at/git_sha).
-  - **Next (7.9):** `uv run cipherpeek train --env home-wifi --mode-tag m1-62992b9a` (adds the aware pairs to `configs/live.yaml`, keeps m0), `uv run cipherpeek models check`, then `make up` (rebuild: live.yaml is baked into the image) and check `curl -s 127.0.0.1:7002/models` lists `(m1-62992b9a, aware, rf|xgb)`.
-  - **Then 7.10:** `make web`, `uv run python scripts/dashboard_screens.py --act2 github,python` → `results/phase7/act2_rehearsal.json` + `docs/screenshots/p7-act2*`; add the evidence to DEMO_RUNBOOK and ADR-016, and check the Act 2 script lines in DEMO_RUNBOOK §3 against Exp 2 (measured: the not-retrained attacker drops, the retrained one recovers).
-  - **Then 7.11 + wrap-up:** add an Exp 2 card to `configs/console.yaml` results, PROGRESS measured results (Exp 2 table, overhead, size hist, dataset), `make lint test`, `make test-int`, tag `phase-07-done`.
-  - Left behind (gitignored, harmless): `logs/p7-restore/` (restore test; `rm` was denied), `logs/exp2-metrics-run1.json`.
-- **For P7 (Mode 1, live switching), from P6** (ARCHITECTURE §14, ADR-015):
-  - **The dashboard is ready for Acts 2/3; no UI change should be needed.**
-    - Mode buttons enable themselves from the client's `/status` → `supported_modes`. Today that is `SUPPORTED_MODES = {0}` in `tunnel/client.py`; P7 adds 1.
-    - The **Defense-aware** button enables when `/models` lists a loaded `(m<mode>, aware, algo)` pair. The console maps baseline → `m0`, aware → `m<current mode>` (`console.stream.attacker_mode_tag`).
-  - **BO gauge:** the client's counters between the visit's launch and close, `(Δwire − Δraw)/Δraw` over both directions. In Mode 1 it should show the padding cost; check it against the offline BO.
-  - **TO gauge:** compares with `results/baselines/page_load_m0.json` (`cipherpeek eval baselines`). Each visit records its tunnel mode (`visit.mode`).
-    - In Mode 0 the caption says TO is only site/network variation.
-    - `to.shaping_delay_ms` is a placeholder (`null` → "—"): wire it to the summed shaping delay the tunnel ends report (EXPERIMENTS §3.4) in `console.hub.Hub.gauges`.
-  - **Run it:** `make up`, `make web`, `uv run cipherpeek console serve` → http://127.0.0.1:8080. Re-run the screenshots with `uv run python scripts/dashboard_screens.py` (~3 min, two headed visits); the Act 1 rehearsal with `--act1 github,rust,debian`.
-  - **Truth binding:** `console.stream.TruthBinder` binds a visit's site (announced at launch) or a replay trace id (joined from the index in `console.labels`) to the next `segment_start`. Keep it operator-side: `tests/threat_model/test_console_label_free.py` fails if a label, URL or host reaches the observer.
-  - **The console reaches the stack over HTTP/WS only** (`console.links`): ~2 Hz polls, the observer WS forwarded in order, packets re-batched at ≤ 20 Hz. A P7 mode-switch API on the client is forwarded by `Control.set_mode` (client `PUT /mode`), with the client's 409 passed through.
-  - **Judge visits:** one worker thread owns the Playwright session (`console.visits`). `collector.demo.demo_visit` gained an optional `progress(stage, info)` callback; the CLI path is unchanged.
+- **For P8 (Mode 2 design + offline simulator), from P7** (ARCHITECTURE §6.3–§6.6, ADR-016, EXPERIMENTS §4):
+  - **The shaper is ready for Mode 2.** Add `policies/mode2.py` and register it in `policies.build`. Bump nothing in Mode 1.
+    - A policy decides `shape(frame) -> wire frames` and the cover traffic (`cover_gap` / `cover_frame` while active).
+    - Mode 2 also needs a release queue (delay). That is new code in `Shaper`; count the held time into `DirectionCounters.delay_ms`, which the collector and console already read.
+    - Template sync needs a new CONTROL op (`template`) in `cipherpeek.tunnel.control` (strict pydantic union; unknown ops are protocol errors).
+  - **Config id = sha256({algo, params})[:8]** (`policies.config_id`). Give Mode 2 its own `ALGO` and `shaping.mode2` section. Operating points (P8 `configs/mode2_points.yaml`) each get their own tag.
+  - **Simulator validity (EXPERIMENTS §4)** compares a simulated Mode 1 with live Mode 1. Live Mode 1 is in the m1 dataset (`m1-62992b9a`, 460 traces) and Exp 2.
+    - The simulator must reproduce Mode 1's rules: pad each frame to 512/1024/1426 (+22 B on the wire); split DATA above 1416 B payload; Poisson PAD frames of a random bucket at 20/s per direction while active (OPEN/OPEN_OK or DATA with payload within 500 ms).
+    - It works on packets, not frames: one m0 packet is not one frame (Mode 0 frames up to 16 KB are split by TCP). State that approximation in the simulator.
+  - **Mode 2 look-alike groups** come from `configs/sites.yaml` `group_hint` (lang, distro, code, reference).
+  - **The dashboard needs no change for Act 3:**
+    - the Mode 2 button enables from `supported_modes`;
+    - Defense-aware maps to the client's exact `mode_tag`;
+    - a mode switch moves an active aware attacker to the new mode's model (or to the baseline);
+    - after-load segments are tagged (ADR-016 item 11).
+  - **Run it:** `make up`, `make web`, `uv run cipherpeek console serve` → http://127.0.0.1:8080. Act 2 rehearsal: `uv run python scripts/dashboard_screens.py --act2 github,python`.
+  - **Dataset m1-62992b9a / home-wifi:**
+    - 460 OK = 12 × 5 × 6 + 20 × 5 × 1, data_hash `2f4b377a…` (`results/dataset/report_m1-62992b9a.json`);
+    - release `data-m1-62992b9a-home-wifi-20261213` (restore tested);
+    - defense config in `data/defense_configs/62992b9a.json`.
+  - **Models:** `configs/live.yaml` now also maps `(m1-62992b9a, aware, rf|xgb)`:
+    - `m1-62992b9a-aware-rf-final-6f95cd93` τ 0.6733, `…-rf-early-57964f8f` τ 0.2415;
+    - `m1-62992b9a-aware-xgb-final-4c9d40dc` τ 0.7405, `…-xgb-early-a991dcc9` τ 0.2603;
+    - they retrain with the same ids: `uv run cipherpeek train --env home-wifi --mode-tag m1-62992b9a`, then `make up`.
+  - **The tunnel starts in Mode 0 after every `make up`/restart.** A `collect run` with an `m1-…` tag switches it itself; the integration tests put it back to Mode 0.
+- **For P7 (Mode 1, live switching), from P6** (kept for reference; ARCHITECTURE §14, ADR-015): BO = client counter deltas around a visit; TO vs `results/baselines/page_load_m0.json`; judge visits on one worker thread (`console.visits`); truth binding is operator-side (`tests/threat_model/test_console_label_free.py`).
 - **For P6 (the console), from P5** (kept for reference; ARCHITECTURE §10 is the observer contract):
   - One WebSocket (`ws://127.0.0.1:7002/ws/events`), every message tagged `source` (`live` | `replay`). Replay times are virtual.
   - Early predictions are provisional (live e2e: 3 of 12 early unknown vs 1 of 12 final).
@@ -129,6 +137,44 @@
 - Earlier planning decisions still stand: single-Mac topology (ADR-002), Claude proposes sites in P3 for the user to approve, LLM track = stretch S2 self-hosted.
 
 ## Measured results
+- **P7 Exp 2, Mode 1 vs a retrained attacker** (`results/exp2/metrics.json`, LIVE, git `1e01b15` plus the uncommitted plot-label fix of `7369552` (a re-run gave identical JSON apart from created_at/git_sha), data m0 `54f5a23c…` + m1-62992b9a `2f4b377a…`, 360 + 360 monitored traces, 12 sites). Closed-world top-1, mean ± std (LORO folds; Mode 1 rounds for zero-shot):
+
+  | algo | Mode 0, trained on m0 (LORO) | Mode 1, not retrained (zero-shot) | Mode 1, retrained (aware LORO) | drop | rebound |
+  |---|---|---|---|---|---|
+  | RF | 1.0000 ± 0.0000 | 0.5278 ± 0.0295 | 0.9889 ± 0.0152 | 0.4722 | 0.4611 |
+  | XGB | 0.9944 ± 0.0124 | 0.1583 ± 0.0158 | 0.9750 ± 0.0228 | 0.8361 | 0.8167 |
+
+  - Shuffled-label control on the aware folds: RF 0.0833 ± 0.0659, XGB 0.0750 ± 0.0211 (chance 0.0833).
+  - Zero-shot pooled top-3: RF 0.8222, XGB 0.4139. XGB zero-shot named rust for 83.1 % of Mode 1 traces.
+  - Importance shift (group share m0 → m1): the "early" group RF 0.058 → 0.0, XGB 0.086 → 0.006; cumul RF 0.422 → 0.464, XGB 0.077 → 0.270 (`importance_shift.png`, `feature_importance_<algo>.json`).
+- **P7 Mode 1 overhead** (`results/exp2/overhead_m1.json`, LIVE, per-site medians m1 vs m0, 12 monitored sites). Mean (median) over sites:
+  - BO total 0.4797 (0.3282); up 6.7935 (3.3281); down 0.2780 (0.1975); packets +0.4217 (0.2768);
+  - framing BO (the live gauge's quantity) 0.4634 (0.2944);
+  - TO page load −0.0571 (−0.0505); TO on-wire duration +0.1784 (+0.1213);
+  - max shaping delay over 360 visits 0.0 ms.
+  - **Caveat:** m0 was collected 08:23–10:25 UTC and m1 17:40–19:24 UTC, so TO mixes drift with the defense's cost (Mode 1 adds no delay). The fair TO is the P9 `overhead` dataset.
+- **P7 Mode 1 packet sizes** (`results/phase7/mode1_size_hist.{json,png}`, LIVE, git `4ec46a8`): Mode 1 packets on a bucket size (bucket + 22 B):
+  - up 89 290 of 89 300; down 634 594 of 634 689;
+  - distinct lengths m0 → m1: up 1111 → 8, down 1448 → 18.
+  - Off-bucket lengths (e.g. 644, 132) are TCP merging queued records (ADR-016).
+- **P7 Mode 1 dataset** (`results/dataset/report_m1-62992b9a.json`, label LIVE, git `16ceb4b`, data_hash `2f4b377a…`):
+  - 460/460 slots OK in 472 attempts; quarantined: cut_before_load 8, nav_error 3, late_start 1;
+  - 2 OK traces hit a cap; 723 989 packets in OK traces;
+  - criteria met: 12/12 monitored ≥ 30 and in every round, 20/20 unmonitored in every round; integrity clean.
+- **P7 Act 2 rehearsal** (`results/phase7/act2_rehearsal.json`, LIVE, git `8810ab9`, 4 dashboard visits, RF, nothing restarted). Small n: rehearsal evidence, not an accuracy metric:
+
+  | phase | site | final guess | vs truth | click → final | BO (gauge) |
+  |---|---|---|---|---|---|
+  | 2a baseline (m0) | github | UNKNOWN | missed | 7.91 s | 0.0786 |
+  | 2a baseline (m0) | python | UNKNOWN | missed | 6.37 s | 0.2324 |
+  | 2b aware (m1-62992b9a) | github | github 79 % | match | 9.02 s | 0.0928 |
+  | 2b aware (m1-62992b9a) | python | python 93 % | match | 5.58 s | 0.1943 |
+
+  - Shaping delay 0 ms on every visit; 0 browser console errors.
+  - The first rehearsal run (outputs overwritten, not kept) revealed the after-load segment issue fixed in `8810ab9`; this run is the one cited.
+- **P7 Mode 0 regression** (`results/phase7/mode0_regression.json`, LIVE): same test-origin workload before (2 runs) and after the shaper refactor; KS(post, pre) ≤ max(0.05, 2 × KS(pre-a, pre-b)) per direction, fixed before the post capture.
+  - up 0.0044 / 0.0 (limit 0.05); down 0.0293 / 0.0439 (limit 0.05) → **pass**.
+  - The down difference is the share of 478 B record tails (16 KB records split by TCP), which depends on write timing.
 - **P6 Act 1 rehearsal** (`results/phase6/act1_rehearsal.json`, LIVE, git `78101af`, 3 visits started by clicking the dashboard's site picker, RF m0 baseline). Small n: rehearsal evidence, not an accuracy metric:
 
   | site | final guess | vs truth | click → early | click → final | page load |
@@ -233,6 +279,11 @@
   - Offloads off (`tso gso gro off` on both containers): max frame.len 1514, max tcp.len 1448 in both directions; tshark dropped 0 packets. iperf3 throughput 9.12 Gbit/s (b→a) and 9.04 Gbit/s (a→b), versus 82.39 / 80.25 Gbit/s with default offloads.
 
 ## Known issues / tech debt
+- **Mode 1 packets are buckets except when TCP merges records (P7, ADR-016).** Every TLS record is a bucket, but a congestion-limited sender can pack queued records into MSS-sized segments: about 1 in 10 000 packets in the m1 dataset (`results/phase7/mode1_size_hist.json`), more on full-speed bulk uploads. Pacing on the kernel's unsent queue would avoid it; not done for a deliberately naive mode.
+- **The demo browser's after-load traffic can be classified (P7).** A site's late requests (github) and the close burst can form kept segments in Mode 1. The console tags them `after` so they never replace the page verdict (ADR-016 item 11), but the observer still predicts them. The tag also covers anything else that starts on the tunnel while a judge visit runs or within 3 s of its close.
+- **TO across datasets is drift-dominated (P7).** Exp 2's TO compares sessions ~7 h apart (page load −0.0571 mean, although Mode 1 adds no delay). Quote BO from Exp 2; TO waits for the P9 interleaved `overhead` dataset.
+- **Mode 1 early models are weak (P7).** Validation F1 at τ during training was 0.53 (RF early) / 0.50 (XGB early) vs 0.96 for the finals (training-fold numbers, not test metrics): the first 50 padded packets look alike. On the dashboard early guesses are provisional anyway.
+- **Intermittent integration failure (P7).** In 2 of 4 `make test-int` runs this session one test failed. In the rerun it was `test_tunnel_resilience.py::test_client_disconnect_mid_stream_frees_both_ends`, whose 15 s "idle tunnel" precondition timed out (a stream still active, likely a lingering half-closed stream after real-site browsing); the first run's output wasn't kept. The next 2 full runs were 22/22. The test is unchanged; if it recurs, log the active streams when the wait times out.
 - **A judge waits ~7–13 s per pick (P6).** In the rehearsal, the final guess came 7.35–13.39 s after the click (`results/phase6/act1_rehearsal.json`). That covers waiting for a quiet tunnel (idle gap + margin), the browser launch, the load and the 2.5 s cut. Early guesses come sooner. The runbook tells the operator to wait for FINAL. P11 may shorten the quiet-tunnel wait.
 - **TO in Mode 0 is only site/network drift (P6).** In the rehearsal, debian loaded in 11.06 s against its 4.22 s m0 median (TO +162.3 %, on screen only). The gauge's caption says so in Mode 0. In Modes 1/2, TO mixes this drift with the real cost. The fair TO is the interleaved `overhead` dataset (EXPERIMENTS §3.4, P9).
 - **Every visit leaves a short "close burst" segment (P6).** After the browser closes, a few packets (e.g. 2–38) open a segment that the segmenter discards (< 50). The verdict panel keeps the last verdict and shows "Listening: segment n has k packets (under 50 is dropped as noise)". It does not switch to "Reading…" unless a visit is loading or the segment reaches 50 packets.
@@ -270,6 +321,47 @@
 - The spike takes about 3–4 minutes, mostly tshark draining a ~4 M-packet backlog at full iperf3 rate. That's fine for a one-off check.
 
 ## Session log
+### 2026-12-13/14 — Phase 7: Shaping engine + Mode 1 + live switching + Exp 2 (✅)
+- **User decision:** the Mode 1 dataset includes the 20 unmonitored sites × 5 rounds × 1 visit (so the aware attacker is open-world like the baseline).
+- **Decisions (ADR-016):**
+  - one synchronous shaper per session and end, with stateless policies;
+  - CONTROL `set_mode`/`ack` with seq numbers: the exit checks support + config id, acks in the new mode or refuses; the client reverts on refusal and re-sends its mode first after a reconnect;
+  - Mode 1 = buckets 512/1024/1426 + DATA splitting + Poisson PAD at 20/s per direction while active, no delay;
+  - activity = OPEN/OPEN_OK or DATA with payload (500 ms); cover only into an empty transport buffer;
+  - config id hashes `{algo, params}` (tag `m1-62992b9a`); unseeded defense randomness;
+  - BO_live counts padding + PAD only;
+  - defense-aware = the exact mode tag, and an aware attacker follows mode switches;
+  - the collector switches the tunnel into the tag's mode;
+  - the demo browser's after-load segments are tagged by the console;
+  - known limitation: TCP can merge records.
+- **Built:**
+  - `tunnel/shaper.py`, `tunnel/policies/{__init__,mode0,mode1}.py`, `tunnel/control.py`; session/client/exit/control_api wired; `configs/tunnel.yaml` `shaping`;
+  - collector: exit stats, mode tags `m1-<id>`/`pilot-m1-<id>`, `ensure_mode`, defense config files, `shaping_delay_ms` + pad/dummy in the index;
+  - console: shaping delay on the TO gauge, aware by mode tag, follow-the-mode, after-load tagging, results cards for Exp 2 + sizes;
+  - dashboard: mode tag/sync, TO caption, "after load" pins;
+  - `eval/exp2.py` + `eval/sizes.py` (`cipherpeek eval exp2|size-hist`, `configs/experiments.yaml` `exp2`/`size_hist`);
+  - `scripts/shaper_regression.py`, `scripts/dashboard_screens.py --act2`;
+  - tests: `test_shaper.py`, `test_tunnel_modes.py`, `test_eval_exp2.py`, `test_eval_sizes.py`, `tests/integration/test_mode_switching.py`, `tests/live/test_mode1_browsing.py`, plus console/collector additions.
+- **Evidence:**
+  - `make lint test` → 460 passed; `make test-int` → 22 passed (2 consecutive full runs; intermittent failure in Known issues); `uv run pytest -m live` → 2 passed (browser smoke in Mode 0, all 12 monitored sites in Mode 1).
+  - **Acceptance 1:** `tests/integration/test_mode_switching.py` (0→1→0 ×4 during a 50 MB download, byte-exact, no reconnect; Mode 1 transfers byte-exact with every TLS record a bucket); browsing in Modes 0 and 1 (live tests).
+  - **Acceptance 2:** `results/dataset/report_m1-62992b9a.json` criteria met; release `data-m1-62992b9a-home-wifi-20261213`, restore tested (same data_hash).
+  - **Acceptance 3:** `uv run cipherpeek eval exp2` regenerates `results/exp2/*`; a second run was identical apart from created_at/git_sha.
+  - **Acceptance 4:** Act 2 from the dashboard, `results/phase7/act2_rehearsal.json` + `docs/screenshots/p7-act2*-1920x1080.png`.
+  - Mode 0 regression pass; Mode 1 size histogram; 4 aware models load in the observer (`/models`).
+- **Found and fixed along the way:**
+  - the P1 tests assumed CONTROL is ignored and Mode 0 forever (cumulative counters);
+  - bulk uploads can merge records (documented, records tested);
+  - close bursts and late requests became kept segments in Mode 1 (console `after` tag; the first version missed late requests, found by the Act 2 rehearsal);
+  - mode tags didn't change with Mode 1's code (ALGO in the config id);
+  - a YAML label with commas split a flow mapping;
+  - the importance-shift panels shared a y axis and showed XGB's labels on the RF panel.
+- **Docs:**
+  - ADR-016; ARCHITECTURE §6.3–§6.5 final + §11, §14, §16, §17;
+  - DATASET §7–§8 + collected datasets; EXPERIMENTS Exp 2 + size histogram as built;
+  - THREAT_MODEL (mode switching is visible; after-load tag);
+  - DEMO_RUNBOOK Act 2 rehearsed; SETUP Phase 7 notes; the CLAUDE.md command table; BUILD_PLAN (all P7 boxes).
+
 ### 2026-12-13 — Phase 6: SOC dashboard (✅)
 - **User decision:** visual direction **A · Seismograph** (from three options: Seismograph, Redacted intercept, Bench oscilloscope).
 - **Decisions (ADR-015):**

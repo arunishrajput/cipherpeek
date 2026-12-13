@@ -337,13 +337,13 @@ Repo on GitHub · `pyproject.toml`, `uv.lock`, `Makefile`, `scripts/doctor.sh`, 
 - [x] **7.8 Exp 2** (`cipherpeek eval exp2`): baseline m0 models zero-shot on Mode 1 vs defense-aware models trained on Mode 1 (LORO); accuracy drop and rebound; feature-importance shift m0 → m1; BO/TO of Mode 1 from traces and page-load times → `results/exp2/`.
 - [x] **7.9 Register** the `m1` aware models and update `configs/live.yaml`. The dashboard attacker switch works in Mode 1.
 - [x] **7.10 Act 2 rehearsal** from the dashboard, without restarting anything. Update DEMO_RUNBOOK.
-- [ ] **7.11 Docs:** ARCHITECTURE §6.3–§6.5 final, DATASET (m1 tags), PROGRESS measured results.
+- [x] **7.11 Docs:** ARCHITECTURE §6.3–§6.5 final, DATASET (m1 tags), PROGRESS measured results.
 
 ### Acceptance criteria
-- [ ] Live mode switch test green (integration); browsing works in Modes 0 and 1.
-- [ ] Mode 1 dataset meets the same per-site/per-round criteria as Phase 3, with a release asset.
-- [ ] `uv run cipherpeek eval exp2` regenerates `results/exp2/*`.
-- [ ] Act 2 rehearsed live (session-log evidence + screenshot).
+- [x] Live mode switch test green (integration); browsing works in Modes 0 and 1.
+- [x] Mode 1 dataset meets the same per-site/per-round criteria as Phase 3, with a release asset.
+- [x] `uv run cipherpeek eval exp2` regenerates `results/exp2/*`.
+- [x] Act 2 rehearsed live (session-log evidence + screenshot).
 
 **Wrap-up:** commit `chore(progress): complete phase 7 — shaping engine & Mode 1`; tag `phase-07-done`; push.
 
