@@ -165,7 +165,7 @@ Repo on GitHub · `pyproject.toml`, `uv.lock`, `Makefile`, `scripts/doctor.sh`, 
 - [x] **2.6 Observer API skeleton** (`:7002`): `GET /health`, `GET /status`, `GET /idle`, `POST /record/arm`, `GET /record/{trace_id}`, and `WS /ws/events` (packet batches + segment start/end). No models yet.
 - [x] **2.7 Debug CLI:** `cipherpeek observer tail` prints live events and segments from the WS.
 - [x] **2.8 Threat-model tests** (`tests/threat_model/`, see `THREAT_MODEL.md` §6): `test_schema.py`, `test_import_boundaries.py` (AST scan), `test_capture_filter.py` (integration: observer event count == an independent tshark count on the tunnel 5-tuple; zero events from the SOCKS hop or other ifaces), and `test_hostname_never_observed.py` (integration: request a unique marker hostname via SOCKS through the origin service; grep trace files, observer logs and recorded WS output → not found).
-- [ ] **2.9 Max-length check:** an integration assertion that the max captured `length` ≤ 1448 during a bulk download (offloads really are off).
+- [x] **2.9 Max-length check:** an integration assertion that the max captured `length` ≤ 1448 during a bulk download (offloads really are off).
 - [ ] **2.10 Segmentation probe:** load ~5 real sites ×3 through Chromium while the observer records gap statistics. Write `results/phase2/segmentation_probe.json` (inter-packet gap distribution within loads, quiet-period lengths between loads, cap-hit counts). Choose `idle_gap_s`/`max_trace_s` from it, and record the reasoning and evidence path in ADR-004. Revisit ADR-005 (pure ACKs) with the same data.
 - [ ] **2.11 Docs:** ARCHITECTURE §7–§10 final, ADR-003/004/005 → Accepted, CLAUDE.md commands (`observer tail`).
 
