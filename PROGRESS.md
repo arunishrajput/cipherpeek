@@ -36,6 +36,12 @@
 - [ ] **Before demo day (Phase 11):** Docker Desktop → Settings → General → "Start Docker Desktop when you sign in" (currently off).
 
 ## Handoff notes for next session
+- **P7 in progress: Mode 1 collection (task 7.7) running in the background** (started 2026-12-13 ~23:15 IST):
+  - Command: `caffeinate -i ./scripts/collect_resilient.sh --env home-wifi --mode-tag m1-62992b9a --rounds 5 --visits 6 --unmonitored-visits 1 > logs/collect-m1.log 2>&1`
+  - Log: `logs/collect-m1.log` (local). State: `data/index.jsonl` lines with `mode_tag == "m1-62992b9a"`. The run switches the tunnel into Mode 1 itself (and back into it after a restart).
+  - **Resume:** re-run the same command; finished slots are skipped. Exit 2 = slots exhausted or a site blocked: diagnose, then add `--retry-exhausted`.
+  - **While it runs, nothing else may use the tunnel:** no `make up`/`make test-int`, live tests, console visits or probes.
+  - Done so far: 7.1–7.5 (shaper, CONTROL switching, Mode 1, counters/gauges, tests), pilot `pilot-m1-62992b9a` 6/6 OK. Next after the run: `uv run cipherpeek data report --mode-tag m1-62992b9a`, pack + release, 7.6 histogram, 7.8 Exp 2, 7.9 train/register, 7.10 Act 2 rehearsal, 7.11 docs.
 - **For P7 (Mode 1, live switching), from P6** (ARCHITECTURE §14, ADR-015):
   - **The dashboard is ready for Acts 2/3; no UI change should be needed.**
     - Mode buttons enable themselves from the client's `/status` → `supported_modes`. Today that is `SUPPORTED_MODES = {0}` in `tunnel/client.py`; P7 adds 1.
