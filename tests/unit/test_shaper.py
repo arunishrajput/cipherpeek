@@ -102,9 +102,10 @@ def test_mode1_cover_gaps_are_exponential_at_the_configured_rate() -> None:
 
 
 def test_config_id_is_a_stable_hash_of_the_parameters() -> None:
-    assert M1.config_id == config_id(CFG.shaping.mode1) and len(M1.config_id) == 8
+    assert M1.config_id == config_id(CFG.shaping.mode1, M1.ALGO) and len(M1.config_id) == 8
     other = CFG.shaping.mode1.model_copy(update={"pad_rate_hz": 21.0})
-    assert config_id(other) != M1.config_id
+    assert config_id(other, M1.ALGO) != M1.config_id
+    assert config_id(CFG.shaping.mode1, M1.ALGO + 1) != M1.config_id  # new code, new tag
     assert M1.mode_tag == f"m1-{M1.config_id}" and Mode0Passthrough().mode_tag == "m0"
     assert Mode1Config.model_validate(M1.params) == CFG.shaping.mode1  # params round-trip
 
@@ -149,12 +150,19 @@ def test_send_writes_at_once_and_a_swap_applies_from_the_next_frame() -> None:
     assert [f.wire_len for f in out[1:]] == [1426, 1426, 1426, 1024]
 
 
-def test_only_stream_frames_count_as_activity() -> None:
+def test_only_application_data_counts_as_activity() -> None:
     clock = Clock()
     shaper, _ = make(clock=clock)
     shaper.send(control.encode(control.Ack(seq=1, ok=True, mode=1, config_id=M1.config_id)))
     assert not shaper.active()  # a mode switch alone must not start cover traffic
-    shaper.send(Frame(FrameType.WINDOW, 1, encode_window(1)))
+    for teardown in (
+        Frame(FrameType.DATA, 1, flags=Flags.FIN),
+        Frame(FrameType.CLOSE, 1),
+        Frame(FrameType.WINDOW, 1, encode_window(1)),
+    ):
+        shaper.send(teardown)  # closing a browser must not start a cover burst either
+        assert not shaper.active()
+    shaper.send(Frame(FrameType.DATA, 1, b"x"))
     assert shaper.active()
     clock.t += M1.active_window_s + 0.01
     assert not shaper.active()

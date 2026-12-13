@@ -4,11 +4,13 @@ Every frame this end sends passes through `send`, which hands it to the current 
 the resulting wire frames at once, in order. Sending is synchronous, so a policy swap
 (`set_policy`) always takes effect at a frame boundary.
 
-Cover traffic: while the tunnel is *active* (a real stream frame was sent or received within the
-policy's `active_window_s`), `run` sends the policy's PAD frames at its random gaps. It is silent
-when idle, so idle-gap segmentation keeps working (§9). PAD frames only fill gaps: one is skipped
-while the transport still holds unsent bytes, so cover never queues behind (or delays) real data.
-Connection-level frames (CONTROL, PAD) don't count as activity.
+Cover traffic: while the tunnel is *active* (application data moved within the policy's
+`active_window_s`: a stream was opened, or DATA with payload was sent or received), `run` sends
+the policy's PAD frames at its random gaps. It is silent when idle, so idle-gap segmentation keeps
+working (§9). Teardown (FIN, CLOSE), flow control (WINDOW) and connection-level frames (CONTROL,
+PAD) don't count: closing a browser must not start a burst of cover traffic. PAD frames only fill
+gaps: one is skipped while the transport still holds unsent bytes, so cover never queues behind
+(or delays) real data.
 
 Shaping delay: the time a real frame waits beyond Mode 0 behaviour. Modes 0 and 1 never hold a
 frame back, so it stays 0; the counter exists for Mode 2 (P9) and is reported either way.
@@ -20,10 +22,16 @@ import random
 import time
 from collections.abc import Callable
 
-from cipherpeek.tunnel.framing import Frame
+from cipherpeek.tunnel.framing import Frame, FrameType
 from cipherpeek.tunnel.policies import Policy
 
 WriteFn = Callable[[Frame], None]
+_OPENING = frozenset({FrameType.OPEN, FrameType.OPEN_OK})
+
+
+def is_activity(frame: Frame) -> bool:
+    """Does this frame move application data (or open a stream for it)?"""
+    return frame.type in _OPENING or (frame.type is FrameType.DATA and bool(frame.payload))
 
 
 class Shaper:
@@ -59,11 +67,11 @@ class Shaper:
         """Write one frame now, shaped by the current policy (raises if the session is gone)."""
         for wire in self._policy.shape(frame):
             self._write(wire)
-        if frame.stream_id:
+        if is_activity(frame):
             self.note_activity()
 
     def note_activity(self) -> None:
-        """A real stream frame went out or came in."""
+        """Application data went out or came in (`is_activity`)."""
         self._last_real = self._clock()
         if self._awaiting_activity:  # only then: Mode 0 must not wake the loop on every frame
             self._wake.set()

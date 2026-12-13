@@ -88,7 +88,7 @@ def write_defense_config(data: Path, mode: int, config_id: str) -> Path:
             f"{config_id}: the image and the checkout disagree (make up rebuilds the image)"
         )
     path = data / "defense_configs" / f"{config_id}.json"
-    doc = {"mode": mode, "config_id": config_id, "params": policy.params}
+    doc = {"mode": mode, "config_id": config_id, "algo": policy.ALGO, "params": policy.params}
     text = json.dumps(doc, indent=2, sort_keys=True) + "\n"
     if path.exists() and path.read_text(encoding="utf-8") != text:
         raise TagMismatch(f"{path} exists with different content")

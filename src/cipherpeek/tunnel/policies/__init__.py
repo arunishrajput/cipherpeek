@@ -18,14 +18,18 @@ from cipherpeek.tunnel.config import TunnelConfig
 from cipherpeek.tunnel.framing import Frame
 
 
-def config_id(params: BaseModel) -> str:
-    """DATASET §8: first 8 hex digits of the SHA-256 of the mode's canonical JSON parameters."""
-    canon = json.dumps(params.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+def config_id(params: BaseModel, algo: int) -> str:
+    """DATASET §8: first 8 hex digits of the SHA-256 of the canonical JSON of the mode's parameters
+    and its algorithm version. Bump a policy's `ALGO` whenever its behaviour changes, so traffic
+    shaped by different code can never share a mode tag (like SEGMENTER/FEATURE versions)."""
+    doc = {"algo": algo, "params": params.model_dump(mode="json")}
+    canon = json.dumps(doc, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canon.encode()).hexdigest()[:8]
 
 
 class Policy(ABC):
     mode: int
+    ALGO: int = 0  # behaviour version, hashed into config_id (Mode 0 has neither)
     config_id: str | None = None  # None only for Mode 0, which has no parameters
     active_window_s: float | None = None  # how long after real traffic cover traffic may run
 
@@ -36,7 +40,7 @@ class Policy(ABC):
 
     @property
     def params(self) -> dict | None:
-        """The parameters `config_id` hashes (written to `data/defense_configs/<id>.json`)."""
+        """The parameters `config_id` hashes with `ALGO` (`data/defense_configs/<id>.json`)."""
         return None
 
     @abstractmethod

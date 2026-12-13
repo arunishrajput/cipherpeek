@@ -16,11 +16,12 @@ from cipherpeek.tunnel.policies import Policy, config_id
 
 class Mode1NaivePadding(Policy):
     mode = 1
+    ALGO = 1  # bump on any behaviour change (it is part of the config id)
 
     def __init__(self, cfg: Mode1Config) -> None:
         self.cfg = cfg
         self.buckets = cfg.buckets
-        self.config_id = config_id(cfg)
+        self.config_id = config_id(cfg, self.ALGO)
         self.active_window_s = cfg.active_window_ms / 1000
         self._chunk = self.buckets[-1] - HEADER_LEN  # payload bytes per wire frame, at most
 

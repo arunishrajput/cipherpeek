@@ -42,7 +42,7 @@ from cipherpeek.tunnel.framing import (
 )
 from cipherpeek.tunnel.policies import Policy
 from cipherpeek.tunnel.policies.mode0 import Mode0Passthrough
-from cipherpeek.tunnel.shaper import Shaper
+from cipherpeek.tunnel.shaper import Shaper, is_activity
 
 log = logging.getLogger(__name__)
 
@@ -357,7 +357,7 @@ class Session:
                     break
                 for frame in self._decoder.feed(data):
                     self._rx.add(frame)
-                    if frame.stream_id:
+                    if is_activity(frame):
                         self.shaper.note_activity()
                     self._dispatch(frame)
         except (FrameError, ProtocolError) as exc:
