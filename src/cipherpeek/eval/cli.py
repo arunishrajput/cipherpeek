@@ -1,4 +1,4 @@
-"""`cipherpeek eval exp1|exp4|latency|parity|live-e2e|baselines`: regenerate results/
+"""`cipherpeek eval exp1|exp2|exp4|latency|parity|live-e2e|baselines`: regenerate results/
 (live-e2e browses)."""
 
 import logging
@@ -27,6 +27,36 @@ def exp1_command() -> None:
                 f"macro-F1 {m['macro_f1']:.4f} ± {s['macro_f1']:.4f}"
             )
     typer.echo("wrote results/exp1/metrics.json + " + ", ".join(report["figures"]))
+
+
+@eval_app.command("exp2")
+def exp2_command() -> None:
+    """Exp 2: Mode 1 vs the baseline (zero-shot) and a retrained (defense-aware) attacker."""
+    from cipherpeek.eval import exp2
+
+    report = exp2.run(load_experiments_config().exp2, load_models_config())
+    for algo, r in report["results"].items():
+        parts = []
+        for key in ("m0_loro", "zero_shot", "aware"):
+            m, s = r[key]["mean"], r[key]["std"]
+            parts.append(f"{key} top-1 {m['top1']:.4f} ± {s['top1']:.4f}")
+        typer.echo(
+            f"{algo}: "
+            + "; ".join(parts)
+            + f"; drop {r['drop_top1']:.4f}, rebound {r['rebound_top1']:.4f}"
+        )
+    o = report["overhead_summary"]
+    typer.echo(
+        "overhead (mean over sites): BO total "
+        + ", ".join(
+            f"{k} {o[k]['mean_over_sites']:.4f}"
+            for k in ("bo_total", "bo_up", "bo_down", "to_page_load", "to_wire")
+            if o[k]["mean_over_sites"] is not None
+        )
+    )
+    typer.echo(
+        "wrote results/exp2/metrics.json + " + ", ".join(report["figures"] + report["files"])
+    )
 
 
 @eval_app.command("exp4")

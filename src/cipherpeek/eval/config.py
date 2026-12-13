@@ -40,6 +40,12 @@ class Exp1Config(StrictModel):
     importance_top_k: int
 
 
+class Exp2Config(StrictModel):
+    baseline: SelectorConfig  # what the baseline attacker trained on (m0)
+    defended: SelectorConfig  # the defended traffic (m1-<cfg>)
+    algos: tuple[Algo, ...]
+
+
 class Exp4Config(StrictModel):
     selector: SelectorConfig
     algos: tuple[Algo, ...]
@@ -94,6 +100,7 @@ class BaselinesConfig(StrictModel):
 
 class ExperimentsConfig(StrictModel):
     exp1: Exp1Config
+    exp2: Exp2Config
     exp4: Exp4Config
     latency: LatencyConfig
     parity: ParityConfig

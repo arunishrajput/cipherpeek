@@ -83,8 +83,12 @@ def make_dataset(
     seed: int = 0,
     env: str = "test-env",
     segmenter_version: str = SEG,
+    mode_tag: str = "m0",
+    pad_to: tuple[int, ...] | None = None,
 ) -> list[IndexRecord]:
-    """Write a dataset into `data`; returns the OK records (plus one quarantined line on disk)."""
+    """Write a dataset into `data`; returns the OK records (plus one quarantined line on disk).
+    `pad_to` imitates Mode 1: every length rounded up to the next of these sizes, and tunnel
+    counters whose wire bytes exceed the real ones by the padding."""
     rng = np.random.default_rng(seed)
     recs: list[IndexRecord] = []
     ipath = index.index_path(data)
@@ -96,7 +100,21 @@ def make_dataset(
             for site_id, kind, k in sites:
                 for v in range(1, (visits if kind == "monitored" else unmon_visits) + 1):
                     tr = site_trace(rng, k)
+                    real = int(tr["length"].sum())
+                    if pad_to is not None:
+                        b = np.array(pad_to)
+                        tr["length"] = b[np.searchsorted(b, tr["length"])]
+                    wire = int(tr["length"].sum())
                     rec = record(
+                        mode_tag=mode_tag,
+                        mode=0 if pad_to is None else 1,
+                        defense_config_id=None if pad_to is None else mode_tag.split("-")[-1],
+                        tunnel_counters={
+                            "up_real": real // 4,
+                            "up_wire": real // 4 + (wire - real) // 4,
+                            "down_real": real - real // 4,
+                            "down_wire": wire - real // 4 - (wire - real) // 4,
+                        },
                         site_id=site_id,
                         kind=kind,
                         round_id=f"r{r:02d}",
