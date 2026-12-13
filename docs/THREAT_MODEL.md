@@ -18,7 +18,7 @@ A **passive** eavesdropper sits on the link between the user's machine and the t
 ```
  user's machine ──[ encrypted tunnel link: 1 TLS 1.3 connection ]── tunnel exit ── internet
                       ▲
-                      └─ observer taps here (in CipherPeek: tshark on the client's tunnelnet interface)
+                      └─ observer taps here (in CipherPeek: tcpdump on the client's tunnelnet interface)
 ```
 The observer **does not** see the browser↔SOCKS hop, which is local to the user's machine and carries hostnames in plaintext. That is exactly why the observed link must be the encrypted tunnel (brief §5.1).
 
@@ -38,22 +38,22 @@ The observer **does not** see the browser↔SOCKS hop, which is local to the use
 | Site labels | Training only | Ground truth from the *collector*, stored in a separate index the observer never reads |
 
 ## 5. Structural enforcement (the observer *can't*, not just *doesn't*)
-1. **Capture scope:** `tshark` listens only on the tunnelnet interface, with the BPF filter `tcp and host <exit> and port 8443`. Other interfaces (including the SOCKS hop on frontnet) are never opened.
+1. **Capture scope:** the capture process (`tcpdump`, parsed by `tshark`) listens only on the tunnelnet interface, with the BPF filter `tcp and host <exit> and port 8443`. Other interfaces (including the SOCKS hop on frontnet) are never opened. The observer container's root filesystem is read-only, and it writes only trace files under `data/`.
 2. **Snaplen 96:** payload bytes are never copied into the capture process.
 3. **Immediate projection:** the parser turns each packet into `PacketEvent(t, direction, length)` and drops everything else. This is the *only* type that crosses the capture boundary (`cipherpeek.capture` public API).
 4. **Schema:** trace files have exactly the columns `t, direction, length`. `tracestore` refuses to write or read anything else.
-5. **Import boundaries:** `features`, `models` and `observer` cannot import `tunnel`, `collector` or `console`. Only `capture` touches tshark output.
+5. **Import boundaries:** `features`, `models` and `observer` cannot import `tunnel`, `collector` or `console`. Only `capture` touches tshark output, IP addresses or capture tools.
 6. **No labels in the observer:** the collector arms recording with an opaque `trace_id` and a path that contains no site name. The observer never sees labels or hostnames.
 7. **Out-of-band operator data:** tunnel counters, mode and Mode 2 template ids travel over the control and stats APIs (host-local ports), **not** over the observed link, and never enter the observer pipeline.
-8. **Logs:** observer logs contain only counts, timings and the three fields.
+8. **Logs:** observer logs contain only counts, timings and the three fields. Messages from the capture tools are stripped of IPv4 addresses before they are logged.
 
 ## 6. Tests that prove it (`tests/threat_model/`)
 | Test | Proves | Phase |
 |---|---|---|
 | `test_schema.py` | `PacketEvent` has exactly (t, direction, length); stored traces have exactly those 3 columns; extra columns are rejected | P2 |
-| `test_import_boundaries.py` | AST scan: forbidden imports absent from `features`/`models`/`observer`; only `capture` uses tshark | P2 |
-| `test_capture_filter.py` (integration) | Observed events match independently counted tunnel packets; nothing from the SOCKS hop (port 1080) or other interfaces is captured | P2 |
-| `test_hostname_never_observed.py` (integration) | A unique marker hostname requested through SOCKS never appears in traces, observer logs or WS output | P2 |
+| `test_import_boundaries.py` | AST scan + fresh-interpreter import check: forbidden imports absent from `features`/`models`/`observer`/`capture`, even transitively; only `capture` handles IP addresses or names capture tools | P2 |
+| `test_capture_filter.py` (integration) | The capture runs on the tunnel iface with the tunnel BPF; observed events equal an independent dumpcap capture of the tunnel packet for packet; SOCKS-hop and API traffic on other interfaces changes nothing | P2 |
+| `test_hostname_never_observed.py` (integration) | A marker hostname (a full page load), a random URL path and a random unresolvable hostname, all sent through the tunnel, never appear in trace files, observer logs, WS output or API answers; neither do the tunnel endpoint IPs | P2 |
 | `test_feature_inputs.py` | The feature extractor accepts only the 3-column array (signature and dtype checks) | P4 |
 | `test_no_forbidden_in_artifacts.py` | Model metadata and results JSON contain no hostnames or URLs, except site *labels* in label-indexed metrics | P4 |
 

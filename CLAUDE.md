@@ -90,8 +90,13 @@ The user relies on you for anything technical. When a human really is needed (GU
 | `uv run python scripts/smoke_browser.py` | Playwright Chromium loads example.com directly; prints title + version | P0 |
 | `./scripts/spike_mtu.sh` | Re-run the Docker MTU/offload spike (~3–4 min) → `results/spike/` | P0 |
 | `make certs` | Create the exit cert/key + pinned fingerprint in `certs/` (keeps existing ones; `uv run cipherpeek tunnel gen-certs --force` replaces them) | P1 |
-| `make up` / `make down` | Build (cached) + start client & exit, returning once the tunnel is up / stop and remove everything | P1 |
+| `make up` / `make down` | Build (cached) + start client, exit & observer, returning once all are healthy (tunnel up, capture running) / stop and remove everything | P1, P2 |
 | `make ps` / `make logs` / `make rebuild` | Status + health / last 200 log lines (`make logs ARGS=-f` to follow) / rebuild the image + recreate containers | P1 |
 | `curl -s 127.0.0.1:7001/status` · `curl -s 127.0.0.1:7003/stats` | Client tunnel state, streams, counters · exit sessions, streams, counters | P1 |
 | `curl -s --socks5-hostname 127.0.0.1:1080 https://example.com` | Browse through the tunnel by hand | P1 |
 | `uv run cipherpeek tunnel client\|exit` | The tunnel processes (compose runs them in the containers) | P1 |
+| `uv run cipherpeek observer serve` | The observer: capture + segmenter + recording API/WS on :7002 (compose runs it in the `observer` container) | P2 |
+| `uv run cipherpeek observer tail [--packets] [--count N]` | Print the observer's live WS stream: packet batches (or every packet) and segment start/end | P2 |
+| `curl -s 127.0.0.1:7002/status` · `curl -s 127.0.0.1:7002/idle` | Observer state: capture counters, pipeline lag, segmenter, active recording · seconds since the last tunnel packet | P2 |
+| `uv run python scripts/segmentation_probe.py [--analyze data/probe/phase2/<run>]` | Load 5 real sites ×3 through the tunnel and measure gaps/tails/stragglers + candidate segmenter cuts → `results/phase2/segmentation_probe.json` (~8 min, needs `make up` + internet) | P2 |
+| `uv run python scripts/capture_latency.py` | dumpcap vs tcpdump capture-to-parse lag → `results/phase2/capture_latency.json` (~1 min, needs the `make test-int` stack) | P2 |

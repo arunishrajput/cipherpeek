@@ -42,10 +42,13 @@ def serve(config: ConfigOpt = None, log_level: LogOpt = None) -> None:
             api, cfg.service.host, cfg.service.port, service.close, until=service.fatal
         )
         failed = service.fatal.done()
+        if failed:
+            reason = service.fatal.exception() or service.fatal.result()
+            typer.echo(f"observer stopped: {reason!r}", err=True)
 
     asyncio.run(run())
     if failed:
-        raise typer.Exit(1)
+        raise typer.Exit(1)  # compose restarts the observer (restart: on-failure)
 
 
 @app.command("tail")

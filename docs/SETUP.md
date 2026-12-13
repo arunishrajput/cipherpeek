@@ -89,6 +89,14 @@ GitHub refuses to start Actions jobs on private repos while the account has a fa
 - **Docker Desktop's published-port proxy** sits between the host and the client container. It is the local SOCKS hop, not the observed link. Tests that measure packet sizes run their probe *inside* the client container, so this proxy can't re-chunk writes.
 - **Live smoke site list.** The first run used gnu.org, which answered HTTP 429 (anti-crawler rate limiting) to a single headless visit, so it was replaced with debian.org. Phase 3 still asks the user to approve the real dataset sites.
 
+### Phase 2 notes (2026-12-13)
+- **The observer shares the client's network namespace** (`network_mode: service:client`). If the `client` container is recreated, the observer must be recreated too; `make up` does that. Restarting only `exit` (as the resilience tests do) doesn't affect it.
+- **The observer's root filesystem is read-only.** `/tmp` is a RAM tmpfs, `data/` is mounted read-write (trace files only) and `artifacts/` read-only. `make up`/`make test-int` create both directories first (`make dirs`). The capture process (tcpdump) drops root to its own `tcpdump` user after opening the interface.
+- **Capture uses tcpdump, not dumpcap.** dumpcap 4.0 has no immediate mode, so libpcap's block timeout held packets back by up to 250 ms. `tcpdump --immediate-mode -U` hands them over at once (ADR-003, `results/phase2/capture_latency.json`).
+- **`GET /idle` counts from the last packet the observer has parsed.** A packet still in the capture pipe isn't counted yet, so a caller that needs real silence takes two readings one drain margin apart (`wait_observer_idle` in `tests/integration/stackutil.py`; the collector will do the same in P3).
+- **`pipeline_lag_s.max` in `/status` is cumulative since the observer started.** A bulk transfer (e.g. the 50 MB integration download) raises it; restart the observer before a measurement that needs a clean max (the segmentation probe does).
+- **Files the background probe writes under `logs/` can read as empty from a sandboxed shell** while the job holds them open. The results JSON is the output that matters.
+
 ## 5. Fresh-machine quickstart (finalized in Phase 11)
 ```bash
 # prerequisites: Docker Desktop running, gh logged in

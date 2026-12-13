@@ -14,8 +14,9 @@ capture:
   start_timeout_s: 10          # tcpdump must report "listening on" within this
   stop_timeout_s: 5            # wait this long for tcpdump/tshark to exit before killing them
 
-segmenter:                     # ADR-004. Changing any value changes segmenter_version(), invalidating models
-  idle_gap_s: 2.0              # silence that ends one page load and arms the next (P2 initial default)
+segmenter:                     # ADR-004 (evidence: results/phase2/segmentation_probe.json). Changing any
+                               # value changes segmenter_version(), which invalidates dependent models.
+  idle_gap_s: 2.5              # silence that ends one page load and arms the next
   max_trace_s: 30              # cap: a segment never spans more than this from its first packet
   max_packets: 20000           # cap: a segment never holds more packets than this
   min_packets: 50              # segments with fewer packets are discarded as noise

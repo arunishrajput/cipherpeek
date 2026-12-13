@@ -248,3 +248,15 @@ async def test_websocket_stream(tmp_path: Path) -> None:
                 break
             await asyncio.sleep(0.01)
         assert svc.broadcaster.n_clients == 0  # disconnect cleans up
+
+
+async def test_capture_death_is_fatal(tmp_path: Path) -> None:
+    source = FakeSource()
+    svc = ObserverService(cfg_for(tmp_path), source)
+    await svc.start()
+    assert svc.healthy
+    source.failed, source.capturing = True, False
+    await source.queue.put(None)  # the capture's event stream ends unexpectedly
+    assert await asyncio.wait_for(svc.fatal, 2) == "capture ended"
+    assert not svc.healthy
+    await svc.close()

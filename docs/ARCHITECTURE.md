@@ -30,7 +30,7 @@ Everything runs on one MacBook. The client tunnel, exit and observer are Linux c
 ┌────────▼──────────────────── Docker Desktop Linux VM ────────────────────────┐
 │ ┌───────────── shared network namespace "client" ─────────────┐              │
 │ │ client  : SOCKS5 :1080 · control API :7001 · mux · shaper   │              │
-│ │ observer: tshark on tunnel iface only · API/WS :7002        │              │
+│ │ observer: tcpdump on tunnel iface only · API/WS :7002       │              │
 │ │   if(frontnet)                    if(tunnelnet) 10.77.0.10  │              │
 │ └──────────────────────────────────────────┬──────────────────┘              │
 │                                            │ ONE TLS 1.3 / TCP connection    │
@@ -188,54 +188,69 @@ mux (real frames) ──► Shaper[policy] ──► TLS writer ──► TCP
 - **Knobs:** `K`, pool size `P`, delay budget. These are swept offline in a simulator (results labelled SIMULATED), and 2–3 chosen operating points are then run live (labelled LIVE) (ADR-008).
 - **Honest leakage:** template choice depends on early traffic, so the *set* can leak. We claim only "≈1/K within a set" and measure set-level accuracy (`THREAT_MODEL.md` §7).
 
-## 7. Capture path (P2, ADR-003, ADR-005)
-- The observer runs `tshark` in the client's network namespace, on the **tunnelnet interface only** (detected by subnet):
-  `tshark -i <tunnel_if> -s 96 -f "tcp and host 10.77.0.20 and port 8443" -l -n -T fields -e frame.time_epoch -e ip.src -e tcp.len -E separator=,`
-- The parser turns `ip.src` into a direction immediately: client → exit = **+1** (outgoing), exit → client = **−1** (incoming). The IP string never leaves the parsing function.
-- `length` = **TCP payload bytes** of the segment. Zero-payload segments (pure ACK/SYN/FIN) are dropped (ADR-005, revisited in P2 with data).
-- Output: an async stream of `PacketEvent(t, direction, length)`. **This is the only type that crosses the capture boundary.**
+## 7. Capture path (P2 — final, ADR-003, ADR-005)
+- The observer container shares the client's network namespace (`network_mode: service:client`) and captures on the **tunnelnet interface only**, found by subnet in `/proc/net/route` (`cipherpeek.capture.iface`). Its root filesystem is read-only, `/tmp` is a RAM tmpfs and the only writable mount is `data/`, so a capture file can't be persisted anywhere.
+- Pipeline (`cipherpeek.capture.tshark`, config `configs/observer.yaml` → `capture`):
+  ```
+  tcpdump -i <tunnel_if> -s 96 -B <KiB> --immediate-mode -U -n -w - "tcp and host 10.77.0.20 and port 8443"
+    | tshark -r - -l -n -Q -T fields -E separator=, -E occurrence=f -e frame.time_epoch -e ip.src -e tcp.len
+  ```
+  tcpdump streams pcap into tshark over a pipe, so nothing is written to disk. `--immediate-mode -U` hands every packet over as soon as it is captured. The plan's original `dumpcap` has no immediate mode in 4.0, and its libpcap block timeout delayed packets by up to 250 ms (ADR-003, P2 amendment). tcpdump drops root privileges to its own user after opening the interface.
+- `LineParser` turns `ip.src` into a direction at once: client → exit = **+1** (outgoing), exit → client = **−1** (incoming). It is the only code that holds the endpoint addresses, it isn't exported, and the address string never leaves it. Lines from any other source are counted (`foreign`) and dropped. Tool messages are stripped of IPv4 addresses before they are logged.
+- `length` = **TCP payload bytes** of the segment. Zero-payload segments (pure ACK/SYN/FIN, keepalive probes) are counted per direction (`zero_len_out/in`) and dropped (ADR-005).
+- Output: an async iterator of `PacketEvent(t, direction, length)`, fed through a bounded queue (`queue_max_events`). If the pipeline falls behind, new events are dropped and counted (`queue_drops`) rather than stalling the capture. **`PacketEvent` is the only type that crosses the capture boundary.**
 - A snaplen of 96 B means payload bytes are never even copied into the capture process.
-- Offloads (TSO/GSO/GRO) are disabled on the tunnel interfaces of both client and exit (`scripts/net/disable_offloads.sh`, NET_ADMIN), so lengths match wire packets. The P0 spike and a P2 test check that max `length` ≤ MSS.
+- Offloads (TSO/GSO/GRO) are disabled on the tunnel interfaces of both client and exit (`scripts/net/disable_offloads.sh`, NET_ADMIN), so lengths match wire packets. Checked by the P0 spike and by `tests/integration/test_observer.py` (max length = one MSS during a 10 MB download).
+- The service reports the capture-to-pipeline lag (`/status` → `pipeline_lag_s`: wall clock at consume minus kernel capture time). If the capture process dies, the observer exits non-zero and Compose restarts it (`restart: on-failure`).
 
-## 8. Trace schema & storage (P2)
-- **Trace file:** one Parquet file per trace with **exactly three columns**:
+## 8. Trace schema & storage (P2 — final)
+- **`PacketEvent`** (`cipherpeek.common.schema`): frozen, slotted dataclass with exactly `t: float`, `direction: int` (±1) and `length: int` (> 0). `__post_init__` rejects anything else.
+- **Trace array:** a numpy structured array of `TRACE_DTYPE`, which has exactly `TRACE_COLUMNS = ("t", "direction", "length")`. `to_trace(events)` makes `t` relative to the first event.
+- **Trace file:** one Parquet file (zstd) per trace with **exactly three non-null columns, in this order**:
 
   | column | dtype | meaning |
   |---|---|---|
-  | `t` | float64 | seconds since the trace's first packet (first row = 0.0) |
+  | `t` | float64 | seconds since the trace's first packet (first row = 0.0, non-decreasing) |
   | `direction` | int8 | +1 outgoing (client→exit), −1 incoming |
-  | `length` | int32 | TCP payload bytes |
+  | `length` | int32 | TCP payload bytes (> 0) |
 
-- **Path:** `data/traces/<env>/<mode_tag>/<round_id>/<trace_id>.parquet`. Example mode tags: `m0`, `m1-<cfg>`, `m2-<cfg>`. Paths contain no site names.
+- `cipherpeek.common.tracestore` is the only reader/writer. `write_trace`/`read_trace` validate the schema and values in both directions and refuse extra, missing, reordered, mistyped or null columns. Writes are atomic (temp file in the same directory, then rename).
+- **Path:** `data/<area>/<env>/<mode_tag>/<round_id>/<trace_id>.parquet`, where `area` is `traces` or `quarantine`. `trace_path(...)` builds it, and `parse_rel_path(...)` validates one (each component matches `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`, with no `..`, absolute paths or extra levels). Example mode tags: `m0`, `m1-<cfg>`, `m2-<cfg>`. Paths contain no site names.
 - **Index:** `data/index.jsonl`, append-only and written only by the collector. It holds labels and operator metadata (schema in `DATASET.md` §7). Labels come from the collector's ground truth, never from the traffic. The observer never reads the index.
-- `cipherpeek.common.tracestore` is the only reader/writer. It validates the schema on read and write.
 
-## 9. Segmentation (P2, ADR-004)
-- One **streaming** `Segmenter` state machine (`cipherpeek.observer.segmenter`, versioned `SEGMENTER_VERSION`), configured in `configs/observer.yaml`:
-  - a trace **starts** at the first packet after ≥ `idle_gap_s` of silence;
-  - it **ends** at the first gap ≥ `idle_gap_s`, or when `max_trace_s` or `max_packets` is reached (a cap-hit flag is set);
-  - segments with fewer than `min_packets` are discarded as noise.
-- Initial defaults (to be tuned in P2 with evidence): `idle_gap_s=2.0`, `max_trace_s=30`, `max_packets=20000`, `min_packets=50`.
-- `segment_batch(events)` just runs the streaming machine over a list, which guarantees batch == live. A property test checks this.
+## 9. Segmentation (P2 — final, ADR-004)
+- One **streaming** `Segmenter` state machine (`cipherpeek.observer.segmenter`), configured in `configs/observer.yaml` → `segmenter`:
+  - a segment **starts** at the first packet ever, or at the first packet after ≥ `idle_gap_s` of silence;
+  - an open segment's **deadline** is `min(last packet + idle_gap_s, start + max_trace_s)`. A packet or a `tick(now)` at or past the deadline closes it; the reason is whichever deadline came first (`gap`, or `max_duration`, which is a cap hit). Packets at or after the deadline are not part of it;
+  - it also closes as soon as it holds `max_packets` packets (`max_packets`, a cap hit);
+  - after a cap hit, packets are ignored until one arrives ≥ `idle_gap_s` after the previous one, which starts the next segment (so the rest of a capped load never becomes its own trace);
+  - segments with fewer than `min_packets` packets are discarded as noise (`kept=false`);
+  - packet times are clamped to be non-decreasing, so capture reorders can't produce negative gaps.
+- Values in use, and the evidence for them: ADR-004 (`results/phase2/segmentation_probe.json`).
+- **Versioning:** `segmenter_version(cfg)` = `SEGMENTER_VERSION` (the algorithm) + `-` + the first 8 hex digits of the SHA-256 of the canonical parameter JSON. Traces, recordings and models record this tag, so changing a parameter changes it (CLAUDE.md rule 3).
+- `segment_batch(events, cfg, end_t)` and `run_segmenter(...)` just run the streaming machine over a list, which guarantees batch == live. A hypothesis property test (`tests/unit/test_segmenter.py`) feeds the live machine arbitrary ticks, including ticks exactly at both deadlines, and checks that it emits exactly what batch does. Both code paths use the same comparison form (`t >= reference + limit`), so float rounding can't make them disagree.
+- **Live ticks:** every `tick_interval_s`, the service calls `tick(now − tick_lag_s)`, so a load closes on silence without waiting for the next packet. The lag keeps ticks behind packets still in the capture pipe, which is what keeps live cuts identical to batch cuts. ADR-004 has the measured margin.
 - **Training traces are cut by the live segmenter itself.** The collector *arms* the observer's recording API, and the observer writes the next complete segment to disk (§10).
-- **Early prediction:** `features.truncate(trace, n)` (first `n` packets) is used both for training the early-prefix model and for live early predictions, with the same `n` from `configs/live.yaml`.
+- **Early prediction:** `features.truncate(trace, n)` (first `n` packets) is used both for training the early-prefix model and for live early predictions, with the same `n` from `configs/live.yaml` (P4/P5).
 
-## 10. Observer service & live inference (P2 skeleton, P5 complete)
-Pipeline: `Source (Live | Replay) → Segmenter → [early: truncate+features+early model] → [final: features+model] → top-3 + unknown → WS`.
+## 10. Observer service & live inference (P2 skeleton — final; P5 completes it)
+Pipeline: `Source (Live | Replay) → Segmenter → recorder + WS` (P2). P5 adds `→ [early: truncate+features+early model] → [final: features+model] → top-3 + unknown → WS`.
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /health`, `GET /status` | capturing?, iface, packets seen, drops, idle seconds, segmenter state, loaded models, source |
-| `GET /idle` | seconds since last tunnel packet (the collector waits on this) |
-| `POST /record/arm {trace_id, rel_path, timeout_s}` | write the next complete segment to `data/<rel_path>`; no labels involved |
-| `GET /record/{trace_id}` | status + stats (n_packets, bytes_out/in, duration_s, cap_hit) |
-| `POST /model {mode_tag, attacker}` · `GET /models` | hot-swap the active model (all configured models preloaded) |
-| `POST /source {kind: live\|replay, …}` | switch the source; every WS message carries `source` |
-| `WS /ws/events` | batched packet events, segment start/end, predictions `{top3:[{label,p}], unknown, stage: early\|final, latency_ms, model_id, source}` |
+| `GET /health` | 200 while capturing, else 503 (the compose healthcheck) |
+| `GET /status` | capturing, iface, source, `now` (observer clock), idle seconds, capture counters (packets/bytes per direction, zero-payload, foreign, unparsed, queue drops), pipeline lag, segmenter state + parameters + version, active recording, WS clients/drops, loaded models (`[]` until P5) |
+| `GET /idle` | seconds since the last payload-carrying tunnel packet the observer has **parsed** (or since the capture started). Packets still in the capture pipe aren't counted yet, so callers confirm silence with a second reading one drain margin later (`tests/integration/stackutil.py: wait_observer_idle`) |
+| `POST /record/arm {trace_id, rel_path, timeout_s}` | write the next **kept** segment that **starts after arming** to `data/<rel_path>`. `rel_path` must be a valid trace path ending in `<trace_id>.parquet`. One recording at a time, trace ids are single-use, existing files are never overwritten (409). Discarded segments are skipped; no start within `timeout_s` → `timeout`. No labels are involved |
+| `GET /record/{trace_id}` | state (`armed`/`recording`/`writing`/`done`/`timeout`/`error`) + `n_packets`, `bytes_out/in`, `duration_s`, `cap_hit`, `end_reason`, `started_at` (observer clock), `segmenter_version`, `skipped_short` |
+| `POST /model {mode_tag, attacker}` · `GET /models` | hot-swap the active model (all configured models preloaded) — P5 |
+| `POST /source {kind: live\|replay, …}` | switch the source; every WS message carries `source` — P5 |
+| `WS /ws/events` | `hello {segmenter_version}`; `packets {events: [[t, direction, length], …]}` batched every `ws_batch_interval_s` (or at `ws_batch_max_events`); `segment_start {seg_id, t}`; `segment_end {seg_id, kept, start_t, n_packets, bytes_out, bytes_in, duration_s, cap_hit, end_reason, segmenter_version}`. Segment messages flush pending packets first, so the order is exact. A client that falls behind loses messages (`ws.dropped`), never the pipeline. P5 adds predictions `{top3:[{label,p}], unknown, stage: early\|final, latency_ms, model_id, source}` |
 
-- **Unknown rule:** output "unknown" if the top class is `unmonitored` or max monitored probability < threshold (threshold from model metadata, set in P4 Exp 4).
-- **Latency target:** < 100 ms from segment cutoff to prediction (NFR-1), measured and stored in `results/perf/`.
-- The observer can also run **on the host** with `--source replay`, for when Docker is down (fallback ladder, `DEMO_RUNBOOK.md`).
+- `cipherpeek observer tail [--packets] [--count N]` prints this stream (debug).
+- **Unknown rule** (P5): output "unknown" if the top class is `unmonitored` or max monitored probability < threshold (threshold from model metadata, set in P4 Exp 4).
+- **Latency target:** < 100 ms from segment cutoff to prediction (NFR-1), measured and stored in `results/perf/` (P5).
+- The observer can also run **on the host** with `--source replay`, for when Docker is down (fallback ladder, `DEMO_RUNBOOK.md`) — P5.
 
 ## 11. Collector & browser launcher (P3)
 - `cipherpeek.collector.browser` is the **single** Chromium launcher, shared by the collector and the judge demo launcher. Every visit gets a fresh profile, the same flags (`DATASET.md` §3), SOCKS5 proxy, remote DNS only, QUIC disabled, and service workers blocked.
@@ -268,7 +283,7 @@ Pipeline: `Source (Live | Replay) → Segmenter → [early: truncate+features+ea
 | File | Contents | Created |
 |---|---|---|
 | `configs/tunnel.yaml` | ports, IPs, frame sizes, Mode 1/2 params, netem | P1 (P7, P9) |
-| `configs/observer.yaml` | capture iface subnet, BPF, snaplen, segmenter params | P2 |
+| `configs/observer.yaml` | capture (subnet, endpoints, port, snaplen, buffers), segmenter params, service (port, data dir, ticks, WS batching, recording limits) | P2 |
 | `configs/sites.yaml` | monitored + unmonitored sites (id, url, kind, notes) | P3 |
 | `configs/collector.yaml` | browser flags/prefs, timeouts, dwell, quality thresholds, rounds, seeds | P3 |
 | `configs/models.yaml` | feature groups, algorithms, search spaces | P4 |
@@ -292,7 +307,7 @@ cipherpeek/
 │   ├── cli.py                        # typer root: tunnel, observer, collect, data, train, eval, report, console, demo
 │   ├── common/                       # config, schema (PacketEvent, TRACE_COLUMNS), tracestore, paths, logging
 │   ├── tunnel/                       # framing, client (socks5, mux), exit, shaper, policies/, control_api, certs
-│   ├── capture/                      # tshark source, iface detection (ONLY code that sees IPs)
+│   ├── capture/                      # tcpdump|tshark source, iface detection (ONLY code that sees IPs)
 │   ├── observer/                     # segmenter, sources (live/replay), pipeline, inference, api
 │   ├── collector/                    # browser launcher, visit, quality, rounds, leakcheck, report/pack
 │   ├── features/                     # tabular, sequence, truncate
@@ -305,10 +320,10 @@ cipherpeek/
 ├── results/                          # committed JSON + PNG outputs
 ├── data/  artifacts/  certs/         # gitignored
 ```
-Import rules (enforced by `tests/threat_model/test_import_boundaries.py`): `features`, `models` and `observer` never import `tunnel`, `collector` or `console`. Only `capture` touches tshark output or IP fields, and its public API returns `PacketEvent` only.
+Import rules (enforced by `tests/threat_model/test_import_boundaries.py`): `features`, `models` and `observer` never import `tunnel`, `collector` or `console`. Only `capture` touches tshark output, IP fields or capture tools, and its public API returns `PacketEvent` only.
 
 ## 18. Tech stack
-Python 3.12 (uv-managed) · asyncio + `ssl` (TLS 1.3) · FastAPI + uvicorn + websockets · pydantic · numpy · pandas · pyarrow · scikit-learn · xgboost · joblib · matplotlib · playwright (Chromium) · typer · pyyaml · httpx · pytest + pytest-asyncio + hypothesis · ruff · Docker Desktop + Compose v2 · tshark · React + Vite + TypeScript (dashboard) · PyTorch (stretch S1). Exact versions are pinned in `uv.lock` and `package-lock.json`.
+Python 3.12 (uv-managed) · asyncio + `ssl` (TLS 1.3) · FastAPI + uvicorn + websockets · pydantic · numpy · pandas · pyarrow · scikit-learn · xgboost · joblib · matplotlib · playwright (Chromium) · typer · pyyaml · httpx · pytest + pytest-asyncio + hypothesis · ruff · Docker Desktop + Compose v2 · tcpdump + tshark · React + Vite + TypeScript (dashboard) · PyTorch (stretch S1). Exact versions are pinned in `uv.lock` and `package-lock.json`.
 
 ## 19. Testing strategy
 | Layer | Marker | Needs | Examples |
@@ -323,6 +338,6 @@ Python 3.12 (uv-managed) · asyncio + `ssl` (TLS 1.3) · FastAPI + uvicorn + web
 ## 20. Open items (decided in their phases)
 - ~~Flow-control design (WINDOW frames vs. read-pausing) — P1.~~ Decided in P1: per-stream credit `WINDOW` frames (§5.1).
 - ~~Whether asyncio's SSL transport keeps the 1 frame : 1 record mapping — P1.~~ Verified in P1: yes (§5, `tests/integration/test_frame_record.py`).
-- Final `idle_gap_s` and whether to keep pure ACKs — P2 (with data).
+- ~~Final `idle_gap_s` and whether to keep pure ACKs — P2 (with data).~~ Decided in P2: ADR-004, ADR-005.
 - Headless vs headed Chromium parity between collection and demo — P3/P5 (ADR-011).
 - Mode 2 algorithm details — P8 (ADR-007).
