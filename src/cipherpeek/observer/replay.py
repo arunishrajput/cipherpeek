@@ -85,6 +85,7 @@ class ReplayItem:
     n_items: int
     loop: int  # 0 for the first pass
     trace_id: str  # opaque (the file name), so operator-side tools can join their own labels
+    t: float  # virtual time of its first packet
 
 
 class ReplaySource:
@@ -155,9 +156,7 @@ class ReplaySource:
                     trace = await asyncio.to_thread(read_trace, path)
                     base = 0.0 if vt is None else vt + self.gap_s
                     self._next_t = base
-                    self.current = ReplayItem(i, len(self.files), loop, path.stem)
-                    if self.on_item is not None:
-                        self.on_item(self.current)
+                    announced = False
                     for t, d, n in zip(
                         trace["t"].tolist(),
                         trace["direction"].tolist(),
@@ -177,6 +176,11 @@ class ReplaySource:
                                 behind = 0
                         if not self.capturing:
                             return
+                        if not announced:  # just before its first packet: after the previous
+                            announced = True  # trace's segment was cut, before this one starts
+                            self.current = ReplayItem(i, len(self.files), loop, path.stem, target)
+                            if self.on_item is not None:
+                                self.on_item(self.current)
                         vt = target
                         self._count(target, d, n)
                         yield PacketEvent(target, d, n)

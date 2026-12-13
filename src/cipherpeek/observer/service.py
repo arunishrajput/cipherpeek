@@ -386,6 +386,11 @@ class ObserverService:
             self._replay_task = None
 
     def _on_replay_item(self, item: ReplayItem) -> None:
+        """Announce a replayed trace just before its first packet. The previous trace's segment is
+        cut first, at that packet's time: the same cut the packet itself would make (the replay
+        gap exceeds the idle gap), so the stream reads end -> item -> start at any speed."""
+        for notice in self.segmenter.tick(item.t):
+            self._on_notice(notice, closed_at=item.t)
         self.broadcaster.publish({"type": "replay_item", **asdict(item)})
 
     # --- state ------------------------------------------------------------------------------

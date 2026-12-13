@@ -168,8 +168,9 @@ async def test_host_only_replay_cuts_each_trace_and_predicts_like_live(setup) ->
         assert m["top3"] == want["top3"] and m["unknown"] == want["unknown"]
     kinds = [m["type"] for m in msgs]
     assert kinds[0] == "source" and kinds.count("replay_item") == 3
-    first_item = kinds.index("replay_item")
-    assert kinds.index("segment_start") > first_item
+    # each item is announced after the previous trace's segment ended, right before its own start
+    flow = [k for k in kinds if k in ("replay_item", "segment_start", "segment_end")]
+    assert flow == ["replay_item", "segment_start", "segment_end"] * 3
     early = [m for m in msgs if m["type"] == "prediction" and m["stage"] == "early"]
     assert len(early) == 3 and all(m["n_packets"] == 50 for m in early)
 
