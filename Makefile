@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint fmt test test-int test-live doctor clean certs dirs up down logs ps rebuild
+.PHONY: help setup lint fmt test test-int test-live doctor clean certs dirs up down logs ps rebuild web web-dev console
 
 COMPOSE = docker compose -f deploy/compose.yaml
 # Include the `test` profile (origin) so down/ps/logs see every service.
@@ -55,6 +55,15 @@ ps: ## Service status and health
 rebuild: certs dirs ## Rebuild the image and recreate the running containers
 	$(COMPOSE) build
 	$(COMPOSE) up -d --force-recreate --wait
+
+web: ## Build the dashboard UI into dashboard/web/dist (served by the console)
+	cd dashboard/web && npm ci --no-audit --no-fund && npm run build
+
+web-dev: ## Vite dev server on :5173 (proxies /api, /ws, /results to the console on :8080)
+	cd dashboard/web && npm run dev
+
+console: ## Serve the dashboard at http://127.0.0.1:8080 (run make web first)
+	uv run cipherpeek console serve
 
 doctor: ## Check the toolchain and Docker health
 	@./scripts/doctor.sh

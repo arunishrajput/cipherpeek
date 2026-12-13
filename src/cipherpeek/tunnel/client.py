@@ -173,6 +173,7 @@ class TunnelClient:
         return {
             "role": "client",
             "mode": self.mode,
+            "supported_modes": sorted(SUPPORTED_MODES),
             "uptime_s": round(time.monotonic() - self._started, 3),
             "tunnel": {
                 "state": "connected" if self.connected else "connecting",

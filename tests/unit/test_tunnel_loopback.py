@@ -412,6 +412,7 @@ async def test_control_api(tunnel: Tunnel) -> None:
         assert health.status_code == 200 and health.json()["tunnel"] == "connected"
         status = (await api.get("/status")).json()
         assert status["mode"] == 0 and status["tunnel"]["state"] == "connected"
+        assert status["supported_modes"] == [0]  # the dashboard enables mode buttons from this
         assert set((await api.get("/counters")).json()) == set(status["counters"])
         assert (await api.put("/mode", json={"mode": 0})).status_code == 200
         for mode in (1, 2):

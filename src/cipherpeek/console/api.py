@@ -68,7 +68,7 @@ def site_list(sites: SitesConfig) -> list[dict[str, str]]:
     """What the picker shows: ids (labels, never hosts), kind and look-alike group."""
     order = {"monitored": 0, "unmonitored": 1}
     rows = [{"id": s.id, "kind": s.kind, "group": s.group_hint} for s in sites.sites]
-    return sorted(rows, key=lambda r: (order.get(r["kind"], 2), r["group"], r["id"]))
+    return sorted(rows, key=lambda r: order.get(r["kind"], 2))  # stable: sites.yaml order
 
 
 def playlists(pdir: Path) -> list[str]:

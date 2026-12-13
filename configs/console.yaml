@@ -30,7 +30,7 @@ stream:                          # the ONE UI WebSocket (/ws)
 
 ui:                              # read by the dashboard from /api/state
   waveform_window_s: 30          # rolling waveform width
-  observer_rows: 9               # live sample rows in "What the observer sees"
+  observer_rows: 7               # live sample rows in "What the observer sees"
   replay_speeds: [1, 2, 4]       # offered in the source control
 
 gauges:

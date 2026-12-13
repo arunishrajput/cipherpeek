@@ -305,6 +305,7 @@ def _slim_client(d: dict[str, Any] | None) -> dict[str, Any] | None:
         return None
     return {
         "mode": d["mode"],
+        "supported_modes": d.get("supported_modes", [d["mode"]]),
         "tunnel": d["tunnel"]["state"],
         "connects": d["tunnel"]["connects"],
         "streams_active": d["streams"]["active"],
