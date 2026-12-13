@@ -1,0 +1,900 @@
+{
+  "provenance": {
+    "experiment": "parity",
+    "label": "LIVE",
+    "created_at": "2026-12-13T13:07:57+00:00",
+    "git_sha": "16f3592057a88018d519811aa9ab22a154cd44fc-dirty",
+    "data_selector": {
+      "env": "home-wifi",
+      "mode_tag": "parity-m0",
+      "kind": [
+        "parity"
+      ],
+      "status": "ok"
+    },
+    "data_hash": "9f446d9868fceb99dae2229db14b4860400dde23e1e1bb2efeef881d16c5e000",
+    "n_traces": 72,
+    "versions": {
+      "feature": "1-76cb6a8f",
+      "segmenter": "1-9fc426e9",
+      "cipherpeek": "0.1.0",
+      "sklearn": "1.10.0",
+      "xgboost": "3.4.1",
+      "numpy": "2.5.5"
+    },
+    "collected": [
+      "2026-12-13T12:49:30+00:00",
+      "2026-12-13T13:07:36+00:00"
+    ],
+    "chromium_version": [
+      "160.0.8195.19"
+    ]
+  },
+  "question": "Do the m0 models (trained on headless collection traces) still recognise sites loaded by the headed demo browser? (ADR-011)",
+  "design": "rounds alternate headed / headless in one session (scripts/collect_parity.sh); the headless rounds are a control for drift since the m0 collection",
+  "scoring": "the live models as the observer runs them: correct = not unknown and top-1 is the true site (TPR at \u03c4); top1 = top-1 is the true site ignoring \u03c4",
+  "attempts": {
+    "headed": {
+      "attempts": 39,
+      "ok": 36,
+      "quarantined": {
+        "late_start": 1,
+        "cut_before_load": 2
+      }
+    },
+    "headless": {
+      "attempts": 38,
+      "ok": 36,
+      "quarantined": {
+        "cut_before_load": 1,
+        "late_start": 1
+      }
+    }
+  },
+  "models": {
+    "rf/final": {
+      "model_id": "m0-baseline-rf-final-e9f480e2",
+      "threshold": 0.6359058441558442,
+      "n": null
+    },
+    "rf/early": {
+      "model_id": "m0-baseline-rf-early-0c0f0c43",
+      "threshold": 0.4782638888888889,
+      "n": 50
+    },
+    "xgb/final": {
+      "model_id": "m0-baseline-xgb-final-dc757ea8",
+      "threshold": 0.6675827503204346,
+      "n": null
+    },
+    "xgb/early": {
+      "model_id": "m0-baseline-xgb-early-ccce2f5c",
+      "threshold": 0.539519190788269,
+      "n": 50
+    }
+  },
+  "results": {
+    "rf/final": {
+      "headed": {
+        "n": 36,
+        "correct": 34,
+        "wrong_site": 0,
+        "unknown": 2,
+        "top1_match": 36,
+        "correct_rate": 0.9444444444444444,
+        "top1_rate": 1.0,
+        "per_site": {
+          "archive": {
+            "n": 3,
+            "correct": 3
+          },
+          "archlinux": {
+            "n": 3,
+            "correct": 3
+          },
+          "arxiv": {
+            "n": 3,
+            "correct": 2,
+            "unknown": 1
+          },
+          "bitbucket": {
+            "n": 3,
+            "correct": 3
+          },
+          "codeberg": {
+            "n": 3,
+            "correct": 3
+          },
+          "debian": {
+            "n": 3,
+            "correct": 3
+          },
+          "github": {
+            "n": 3,
+            "correct": 3
+          },
+          "go": {
+            "n": 3,
+            "correct": 3
+          },
+          "python": {
+            "n": 3,
+            "correct": 3
+          },
+          "rust": {
+            "n": 3,
+            "correct": 3
+          },
+          "ubuntu": {
+            "n": 3,
+            "correct": 2,
+            "unknown": 1
+          },
+          "wikipedia": {
+            "n": 3,
+            "correct": 3
+          }
+        }
+      },
+      "headless": {
+        "n": 36,
+        "correct": 36,
+        "wrong_site": 0,
+        "unknown": 0,
+        "top1_match": 36,
+        "correct_rate": 1.0,
+        "top1_rate": 1.0,
+        "per_site": {
+          "archive": {
+            "n": 3,
+            "correct": 3
+          },
+          "archlinux": {
+            "n": 3,
+            "correct": 3
+          },
+          "arxiv": {
+            "n": 3,
+            "correct": 3
+          },
+          "bitbucket": {
+            "n": 3,
+            "correct": 3
+          },
+          "codeberg": {
+            "n": 3,
+            "correct": 3
+          },
+          "debian": {
+            "n": 3,
+            "correct": 3
+          },
+          "github": {
+            "n": 3,
+            "correct": 3
+          },
+          "go": {
+            "n": 3,
+            "correct": 3
+          },
+          "python": {
+            "n": 3,
+            "correct": 3
+          },
+          "rust": {
+            "n": 3,
+            "correct": 3
+          },
+          "ubuntu": {
+            "n": 3,
+            "correct": 3
+          },
+          "wikipedia": {
+            "n": 3,
+            "correct": 3
+          }
+        }
+      }
+    },
+    "rf/early": {
+      "headed": {
+        "n": 36,
+        "correct": 33,
+        "wrong_site": 0,
+        "unknown": 3,
+        "top1_match": 36,
+        "correct_rate": 0.9166666666666666,
+        "top1_rate": 1.0,
+        "per_site": {
+          "archive": {
+            "n": 3,
+            "correct": 3
+          },
+          "archlinux": {
+            "n": 3,
+            "correct": 3
+          },
+          "arxiv": {
+            "n": 3,
+            "correct": 2,
+            "unknown": 1
+          },
+          "bitbucket": {
+            "n": 3,
+            "correct": 3
+          },
+          "codeberg": {
+            "n": 3,
+            "correct": 3
+          },
+          "debian": {
+            "n": 3,
+            "correct": 3
+          },
+          "github": {
+            "n": 3,
+            "correct": 3
+          },
+          "go": {
+            "n": 3,
+            "correct": 3
+          },
+          "python": {
+            "n": 3,
+            "unknown": 1,
+            "correct": 2
+          },
+          "rust": {
+            "n": 3,
+            "correct": 3
+          },
+          "ubuntu": {
+            "n": 3,
+            "correct": 3
+          },
+          "wikipedia": {
+            "n": 3,
+            "correct": 2,
+            "unknown": 1
+          }
+        }
+      },
+      "headless": {
+        "n": 36,
+        "correct": 33,
+        "wrong_site": 0,
+        "unknown": 3,
+        "top1_match": 35,
+        "correct_rate": 0.9166666666666666,
+        "top1_rate": 0.9722222222222222,
+        "per_site": {
+          "archive": {
+            "n": 3,
+            "correct": 2,
+            "unknown": 1
+          },
+          "archlinux": {
+            "n": 3,
+            "correct": 3
+          },
+          "arxiv": {
+            "n": 3,
+            "correct": 3
+          },
+          "bitbucket": {
+            "n": 3,
+            "correct": 3
+          },
+          "codeberg": {
+            "n": 3,
+            "correct": 3
+          },
+          "debian": {
+            "n": 3,
+            "correct": 3
+          },
+          "github": {
+            "n": 3,
+            "correct": 3
+          },
+          "go": {
+            "n": 3,
+            "correct": 3
+          },
+          "python": {
+            "n": 3,
+            "correct": 2,
+            "unknown": 1
+          },
+          "rust": {
+            "n": 3,
+            "correct": 3
+          },
+          "ubuntu": {
+            "n": 3,
+            "correct": 3
+          },
+          "wikipedia": {
+            "n": 3,
+            "unknown": 1,
+            "correct": 2
+          }
+        }
+      }
+    },
+    "xgb/final": {
+      "headed": {
+        "n": 36,
+        "correct": 34,
+        "wrong_site": 0,
+        "unknown": 2,
+        "top1_match": 36,
+        "correct_rate": 0.9444444444444444,
+        "top1_rate": 1.0,
+        "per_site": {
+          "archive": {
+            "n": 3,
+            "correct": 3
+          },
+          "archlinux": {
+            "n": 3,
+            "correct": 3
+          },
+          "arxiv": {
+            "n": 3,
+            "correct": 2,
+            "unknown": 1
+          },
+          "bitbucket": {
+            "n": 3,
+            "correct": 3
+          },
+          "codeberg": {
+            "n": 3,
+            "correct": 3
+          },
+          "debian": {
+            "n": 3,
+            "correct": 3
+          },
+          "github": {
+            "n": 3,
+            "correct": 3
+          },
+          "go": {
+            "n": 3,
+            "correct": 3
+          },
+          "python": {
+            "n": 3,
+            "correct": 3
+          },
+          "rust": {
+            "n": 3,
+            "correct": 3
+          },
+          "ubuntu": {
+            "n": 3,
+            "correct": 2,
+            "unknown": 1
+          },
+          "wikipedia": {
+            "n": 3,
+            "correct": 3
+          }
+        }
+      },
+      "headless": {
+        "n": 36,
+        "correct": 35,
+        "wrong_site": 0,
+        "unknown": 1,
+        "top1_match": 36,
+        "correct_rate": 0.9722222222222222,
+        "top1_rate": 1.0,
+        "per_site": {
+          "archive": {
+            "n": 3,
+            "correct": 3
+          },
+          "archlinux": {
+            "n": 3,
+            "correct": 3
+          },
+          "arxiv": {
+            "n": 3,
+            "correct": 3
+          },
+          "bitbucket": {
+            "n": 3,
+            "correct": 3
+          },
+          "codeberg": {
+            "n": 3,
+            "correct": 3
+          },
+          "debian": {
+            "n": 3,
+            "correct": 3
+          },
+          "github": {
+            "n": 3,
+            "unknown": 1,
+            "correct": 2
+          },
+          "go": {
+            "n": 3,
+            "correct": 3
+          },
+          "python": {
+            "n": 3,
+            "correct": 3
+          },
+          "rust": {
+            "n": 3,
+            "correct": 3
+          },
+          "ubuntu": {
+            "n": 3,
+            "correct": 3
+          },
+          "wikipedia": {
+            "n": 3,
+            "correct": 3
+          }
+        }
+      }
+    },
+    "xgb/early": {
+      "headed": {
+        "n": 36,
+        "correct": 35,
+        "wrong_site": 0,
+        "unknown": 1,
+        "top1_match": 36,
+        "correct_rate": 0.9722222222222222,
+        "top1_rate": 1.0,
+        "per_site": {
+          "archive": {
+            "n": 3,
+            "correct": 3
+          },
+          "archlinux": {
+            "n": 3,
+            "correct": 3
+          },
+          "arxiv": {
+            "n": 3,
+            "correct": 3
+          },
+          "bitbucket": {
+            "n": 3,
+            "correct": 3
+          },
+          "codeberg": {
+            "n": 3,
+            "correct": 3
+          },
+          "debian": {
+            "n": 3,
+            "correct": 3
+          },
+          "github": {
+            "n": 3,
+            "correct": 3
+          },
+          "go": {
+            "n": 3,
+            "correct": 3
+          },
+          "python": {
+            "n": 3,
+            "unknown": 1,
+            "correct": 2
+          },
+          "rust": {
+            "n": 3,
+            "correct": 3
+          },
+          "ubuntu": {
+            "n": 3,
+            "correct": 3
+          },
+          "wikipedia": {
+            "n": 3,
+            "correct": 3
+          }
+        }
+      },
+      "headless": {
+        "n": 36,
+        "correct": 34,
+        "wrong_site": 0,
+        "unknown": 2,
+        "top1_match": 36,
+        "correct_rate": 0.9444444444444444,
+        "top1_rate": 1.0,
+        "per_site": {
+          "archive": {
+            "n": 3,
+            "correct": 3
+          },
+          "archlinux": {
+            "n": 3,
+            "correct": 3
+          },
+          "arxiv": {
+            "n": 3,
+            "correct": 3
+          },
+          "bitbucket": {
+            "n": 3,
+            "correct": 3
+          },
+          "codeberg": {
+            "n": 3,
+            "correct": 3
+          },
+          "debian": {
+            "n": 3,
+            "correct": 3
+          },
+          "github": {
+            "n": 3,
+            "correct": 3
+          },
+          "go": {
+            "n": 3,
+            "correct": 3
+          },
+          "python": {
+            "n": 3,
+            "correct": 2,
+            "unknown": 1
+          },
+          "rust": {
+            "n": 3,
+            "correct": 3
+          },
+          "ubuntu": {
+            "n": 3,
+            "correct": 3
+          },
+          "wikipedia": {
+            "n": 3,
+            "unknown": 1,
+            "correct": 2
+          }
+        }
+      }
+    }
+  },
+  "references": {
+    "exp1": "results/exp1/metrics.json",
+    "exp4": "results/exp4/metrics.json",
+    "rf/final": {
+      "exp4_tpr_at_tau_mean": 0.9888888888888889,
+      "exp1_top1_mean": 1.0
+    },
+    "rf/early": {
+      "exp4_tpr_at_tau_mean": 0.9444444444444444,
+      "exp1_top1_mean": 0.9972222222222221
+    },
+    "xgb/final": {
+      "exp4_tpr_at_tau_mean": 0.9805555555555555,
+      "exp1_top1_mean": 0.9944444444444445
+    },
+    "xgb/early": {
+      "exp4_tpr_at_tau_mean": 0.9666666666666668,
+      "exp1_top1_mean": 0.9777777777777779
+    }
+  },
+  "flag_rule": {
+    "primary": "rf/final",
+    "flag_drop": 0.1,
+    "headed_correct_rate": 0.9444444444444444,
+    "headless_correct_rate": 1.0,
+    "drop": 0.05555555555555558,
+    "flagged": false
+  },
+  "traffic": {
+    "medians": {
+      "headed": {
+        "archive": {
+          "n_packets": 1081.0,
+          "bytes_out": 99440.0,
+          "bytes_in": 1207966.0,
+          "duration_s": 9.616482973098755
+        },
+        "archlinux": {
+          "n_packets": 60.0,
+          "bytes_out": 4038.0,
+          "bytes_in": 55806.0,
+          "duration_s": 3.29085111618042
+        },
+        "arxiv": {
+          "n_packets": 475.0,
+          "bytes_out": 16885.0,
+          "bytes_in": 552270.0,
+          "duration_s": 1.5119190216064453
+        },
+        "bitbucket": {
+          "n_packets": 5303.0,
+          "bytes_out": 339260.0,
+          "bytes_in": 6193281.0,
+          "duration_s": 9.557912111282349
+        },
+        "codeberg": {
+          "n_packets": 512.0,
+          "bytes_out": 7231.0,
+          "bytes_in": 643608.0,
+          "duration_s": 3.939678907394409
+        },
+        "debian": {
+          "n_packets": 1634.0,
+          "bytes_out": 5265.0,
+          "bytes_in": 2176599.0,
+          "duration_s": 4.737153053283691
+        },
+        "github": {
+          "n_packets": 3118.0,
+          "bytes_out": 56213.0,
+          "bytes_in": 3968299.0,
+          "duration_s": 3.5768728256225586
+        },
+        "go": {
+          "n_packets": 807.0,
+          "bytes_out": 29271.0,
+          "bytes_in": 877666.0,
+          "duration_s": 5.924992799758911
+        },
+        "python": {
+          "n_packets": 546.0,
+          "bytes_out": 24500.0,
+          "bytes_in": 621488.0,
+          "duration_s": 1.9818410873413086
+        },
+        "rust": {
+          "n_packets": 151.0,
+          "bytes_out": 10578.0,
+          "bytes_in": 157720.0,
+          "duration_s": 1.4823310375213623
+        },
+        "ubuntu": {
+          "n_packets": 1672.0,
+          "bytes_out": 56154.0,
+          "bytes_in": 1928802.0,
+          "duration_s": 12.119481801986694
+        },
+        "wikipedia": {
+          "n_packets": 80.0,
+          "bytes_out": 3769.0,
+          "bytes_in": 87606.0,
+          "duration_s": 0.7780959606170654
+        }
+      },
+      "headless": {
+        "archive": {
+          "n_packets": 1092.0,
+          "bytes_out": 98898.0,
+          "bytes_in": 1208191.0,
+          "duration_s": 11.261044979095459
+        },
+        "archlinux": {
+          "n_packets": 57.0,
+          "bytes_out": 4069.0,
+          "bytes_in": 55635.0,
+          "duration_s": 4.288191080093384
+        },
+        "arxiv": {
+          "n_packets": 477.0,
+          "bytes_out": 16949.0,
+          "bytes_in": 553139.0,
+          "duration_s": 1.9650039672851562
+        },
+        "bitbucket": {
+          "n_packets": 5303.0,
+          "bytes_out": 339623.0,
+          "bytes_in": 6184913.0,
+          "duration_s": 9.56537914276123
+        },
+        "codeberg": {
+          "n_packets": 508.0,
+          "bytes_out": 7299.0,
+          "bytes_in": 642844.0,
+          "duration_s": 3.832045078277588
+        },
+        "debian": {
+          "n_packets": 1651.0,
+          "bytes_out": 5328.0,
+          "bytes_in": 2178409.0,
+          "duration_s": 4.860933065414429
+        },
+        "github": {
+          "n_packets": 2937.0,
+          "bytes_out": 59758.0,
+          "bytes_in": 3707294.0,
+          "duration_s": 3.605294942855835
+        },
+        "go": {
+          "n_packets": 792.0,
+          "bytes_out": 28850.0,
+          "bytes_in": 876711.0,
+          "duration_s": 6.19769811630249
+        },
+        "python": {
+          "n_packets": 543.0,
+          "bytes_out": 24412.0,
+          "bytes_in": 621805.0,
+          "duration_s": 2.2027950286865234
+        },
+        "rust": {
+          "n_packets": 153.0,
+          "bytes_out": 10642.0,
+          "bytes_in": 158036.0,
+          "duration_s": 1.3894751071929932
+        },
+        "ubuntu": {
+          "n_packets": 1682.0,
+          "bytes_out": 118549.0,
+          "bytes_in": 1934270.0,
+          "duration_s": 12.799268007278442
+        },
+        "wikipedia": {
+          "n_packets": 78.0,
+          "bytes_out": 3763.0,
+          "bytes_in": 87479.0,
+          "duration_s": 1.1983931064605713
+        }
+      },
+      "m0_training": {
+        "archive": {
+          "n_packets": 1094.5,
+          "bytes_out": 99470.5,
+          "bytes_in": 1214136.5,
+          "duration_s": 8.304883122444153
+        },
+        "archlinux": {
+          "n_packets": 60.0,
+          "bytes_out": 4101.0,
+          "bytes_in": 55795.0,
+          "duration_s": 3.7736434936523438
+        },
+        "arxiv": {
+          "n_packets": 472.0,
+          "bytes_out": 17013.0,
+          "bytes_in": 551871.0,
+          "duration_s": 1.2694509029388428
+        },
+        "bitbucket": {
+          "n_packets": 5311.5,
+          "bytes_out": 339494.0,
+          "bytes_in": 6180558.0,
+          "duration_s": 8.556523442268372
+        },
+        "codeberg": {
+          "n_packets": 507.0,
+          "bytes_out": 7303.0,
+          "bytes_in": 642039.5,
+          "duration_s": 4.209209442138672
+        },
+        "debian": {
+          "n_packets": 1656.5,
+          "bytes_out": 5360.0,
+          "bytes_in": 2178451.0,
+          "duration_s": 4.726036906242371
+        },
+        "github": {
+          "n_packets": 3144.5,
+          "bytes_out": 56575.0,
+          "bytes_in": 3969065.5,
+          "duration_s": 3.251299500465393
+        },
+        "go": {
+          "n_packets": 788.5,
+          "bytes_out": 28687.0,
+          "bytes_in": 875696.5,
+          "duration_s": 5.77397346496582
+        },
+        "python": {
+          "n_packets": 547.5,
+          "bytes_out": 24434.0,
+          "bytes_in": 621044.5,
+          "duration_s": 1.9359281063079834
+        },
+        "rust": {
+          "n_packets": 155.0,
+          "bytes_out": 10658.0,
+          "bytes_in": 157395.0,
+          "duration_s": 1.1028720140457153
+        },
+        "ubuntu": {
+          "n_packets": 1690.0,
+          "bytes_out": 119350.0,
+          "bytes_in": 1933560.5,
+          "duration_s": 12.919705986976624
+        },
+        "wikipedia": {
+          "n_packets": 79.0,
+          "bytes_out": 3763.0,
+          "bytes_in": 87810.0,
+          "duration_s": 0.8013730049133301
+        }
+      }
+    },
+    "headed_over_headless": {
+      "archive": {
+        "n_packets": 0.98992673992674,
+        "bytes_out": 1.0054803939412325,
+        "bytes_in": 0.9998137711669761,
+        "duration_s": 0.8539600890459454
+      },
+      "archlinux": {
+        "n_packets": 1.0526315789473684,
+        "bytes_out": 0.9923814204964365,
+        "bytes_in": 1.0030736047452145,
+        "duration_s": 0.7674217530690716
+      },
+      "arxiv": {
+        "n_packets": 0.9958071278825996,
+        "bytes_out": 0.9962239660156942,
+        "bytes_in": 0.9984289663176887,
+        "duration_s": 0.7694228850312747
+      },
+      "bitbucket": {
+        "n_packets": 1.0,
+        "bytes_out": 0.9989311677948784,
+        "bytes_in": 1.00135296971841,
+        "duration_s": 0.9992193690007016
+      },
+      "codeberg": {
+        "n_packets": 1.0078740157480315,
+        "bytes_out": 0.9906836552952459,
+        "bytes_in": 1.0011884687420276,
+        "duration_s": 1.0280878295839881
+      },
+      "debian": {
+        "n_packets": 0.9897032101756511,
+        "bytes_out": 0.9881756756756757,
+        "bytes_in": 0.9991691183795146,
+        "duration_s": 0.9745357505513843
+      },
+      "github": {
+        "n_packets": 1.0616275110657134,
+        "bytes_out": 0.9406773988419961,
+        "bytes_in": 1.0704031026403624,
+        "duration_s": 0.9921165625326724
+      },
+      "go": {
+        "n_packets": 1.018939393939394,
+        "bytes_out": 1.0145927209705372,
+        "bytes_in": 1.001089298525968,
+        "duration_s": 0.9559989351810712
+      },
+      "python": {
+        "n_packets": 1.0055248618784531,
+        "bytes_out": 1.0036047845321974,
+        "bytes_in": 0.9994901938710689,
+        "duration_s": 0.8996938260401992
+      },
+      "rust": {
+        "n_packets": 0.9869281045751634,
+        "bytes_out": 0.9939860928396917,
+        "bytes_in": 0.9980004555923967,
+        "duration_s": 1.06682806323602
+      },
+      "ubuntu": {
+        "n_packets": 0.9940546967895363,
+        "bytes_out": 0.4736775510548381,
+        "bytes_in": 0.9971730937252814,
+        "duration_s": 0.9468886654373375
+      },
+      "wikipedia": {
+        "n_packets": 1.0256410256410255,
+        "bytes_out": 1.0015944724953494,
+        "bytes_in": 1.001451776997908,
+        "duration_s": 0.6492827407153196
+      }
+    }
+  }
+}
