@@ -4,8 +4,8 @@
 > Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
 ## Current status
-- **Current phase:** 🟡 Phase 4 — Features, models, Exp 1 + Exp 4 (Mode 0), started 2026-12-13.
-- **Next action:** continue Phase 4 from its first unchecked task in `docs/BUILD_PLAN.md`.
+- **Current phase:** none in progress. Phase 4 is ✅ (2026-12-13).
+- **Next action:** start **Phase 5 — Live inference (Mode 0 vertical slice)** (`docs/BUILD_PLAN.md` → "Phase 5"). The m0 models are registered and mapped in `configs/live.yaml`.
 - **Last updated:** 2026-12-13 (Phase 4 session)
 
 ## Phase tracker
@@ -15,7 +15,7 @@
 | 1 | Encrypted multiplexed tunnel (Mode 0) | ✅ | `phase-01-done` | 2026-12-13 |
 | 2 | Observer capture, trace schema, segmenter, threat-model tests | ✅ | `phase-02-done` | 2026-12-13 |
 | 3 | Collector + Mode 0 dataset | ✅ | `phase-03-done` | 2026-12-13 |
-| 4 | Features, models, Exp 1 + Exp 4 (Mode 0) | 🟡 | — | — |
+| 4 | Features, models, Exp 1 + Exp 4 (Mode 0) | ✅ | `phase-04-done` | 2026-12-13 |
 | 5 | Live inference (Mode 0 vertical slice) | ⬜ | — | — |
 | 6 | SOC dashboard | ⬜ | — | — |
 | 7 | Shaping engine + Mode 1 + live switching + Exp 2 | ⬜ | — | — |
@@ -35,11 +35,24 @@
 - [ ] **Before demo day (Phase 11):** Docker Desktop → Settings → General → "Start Docker Desktop when you sign in" (currently off).
 
 ## Handoff notes for next session
-- **Dataset for P4: m0 / home-wifi** (DATASET.md §7 and "Collected datasets"):
+- **Models for P5** (ARCHITECTURE §12–§13, ADR-013):
+  - `configs/live.yaml` maps `(m0, baseline, rf|xgb)` → `final` + `early` model ids in `artifacts/models/`.
+  - Load with `cipherpeek.models.registry.load(model_id, segmenter_version)`, passing the **running** segmenter's version (`observer.segmenter.segmenter_version(cfg)`). It refuses feature/segmenter mismatches.
+  - Read from `meta.json`: τ at `open_world.threshold`, the early model's n at `truncate_n` (50), and the class order at `classes` (open world, includes `unmonitored`).
+  - Prediction path: segment → `to_trace` → `tabular.extract` (early: `tabular.truncate(trace, n)` first) → `model.predict_proba(x[None, :])` → `models.metrics.ow_decision(proba, classes.index("unmonitored"))` → unknown if score < τ (or −∞), else top-3 over the monitored classes.
+  - **Which algorithm runs live is P5's choice.** Both are far inside the 100 ms budget for extract + predict (`results/perf/inference_latency.json`: p50 RF final 10.14 ms, XGB final 0.33 ms). Exp 4 ties them on AUPRC.
+  - **Docker:** the observer container mounts only `data/` today. P5 must mount `artifacts/` (read-only). `configs/` (incl. `live.yaml`) is baked into the image, so run `make up` (rebuild) after any `cipherpeek train`.
+  - `cipherpeek models check` = the same load the observer will do, from the host.
+- **Re-running P4 evidence** (≈3 min total, no stack needed):
+  - `uv run cipherpeek train --env home-wifi --mode-tag m0` reproduces the same model ids;
+  - then `uv run cipherpeek eval exp1`, `… eval exp4`, `… eval latency`.
+  - Exp 1/Exp 4 JSON reproduce exactly except `created_at`/`git_sha`.
+- **Training-time numbers printed by `train`** (validation F1 at τ) come from the same folds τ was chosen on. They are not test metrics; quote Exp 4 instead.
+- **Dataset: m0 / home-wifi** (DATASET.md §7 and "Collected datasets"):
   - 560 OK traces = 12 monitored × 5 rounds (`r01`–`r05`) × 6 + 20 unmonitored × 5 × 2. Selector: `data/index.jsonl` lines with `mode_tag == "m0"`, `env == "home-wifi"`, `status == "ok"`. The trace file is `data/traces/<env>/<mode_tag>/<round_id>/<trace_id>.parquet` (`cipherpeek.common.tracestore.trace_path`, `read_trace`).
   - Labels: `site_id` (+ `kind`). Every monitored site has exactly 6 OK traces in every round, so LORO folds are balanced. Open world: 20 unmonitored sites → 5 site-disjoint groups of 4 (EXPERIMENTS §2.3).
   - `data_hash` `54f5a23c752d9b2e3b263af649eb5766b8b7b77730bacfe2836346e9ab05627c` (`results/dataset/report_m0.json`; recompute with `uv run cipherpeek data report --mode-tag m0`).
-  - **Import boundary:** `features`/`models` may **not** import `cipherpeek.collector` (`tests/threat_model/test_import_boundaries.py`). P4's dataset loader must read `index.jsonl` itself (plain JSON, fields in DATASET §7) or move the reader into `common`. Never weaken the test.
+  - **Import boundary:** `features`/`models` may **not** import `cipherpeek.collector`. Since P4 they read the index through `cipherpeek.common.index`, which `capture`/`features`/`observer` may not import (`tests/threat_model/test_import_boundaries.py`). Never weaken the test.
   - Restore elsewhere: `gh release download data-m0-home-wifi-20261213 -D data/archives && uv run cipherpeek data unpack data/archives/cipherpeek-data-m0-home-wifi-20261213.tar.zst` (DATASET §9; tested).
   - `configs/sites.yaml` (approved) holds `group_hint` for the Mode 2 look-alike groups (lang, distro, code, reference; P8).
 - **Site notes for P4/P5:**
@@ -73,14 +86,47 @@
   - `uv run python scripts/segmentation_probe.py` (~8 min, needs internet; restarts the observer so its lag max covers the run). Raw data goes to `data/probe/phase2/<run_id>/`, and `--analyze <dir>` redoes only the analysis. The P2 run is `20261213T060432Z`; `20261213T055752Z` is a 2-visit smoke run, ignore it.
   - `uv run python scripts/capture_latency.py` (~1 min, test stack).
 - **Tests:**
-  - unit + static threat-model (`make test`): 263 (P3 added 75 collector tests);
-  - integration (`make test-int`): 16 = P1's 10 + `test_observer.py` (2) + `tests/threat_model/test_capture_filter.py` (3) + `test_hostname_never_observed.py` (1). Not re-run in P3, because no stack code changed;
+  - unit + static threat-model (`make test`): 351 (P4 added 88: features, models, eval, threat model);
+  - integration (`make test-int`): 16 = P1's 10 + `test_observer.py` (2) + `tests/threat_model/test_capture_filter.py` (3) + `test_hostname_never_observed.py` (1). Not re-run in P3 or P4, because no stack code changed;
   - live: 1 (`browser_smoke`).
   - Threat-model integration tests live in `tests/threat_model/` with `pytestmark = integration`; their conftest reuses `tests/integration/stackutil.py`.
 - **Toolchain:** unchanged. No new dependencies in P3 (zstd for archives comes from pyarrow).
 - Earlier planning decisions still stand: single-Mac topology (ADR-002), Claude proposes sites in P3 for the user to approve, LLM track = stretch S2 self-hosted.
 
 ## Measured results
+- **P4 Exp 1, closed world** (`results/exp1/metrics.json`, label LIVE, git `d4191c1`, data_hash `af6d29b5…`, 360 monitored traces, 12 sites, feature `1-76cb6a8f`, segmenter `1-9fc426e9`). Nested LORO, 5 folds; mean ± sample std over folds:
+
+  | algo / variant | top-1 | top-3 | macro-F1 |
+  |---|---|---|---|
+  | RF full | 1.0000 ± 0.0000 | 1.0000 ± 0.0000 | 1.0000 ± 0.0000 |
+  | RF no_timing | 1.0000 ± 0.0000 | 1.0000 ± 0.0000 | 1.0000 ± 0.0000 |
+  | RF early (n 50) | 0.9972 ± 0.0062 | 1.0000 ± 0.0000 | 0.9972 ± 0.0063 |
+  | XGB full | 0.9944 ± 0.0124 | 0.9972 ± 0.0062 | 0.9943 ± 0.0128 |
+  | XGB no_timing | 0.9944 ± 0.0124 | 1.0000 ± 0.0000 | 0.9943 ± 0.0128 |
+  | XGB early (n 50) | 0.9778 ± 0.0232 | 0.9944 ± 0.0076 | 0.9773 ± 0.0240 |
+
+  - Shuffled-label control (`controls.shuffled_labels`): RF 0.0889 ± 0.0497, XGB 0.0944 ± 0.0301 vs chance 0.0833.
+  - Importance share per group (`feature_importance_<algo>.json`): RF cumul 0.422, bytes 0.153, bursts 0.125; XGB timing 0.17, sizes 0.165, bursts 0.152 (group share grows with group size).
+- **P4 Exp 4, open world** (`results/exp4/metrics.json`, LIVE, git `5d6b1f0`, data_hash `54f5a23c…`, 360 monitored + 200 background traces of 20 unseen sites). Pooled over 5 site-disjoint folds; "at τ" = each fold's inner-chosen threshold, mean ± std over folds:
+
+  | algo / variant | AUPRC (pooled) | FPR @ 90% TPR (pooled) | TPR at τ | FPR at τ | precision at τ |
+  |---|---|---|---|---|---|
+  | RF full | 0.9970 | 0.0 | 0.9889 ± 0.0062 | 0.0500 ± 0.1118 | 0.9753 ± 0.0552 |
+  | RF early | 0.9654 | 0.03 | 0.9444 ± 0.0098 | 0.1100 ± 0.0962 | 0.9341 ± 0.0556 |
+  | XGB full | 0.9963 | 0.0 | 0.9806 ± 0.0211 | 0.0550 ± 0.1095 | 0.9725 ± 0.0540 |
+  | XGB early | 0.9777 | 0.08 | 0.9667 ± 0.0252 | 0.2000 ± 0.2271 | 0.9003 ± 0.1034 |
+
+  - Background sites flagged at τ (`background_sites_flagged`):
+    - RF full: fedora 10/10 as codeberg;
+    - XGB full: xkcd 10/10 as go, bbc 1/10 as ubuntu;
+    - the early models flag more (e.g. owasp as arxiv: RF 9/10, XGB 10/10).
+- **P4 inference latency** (`results/perf/inference_latency.json`, git `d4191c1`, Darwin arm64, 12 CPUs, 560 traces, warm, single-threaded), extract + predict_proba per trace:
+  - RF final p50 10.14 ms / p95 11.01 ms / max 26.96 ms; RF early p50 10.02 / p95 10.65 / max 11.76 ms;
+  - XGB final p50 0.33 / p95 0.54 / max 0.71 ms; XGB early p50 0.37 / p95 0.46 / max 9.35 ms;
+  - feature extraction alone p50 0.20–0.30 ms.
+- **P4 registered models** (`configs/live.yaml`; τ from each `artifacts/models/<id>/meta.json`):
+  - `m0-baseline-rf-final-e9f480e2` τ 0.6359; `m0-baseline-rf-early-0c0f0c43` τ 0.4783;
+  - `m0-baseline-xgb-final-dc757ea8` τ 0.6676; `m0-baseline-xgb-early-ccce2f5c` τ 0.5395.
 - **P3 dataset m0** (`results/dataset/report_m0.json`, label LIVE, git `12d2ab9`, data_hash `54f5a23c…`):
   - 560/560 slots OK in 587 attempts; collected 2026-12-13 08:22–10:25 UTC (~2 h 3 min); Chromium 160.0.8195.19, collector `2-646d9caa`, segmenter `1-9fc426e9`.
   - Quarantined 27: late_start 14, cut_before_load 9, nav_error 3, no_segment 1.
@@ -113,6 +159,10 @@
   - Offloads off (`tso gso gro off` on both containers): max frame.len 1514, max tcp.len 1448 in both directions; tshark dropped 0 packets. iperf3 throughput 9.12 Gbit/s (b→a) and 9.04 Gbit/s (a→b), versus 82.39 / 80.25 Gbit/s with default offloads.
 
 ## Known issues / tech debt
+- **The Mode 0 closed world is at the ceiling (P4).** On 12 sites through an unpadded tunnel, Exp 1 top-1 is 0.99–1.00. The shuffled-label control rules out label leakage, and the first five packet sizes alone already carry much of the signal (a terminal-only check, not saved). All rounds come from one afternoon on one network (below), so live accuracy at the expo may be lower (P11 calibration). Say "on our dataset" when quoting.
+- **Open-world false positives are whole look-alike sites (P4).** FPR at τ swings between folds (RF full 0.0500 ± 0.1118) because a fold's FPR jumps by 0.25 when one of its 4 background sites is mistaken for a monitored site on every visit (fedora → codeberg for RF, xkcd → go for XGB). In the demo, a judge browsing such a site may get a confident wrong label. The early models flag more background sites; show early predictions as provisional (P5/P6).
+- **RF is ~30× slower than XGB per prediction** (`results/perf/inference_latency.json`), but still ~10 ms. Fine for live use; worth knowing for replay at high speed.
+- **Models are not backed up** (`artifacts/` is gitignored). They retrain from the dataset in ~20 s with the same ids.
 - **ubuntu.com stalls intermittently (P3).**
   - 11 of the 27 m0 quarantines are ubuntu (nav_error 3, cut_before_load 4, late_start 3, no_segment 1). A terminal-only diagnostic showed one of ubuntu.com's own scripts taking 11.96 s in one load: the server, not the tunnel.
   - Live (P5/P11), a judge's ubuntu visit may produce a split or slow trace.
@@ -135,6 +185,43 @@
 - The spike takes about 3–4 minutes, mostly tshark draining a ~4 M-packet backlog at full iperf3 rate. That's fine for a one-off check.
 
 ## Session log
+### 2026-12-13 — Phase 4: Features, models, Exp 1 + Exp 4 (✅)
+- **Decisions (ADR-013):**
+  - the index read side moved to `common.index`, with new label-index boundary tests;
+  - a versioned 84-feature extractor with a golden test;
+  - the registered models are open-world, final + early;
+  - `early_n` 50 lives in `configs/models.yaml` and the model meta (not `live.yaml`);
+  - open-world folds test on all traces of group i;
+  - search budget 12, single-threaded parallel fits;
+  - τ: per outer fold in Exp 4, on all rounds for the deployed models;
+  - Exp 1 shuffled-label control;
+  - binary-aware artifact scan.
+- **Built:**
+  - `common/index.py`, `common/paths.py` (artifacts/results);
+  - `features/{tabular,sequence}.py`;
+  - `models/{config,dataset,cv,metrics,algos,search,train,registry,cli}.py`;
+  - `eval/{config,harness,plots,exp1,exp4,latency,cli}.py`;
+  - `configs/{models,experiments,live}.yaml`;
+  - CLI `train`, `models list|check`, `eval exp1|exp4|latency`;
+  - 88 new unit + threat-model tests (351 total), plus `tests/unit/model_fakes.py` (a synthetic on-disk dataset).
+- **Evidence:**
+  - `make lint test` → 351 passed.
+  - `cipherpeek train` → 4 models; `cipherpeek models check` → all 4 OK.
+  - Retraining gave identical model ids (`configs/live.yaml` unchanged).
+  - Exp 1 and Exp 4 were each run twice: JSON identical (excluding `created_at`/`git_sha`), PNGs byte-identical.
+  - Mutation checks: an injected `common.index` import in `features`, an open-world fold letting the test round into training, and a planted hostname in `results/` are each caught.
+  - The `results/`, `configs/live.yaml`, model meta/pickles and feature-cache scan finds no hosts or URLs.
+- **Found along the way:**
+  - RF scored 1.0 on every fold, so a label-shuffle check was added (at chance).
+  - A zstd parquet matched `://` by chance, so the scanner now decodes parquet and leaves short patterns out of binary scans.
+  - PR-curve direct labels collided, so they are now nudged apart.
+  - Measured fit times allowed a larger search budget (8 → 12).
+- **Docs:**
+  - ARCHITECTURE §9, §10, §12, §13, §15, §16;
+  - EXPERIMENTS §2.3, §3.2, §5, Exp 1, Exp 4;
+  - ADR-013; THREAT_MODEL §5–§6; DATASET §7; SETUP Phase 4 notes;
+  - the CLAUDE.md command table; BUILD_PLAN (all P4 boxes).
+
 ### 2026-12-13 — Phase 3: Collector + Mode 0 dataset (✅)
 - **User decisions:**
   - env tag `home-wifi`; the Mac may run long jobs;
