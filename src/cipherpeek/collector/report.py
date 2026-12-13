@@ -7,7 +7,6 @@ files are counted), computes the dataset hash used for provenance downstream, an
 Phase 3 dataset criteria. Sites are named by label only.
 """
 
-import hashlib
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
@@ -16,9 +15,9 @@ import numpy as np
 
 from cipherpeek.collector import index
 from cipherpeek.collector.config import SitesConfig
-from cipherpeek.collector.index import IndexRecord
+from cipherpeek.common.index import IndexRecord, data_hash, trace_file
 from cipherpeek.common.provenance import git_sha, utc_now, write_json
-from cipherpeek.common.tracestore import read_trace, trace_path
+from cipherpeek.common.tracestore import read_trace
 
 # Chart chrome and colours: the dataviz reference palette (light surface).
 INK, INK2, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
@@ -39,20 +38,6 @@ def _dist(values: list[float]) -> dict[str, Any]:
         "p95": float(p[2]),
         "max": float(a.max()),
     }
-
-
-def _file_sha(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def trace_file(data: Path, r: IndexRecord, area: str = "traces") -> Path:
-    return data / trace_path(r.env, r.mode_tag, r.round_id, r.trace_id, area=area).rel_path
-
-
-def data_hash(data: Path, ok: list[IndexRecord]) -> str:
-    """sha256 over sorted "<trace_id> <file sha256>" lines of the selected OK traces."""
-    lines = sorted(f"{r.trace_id} {_file_sha(trace_file(data, r))}" for r in ok)
-    return hashlib.sha256("\n".join(lines).encode()).hexdigest()
 
 
 def integrity(data: Path, recs: list[IndexRecord], mode_tag: str, envs: set[str]) -> dict:

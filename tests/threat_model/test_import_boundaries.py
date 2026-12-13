@@ -132,3 +132,32 @@ def test_observer_path_does_not_load_operator_side_transitively() -> None:
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
     loaded = set(json.loads(out.stdout))
     assert not forbidden(loaded, OPERATOR_SIDE), sorted(forbidden(loaded, OPERATOR_SIDE))
+
+
+# The index holds the labels. Only training (`models`) and operator-side code may read it; the
+# capture -> segmenter -> features -> live inference path never does (THREAT_MODEL §5.6).
+LABEL_READERS = ("cipherpeek.common.index",)
+NO_LABELS = ("capture", "features", "observer")
+
+
+@pytest.mark.parametrize("package", NO_LABELS)
+def test_observer_path_never_imports_the_label_index(package: str) -> None:
+    for path in modules(package):
+        bad = forbidden(imported_names(path), LABEL_READERS)
+        assert not bad, f"{path.relative_to(SRC)} imports {sorted(bad)}"
+
+
+def test_observer_path_does_not_load_the_label_index_transitively() -> None:
+    entry = [
+        "cipherpeek.capture",
+        *[f"cipherpeek.features.{p.stem}" for p in modules("features") if p.stem != "__init__"],
+        *[f"cipherpeek.observer.{p.stem}" for p in modules("observer") if p.stem != "__init__"],
+    ]
+    code = (
+        "import importlib, json, sys\n"
+        f"for m in {entry!r}: importlib.import_module(m)\n"
+        "print(json.dumps(sorted(sys.modules)))\n"
+    )
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    loaded = set(json.loads(out.stdout))
+    assert not forbidden(loaded, LABEL_READERS), sorted(forbidden(loaded, LABEL_READERS))

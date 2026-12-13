@@ -22,7 +22,7 @@ from typing import Any
 import pyarrow as pa
 
 from cipherpeek.collector import index
-from cipherpeek.collector.report import trace_file
+from cipherpeek.common.index import trace_file
 from cipherpeek.common.provenance import git_sha, utc_now
 
 ALLOWED_TOP = ("traces", "quarantine", "defense_configs")
