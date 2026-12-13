@@ -88,9 +88,72 @@
 - **Consequences:** needs Node at build time only. `make web` builds `dist/`, and preflight checks that it exists.
 
 ## ADR-007 — Mode 2 algorithm (Chameleon-inspired many-to-many morphing)
-- **Status:** **Pending**, to be decided in P8 after reading the papers.
-- **Known inputs:** Chameleon (Cui et al., arXiv:2608.20160) uses many-to-many randomized morphing toward shared candidates, with **radix-trie-based synchronisation over packet-direction prefixes**, normalized prefix matching and trace mutation for Tor pluggable-transport endpoints. Lightening the Load (Khajavi & Wang, NDSS 2026) uses cluster-based grouping with regularization and supersequences. Our constraints are in brief §5.2: add-only, templates dominate their members, overflow fallback, set-level leakage disclosed, knobs K / P / delay budget, templates built from our own traces.
-- **Sketch:** `ARCHITECTURE.md` §6.6.
+- **Status:** **Proposed** (P8, 2026-12-14). Parameters and evidence are filled in as the simulator measures them; Accepted at the end of P8.
+- **Context:**
+  - Papers read for this decision (`RESEARCH.md`):
+    - **Chameleon** (Cui et al., arXiv:2608.20160): picks morphing candidates with high intra-class diversity and low inter-class disparity (HiLoD), maps each trace at random to one of several candidates shared across sites, and keeps the two PT endpoints in sync with a radix trie over packet-direction prefixes (normalized prefix matching, trace mutation).
+    - **Lightening the Load** (Khajavi & Wang, NDSS 2026): clusters traces into (k, l)-diverse anonymity sets, starts every load on conservative global regularization parameters, and switches to lighter per-set parameters at fixed "safe" times chosen by an early classifier.
+  - Brief §5.2 constraints: add-only; templates must dominate their members, with a fallback when a flow outgrows its template; set-level leakage is disclosed; the knobs are K, pool size and delay budget; templates come from our own traces.
+  - Two differences from Tor shape the adaptation:
+    1. Our packets have lengths, not fixed cells.
+    2. Our two ends each shape one direction (client up, exit down).
+  - **What our m0 traces showed** (terminal-only calibration before any design was fixed, not saved):
+    - A visit's timing jitters a lot from one visit of the same site to the next. A time-slot template that dominates *every* member trace costs about 3–12× the real bytes even for a set of one site.
+    - Dominating each *slot* for a quantile of the members' demand costs about 1×, with a share of overflow cells.
+    - Early traffic predicts the eventual anonymity set poorly: within the first second, exact-prefix and kNN routing found the right set for roughly 40–70 % of held-out traces.
+    - The semantic `group_hint` sets (lang / distro / code / reference) would need roughly 10× the padding of traffic-based sets.
+- **Decision** (Mode 2 = "**Chameleon-inspired many-to-many morphing with radix-trie template synchronisation**"):
+  1. **Cells, not packets.** In Mode 2 every frame the shaper writes is a *cell*: a 1426 B frame, i.e. a 1448 B TLS record that fills one TCP segment. This applies to DATA chunks, PAD and CONTROL alike. The observer sees only counts and times of equal-size packets. (Tor cells → our frames.)
+  2. **Time-slot schedules.** Both ends keep a slot clock (`slot_ms`) from the page load's start, the first real data after idle. At each slot start an end writes that slot's cells for its own direction, filled first-in first-out with queued real bytes and padded otherwise.
+  3. **Demand under a delay budget D.** A trace's demand in slot k is the number of cells needed to carry the bytes of the previous D/`slot` slots, spread evenly. If an end sends at least that many cells every slot, no real byte waits longer than D. FIFO is optimal for equal deadlines.
+  4. **Anonymity sets** are K sites with similar demand. We take the exhaustive minimum, over all partitions of the 12 monitored sites into equal sets of K, of the mean relative padding of each set's template, computed on all m0 rounds. The output is `artifacts/mode2/sets_K<k>.json`, with the set compositions, the cost of the `group_hint` grouping for comparison, and whether leave-one-round-out data gives the same partition.
+  5. **Templates (many-to-many):**
+     - In each set, every member site's traces are dealt at random (seeded) into P subsets.
+     - Template (set, p) is the per-slot `quantile` (method "higher") of the demand of the traces in subset p, per direction.
+     - Each template is shared by all K sites of its set, and each site maps to P templates.
+     - Every template slot covers at least the `quantile` share of its members' demand. The share of member traces dominated in *every* slot is reported, not assumed. This refines the plan's "dominating ≥ a quantile of member traces" (BUILD_PLAN 8.4), which was too expensive on our traces (see Context).
+  6. **Global prefix phase, then one decision.**
+     - For the first `decide_ms` every page load follows one global schedule: the per-slot quantile over all sites' traces, shared by everyone, as in Lightening's global parameters.
+     - At `decide_ms` the client looks up its view of the real traffic so far in the trie. That view is its own real up bytes plus the real down bytes the exit has delivered. It then picks a template and tells the exit with `CONTROL{op:"template"}` (P9).
+     - The decision time is fixed, so it leaks nothing. This is Lightening's single-shot rule.
+  7. **Radix trie over normalized direction prefixes.**
+     - The key is the client view as direction runs, each normalized to a symbol `direction × (1 + log2 byte bucket)` (`prefix.base_bytes`, `max_bucket`), with at most `prefix.symbols` symbols. Byte buckets replace Chameleon's packet counts, because our packets aren't fixed-size and TCP splits frames.
+     - Each training trace inserts its key with its template id. Subtrees with fewer than `min_support` traces are pruned.
+     - Lookup takes the deepest supported node. The template is drawn in proportion to its support there, from an RNG seeded by (`seed`, session nonce). Ambiguous prefixes therefore mix templates across sets, as Chameleon's random choice among candidates does.
+     - `routing: oracle` (the true set, template uniform) exists only in the simulator. It is an ablation that shows what routing errors cost.
+  8. **Overflow is accounted, never dropped.**
+     - If queued real bytes would exceed D, the end sends extra cells at once ("forced" cells). This leaks the excess, and the leak is counted.
+     - After the template's last slot, any further real data runs on the **regularized tail**: constant-size cells at `tail.rate_hz` per direction while data is queued, then padded up to a multiple of `tail.quantum` cells (Tamaraw-style).
+     - Full-template morphing: an end keeps sending its template cells until the template ends, even after its real data is done.
+  9. **Delay ≤ D for every real byte** by construction, and D ≥ `slot_ms`.
+  10. **Adopted vs adapted.**
+      - Adopted:
+        - many-to-many random mapping onto targets shared across sites, from Chameleon;
+        - trie synchronisation over prefixes, from Chameleon;
+        - anonymity sets with a global-then-local schedule and a fixed switch time, from Lightening the Load;
+        - supersequence and regularized-tail principles, from Walkie-Talkie / Tamaraw.
+      - Adapted:
+        - Tor PT bridge → our HTTPS tunnel's two ends;
+        - cells → fixed-size frames;
+        - direction-only prefixes → byte-bucketed direction runs;
+        - Chameleon's implicit dummy-packet signal → an explicit CONTROL message inside TLS;
+        - HiLoD candidate selection and trace mutation → not used: our targets are per-set quantile schedules, not single traces.
+- **Simulation protocol (ADR-008, `cipherpeek.eval.simulate`):**
+  - Mode 2 is applied to recorded m0 traces.
+  - Every trace is shaped with a template book (global schedule, templates, trie) built **without its own round**, so every simulated trace is new to the defense, as in live use. Sets come from all rounds (point 4 reports their stability).
+  - Approximations, all stated in the result files:
+    - real bytes are counted in m0 payload bytes (Mode 2's cell headers are ignored);
+    - the m0 arrival times are fixed (open loop), so a delayed request doesn't delay its response, and the simulated TO is a lower bound;
+    - cells of a slot leave back to back at the slot start;
+    - the template sync is instantaneous.
+  - The attacker is RF + XGB with Exp 2's tuned nested LORO on the simulated traces; the stronger one is reported.
+  - **The Pareto front uses the overall 12-way top-1 of the strongest attacker against the mean BO over sites.** EXPERIMENTS §4 names within-set accuracy, which is relative to 1/K and can't be compared across K. That is fixed here, before the sweep runs. Within-set accuracy vs 1/K and set-level accuracy are reported at every point.
+- **Consequences:**
+  - Mode 2 traffic is equal-size packets on a schedule. Mode 2 is recognisable, but the page should be harder to name (`THREAT_MODEL.md` §7).
+  - Each end needs a slot timer and a release queue (P9). That gives the first non-zero shaping delay (≤ D) and a `template` CONTROL op.
+  - The template book's id goes into the Mode 2 config id, so traffic shaped by a different book gets a different mode tag.
+  - What leaks, and is measured: the chosen template (≈ the set), forced cells, and the tail.
+- **Evidence:** filled in during P8 (`results/exp3_sim/`).
 
 ## ADR-008 — Mode 2 evaluation: offline simulator sweep (SIMULATED) + live validation (LIVE)
 - **Status:** Accepted (planning).

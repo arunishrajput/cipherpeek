@@ -358,7 +358,7 @@ Repo on GitHub · `pyproject.toml`, `uv.lock`, `Makefile`, `scripts/doctor.sh`, 
 **Read first:** `RESEARCH.md` (Chameleon, Lightening the Load, Walkie-Talkie/Tamaraw) · `ARCHITECTURE.md` §6.6 · `EXPERIMENTS.md` Exp 3, §4 (SIMULATED rules) · `THREAT_MODEL.md` §7.
 
 ### Tasks
-- [ ] **8.1 Read the papers:** Chameleon (arXiv:2608.20160): candidate selection, many-to-many mapping, radix-trie synchronisation, normalized prefix matching, trace mutation. Lightening the Load (arXiv:2509.01046): cluster-based grouping. Write **ADR-007** covering the chosen design, what we adopt vs adapt (Tor PT → HTTPS tunnel; cells → frames), the naming ("Chameleon-inspired"), and the parameters.
+- [x] **8.1 Read the papers:** Chameleon (arXiv:2608.20160): candidate selection, many-to-many mapping, radix-trie synchronisation, normalized prefix matching, trace mutation. Lightening the Load (arXiv:2509.01046): cluster-based grouping. Write **ADR-007** covering the chosen design, what we adopt vs adapt (Tor PT → HTTPS tunnel; cells → frames), the naming ("Chameleon-inspired"), and the parameters.
 - [ ] **8.2 Representation helpers:** trace ↔ burst sequence (direction runs with bytes and timing), and normalization for prefixes.
 - [ ] **8.3 Anonymity sets:** cluster the 12 monitored sites into sets of size K using Mode 0 trace distances (minimising expected padding) → `artifacts/mode2/sets_K<k>.json`. Report the set compositions.
 - [ ] **8.4 Templates:** per set, a pool of P templates (supersequences dominating ≥ a configurable quantile of member traces; randomized many-to-many assignment) → `artifacts/mode2/templates_<config_id>.json` with provenance (data hash, seeds).
