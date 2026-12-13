@@ -33,6 +33,9 @@
 - [ ] **Before demo day (Phase 11):** Docker Desktop → Settings → General → "Start Docker Desktop when you sign in" (currently off).
 
 ## Handoff notes for next session
+- **P2 in-flight job (2026-12-13): segmentation probe (task 2.10).** Command:
+  `caffeinate -i uv run python scripts/segmentation_probe.py > logs/phase2_probe.log 2>&1` (needs `make up` + internet, ~8 min, 15 visits).
+  Output: `results/phase2/segmentation_probe.json`; raw data `data/probe/phase2/<run_id>/`. Resume: it isn't incremental, so just rerun the command; to redo only the analysis: `uv run python scripts/segmentation_probe.py --analyze data/probe/phase2/<run_id>`. (`data/probe/phase2/20261213T055752Z` is a 2-visit smoke run; ignore it.)
 - **Repo:** https://github.com/arunishrajput/cipherpeek (private), branch `main`, tags `phase-00-done`, `phase-01-done`. Commits go directly on `main`.
 - **Stack:** `make up` builds the image (cached, ~2.5 min the first time) and starts `client` + `exit`. It returns once the tunnel is up: the client is healthy only after `/health` returns 200.
   - `make test-int` also starts the `origin` (compose profile `test`).
