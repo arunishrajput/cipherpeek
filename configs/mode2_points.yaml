@@ -1,0 +1,95 @@
+# Mode 2 operating points (task 8.10), chosen by the rule in EXPERIMENTS §4 and
+# ADR-007 from the SIMULATED Pareto front in results/exp3_sim/pareto.json (written by
+# `cipherpeek eval exp3-sim`; numbers copied from that file, label SIMULATED).
+# Roles: knee = farthest from the line between the front's extremes (axes scaled to
+# the front); lowest_bo = the cheapest front point; most_private_demo = the lowest
+# top-1 on the front with delay_ms <= the demo limit. Design: configs/mode2.yaml.
+# Phase 9 runs these live; the user picks the primary point before then.
+points:
+  K3-P2-D500-q1:
+    K: 3
+    P: 2
+    delay_ms: 500
+    quantile: 1.0
+    roles:
+    - knee
+    sim_config_id: 273e37b1
+    simulated:
+      top1: 0.3333
+      set_level: 1.0
+      within_set: 0.3333
+      chance_within_set: 0.3333
+      bo_total: 6.5698
+      to_sim: 0.0238
+      attacker: rf
+    sets:
+    - - archive
+      - go
+      - ubuntu
+    - - archlinux
+      - rust
+      - wikipedia
+    - - arxiv
+      - codeberg
+      - python
+    - - bitbucket
+      - debian
+      - github
+  K2-P4-D500-q0.9:
+    K: 2
+    P: 4
+    delay_ms: 500
+    quantile: 0.9
+    roles:
+    - lowest_bo
+    sim_config_id: 78c3e045
+    simulated:
+      top1: 0.6972
+      set_level: 1.0
+      within_set: 0.6972
+      chance_within_set: 0.5
+      bo_total: 2.3882
+      to_sim: 0.0494
+      attacker: rf
+    sets:
+    - - archive
+      - go
+    - - archlinux
+      - wikipedia
+    - - arxiv
+      - rust
+    - - bitbucket
+      - github
+    - - codeberg
+      - python
+    - - debian
+      - ubuntu
+  K6-P4-D500-q1:
+    K: 6
+    P: 4
+    delay_ms: 500
+    quantile: 1.0
+    roles:
+    - most_private_demo
+    sim_config_id: 4611ba0e
+    simulated:
+      top1: 0.1611
+      set_level: 1.0
+      within_set: 0.1611
+      chance_within_set: 0.1667
+      bo_total: 14.6408
+      to_sim: 0.0124
+      attacker: rf
+    sets:
+    - - archive
+      - bitbucket
+      - debian
+      - github
+      - go
+      - ubuntu
+    - - archlinux
+      - arxiv
+      - codeberg
+      - python
+      - rust
+      - wikipedia

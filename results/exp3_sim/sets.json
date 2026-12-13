@@ -1,0 +1,217 @@
+{
+  "provenance": {
+    "experiment": "mode2-sets",
+    "label": "SIMULATED",
+    "created_at": "2026-12-13T22:20:29+00:00",
+    "git_sha": "949395868a342bc80680c45d1e171ba85cbc831b",
+    "data_selector": {
+      "env": "home-wifi",
+      "mode_tag": "m0",
+      "kind": [
+        "monitored"
+      ],
+      "status": "ok"
+    },
+    "data_hash": "af6d29b59e9b943248e44a481650263cc94e50ad6c834db2be536b1dda2c7743",
+    "versions": {
+      "feature": "1-76cb6a8f",
+      "simulator": 1,
+      "mode2_algo": 1,
+      "cipherpeek": "0.1.0",
+      "sklearn": "1.10.0",
+      "xgboost": "3.4.1",
+      "numpy": "2.5.5"
+    },
+    "seeds": {}
+  },
+  "what": "anonymity sets of the monitored sites for each K: the exhaustive minimum over partitions into equal sets of the mean relative padding of each set's single template (per-slot quantile of every member trace's demand at sets.delay_ms), computed on all m0 rounds; `stable` = leave-one-round-out data picks the same partition",
+  "design": {
+    "slot_ms": 50,
+    "sets_delay_ms": 250,
+    "sets_quantile": 1.0
+  },
+  "by_K": {
+    "K2": {
+      "K": 2,
+      "sets": [
+        [
+          "archive",
+          "go"
+        ],
+        [
+          "archlinux",
+          "wikipedia"
+        ],
+        [
+          "arxiv",
+          "rust"
+        ],
+        [
+          "bitbucket",
+          "github"
+        ],
+        [
+          "codeberg",
+          "python"
+        ],
+        [
+          "debian",
+          "ubuntu"
+        ]
+      ],
+      "set_costs": {
+        "s0": 5.584649487972665,
+        "s1": 10.734182308152945,
+        "s2": 10.06673397906074,
+        "s3": 6.971356777087882,
+        "s4": 7.689944553179947,
+        "s5": 7.449710246835768
+      },
+      "mean_relative_padding": 8.082762892048324,
+      "stable_leave_one_round_out": {
+        "r01": true,
+        "r02": true,
+        "r03": true,
+        "r04": true,
+        "r05": true
+      },
+      "stable": true
+    },
+    "K3": {
+      "K": 3,
+      "sets": [
+        [
+          "archive",
+          "go",
+          "ubuntu"
+        ],
+        [
+          "archlinux",
+          "rust",
+          "wikipedia"
+        ],
+        [
+          "arxiv",
+          "codeberg",
+          "python"
+        ],
+        [
+          "bitbucket",
+          "debian",
+          "github"
+        ]
+      ],
+      "set_costs": {
+        "s0": 9.27163370051071,
+        "s1": 15.233109911659943,
+        "s2": 8.427148742480846,
+        "s3": 10.615415221785547
+      },
+      "mean_relative_padding": 10.886826894109262,
+      "stable_leave_one_round_out": {
+        "r01": true,
+        "r02": true,
+        "r03": true,
+        "r04": true,
+        "r05": true
+      },
+      "stable": true,
+      "group_hint": {
+        "sets": [
+          [
+            "archive",
+            "arxiv",
+            "wikipedia"
+          ],
+          [
+            "archlinux",
+            "debian",
+            "ubuntu"
+          ],
+          [
+            "bitbucket",
+            "codeberg",
+            "github"
+          ],
+          [
+            "go",
+            "python",
+            "rust"
+          ]
+        ],
+        "mean_relative_padding": 44.05982957210596
+      }
+    },
+    "K4": {
+      "K": 4,
+      "sets": [
+        [
+          "archive",
+          "codeberg",
+          "go",
+          "python"
+        ],
+        [
+          "archlinux",
+          "arxiv",
+          "rust",
+          "wikipedia"
+        ],
+        [
+          "bitbucket",
+          "debian",
+          "github",
+          "ubuntu"
+        ]
+      ],
+      "set_costs": {
+        "s0": 10.339952592265234,
+        "s1": 25.289772519559243,
+        "s2": 13.184276717659257
+      },
+      "mean_relative_padding": 16.271333943161245,
+      "stable_leave_one_round_out": {
+        "r01": true,
+        "r02": true,
+        "r03": true,
+        "r04": true,
+        "r05": true
+      },
+      "stable": true
+    },
+    "K6": {
+      "K": 6,
+      "sets": [
+        [
+          "archive",
+          "bitbucket",
+          "debian",
+          "github",
+          "go",
+          "ubuntu"
+        ],
+        [
+          "archlinux",
+          "arxiv",
+          "codeberg",
+          "python",
+          "rust",
+          "wikipedia"
+        ]
+      ],
+      "set_costs": {
+        "s0": 21.572608647360553,
+        "s1": 36.44143176911633
+      },
+      "mean_relative_padding": 29.00702020823844,
+      "stable_leave_one_round_out": {
+        "r01": true,
+        "r02": true,
+        "r03": true,
+        "r04": true,
+        "r05": true
+      },
+      "stable": true
+    }
+  }
+}

@@ -1,0 +1,1039 @@
+{
+  "provenance": {
+    "experiment": "sim-validity",
+    "label": "SIMULATED",
+    "created_at": "2026-12-13T22:20:02+00:00",
+    "git_sha": "949395868a342bc80680c45d1e171ba85cbc831b",
+    "data_selector": {
+      "m0": {
+        "env": "home-wifi",
+        "mode_tag": "m0",
+        "kind": [
+          "monitored"
+        ],
+        "status": "ok"
+      },
+      "m1_live": {
+        "env": "home-wifi",
+        "mode_tag": "m1-62992b9a",
+        "kind": [
+          "monitored"
+        ],
+        "status": "ok"
+      }
+    },
+    "data_hash": {
+      "m0": "af6d29b59e9b943248e44a481650263cc94e50ad6c834db2be536b1dda2c7743",
+      "m1_live": "043dbbdc7a265e25c70c51a0921fd0bc3dc7d8f11515dd057b91a80241780107"
+    },
+    "versions": {
+      "feature": "1-76cb6a8f",
+      "simulator": 1,
+      "mode2_algo": 1,
+      "cipherpeek": "0.1.0",
+      "sklearn": "1.10.0",
+      "xgboost": "3.4.1",
+      "numpy": "2.5.5"
+    },
+    "seeds": {
+      "cv": 0,
+      "search": 0,
+      "model": 0,
+      "mode1_sim": 0
+    }
+  },
+  "label_note": "sim = Mode 1 SIMULATED on the m0 traces; live = the LIVE Mode 1 dataset (the same parameters, checked against configs/tunnel.yaml). Never mixed in one number.",
+  "question": "How far is the simulator from the live tunnel, on the one defense we have measured live (Mode 1)?",
+  "approximations": [
+    "packets, not frames: one m0 packet is not one frame (TCP splits Mode 0 frames up to 16 KB); Mode 1 treats each packet as one record of (length - 22) frame bytes, and Mode 2 counts real bytes in m0 payload bytes (its cell headers are not modelled)",
+    "open loop: m0 arrival times are fixed, so a delayed request does not delay its response and the simulated time overhead is a lower bound",
+    "Mode 2 cells of a slot leave back to back at the slot start (burst_gap_us apart), up first",
+    "Mode 2 template sync is instantaneous (live: one CONTROL message inside TLS)",
+    "Mode 2 destination routing uses the trace's site label, standing in for the destination the live client connects to (never on the wire); the attacker never sees it",
+    "Mode 1 cover is skipped within busy_ms after a real packet of the same direction (stand-in for the live rule: no PAD while the transport holds unsent bytes)"
+  ],
+  "busy_ms": 1.0,
+  "attack": {
+    "rf": {
+      "aware_loro": {
+        "sim": {
+          "folds": [
+            {
+              "fold": "r01",
+              "n_test": 72,
+              "top1": 1.0,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 1.0
+            },
+            {
+              "fold": "r02",
+              "n_test": 72,
+              "top1": 1.0,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 1.0
+            },
+            {
+              "fold": "r03",
+              "n_test": 72,
+              "top1": 1.0,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 1.0
+            },
+            {
+              "fold": "r04",
+              "n_test": 72,
+              "top1": 0.9722222222222222,
+              "top3": 1.0,
+              "set_level": 0.9722222222222222,
+              "within_set": 1.0
+            },
+            {
+              "fold": "r05",
+              "n_test": 72,
+              "top1": 1.0,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 1.0
+            }
+          ],
+          "mean": {
+            "top1": 0.9944444444444445,
+            "top3": 1.0,
+            "set_level": 0.9944444444444445,
+            "within_set": 1.0
+          },
+          "std": {
+            "top1": 0.012422599874998837,
+            "top3": 0.0,
+            "set_level": 0.012422599874998837,
+            "within_set": 0.0
+          },
+          "pooled": {
+            "top1": 0.9944444444444445,
+            "top3": 1.0,
+            "set_level": 0.9944444444444445,
+            "within_set": 1.0
+          },
+          "best_params": [
+            {
+              "n_estimators": 600,
+              "max_features": "sqrt",
+              "min_samples_leaf": 2,
+              "max_depth": 20
+            },
+            {
+              "n_estimators": 300,
+              "max_features": "sqrt",
+              "min_samples_leaf": 1,
+              "max_depth": null
+            },
+            {
+              "n_estimators": 600,
+              "max_features": "sqrt",
+              "min_samples_leaf": 2,
+              "max_depth": 20
+            },
+            {
+              "n_estimators": 600,
+              "max_features": "sqrt",
+              "min_samples_leaf": 2,
+              "max_depth": 20
+            },
+            {
+              "n_estimators": 300,
+              "max_features": 0.2,
+              "min_samples_leaf": 2,
+              "max_depth": null
+            }
+          ]
+        },
+        "live": {
+          "folds": [
+            {
+              "fold": "r01",
+              "n_test": 72,
+              "top1": 0.9722222222222222,
+              "top3": 0.9861111111111112,
+              "set_level": 0.9722222222222222,
+              "within_set": 1.0
+            },
+            {
+              "fold": "r02",
+              "n_test": 72,
+              "top1": 1.0,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 1.0
+            },
+            {
+              "fold": "r03",
+              "n_test": 72,
+              "top1": 1.0,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 1.0
+            },
+            {
+              "fold": "r04",
+              "n_test": 72,
+              "top1": 0.9722222222222222,
+              "top3": 1.0,
+              "set_level": 0.9722222222222222,
+              "within_set": 1.0
+            },
+            {
+              "fold": "r05",
+              "n_test": 72,
+              "top1": 1.0,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 1.0
+            }
+          ],
+          "mean": {
+            "top1": 0.9888888888888889,
+            "top3": 0.9972222222222221,
+            "set_level": 0.9888888888888889,
+            "within_set": 1.0
+          },
+          "std": {
+            "top1": 0.015214515486254621,
+            "top3": 0.006211299937499394,
+            "set_level": 0.015214515486254621,
+            "within_set": 0.0
+          },
+          "pooled": {
+            "top1": 0.9888888888888889,
+            "top3": 0.9972222222222222,
+            "set_level": 0.9888888888888889,
+            "within_set": 1.0
+          },
+          "best_params": [
+            {
+              "n_estimators": 300,
+              "max_features": 0.2,
+              "min_samples_leaf": 2,
+              "max_depth": null
+            },
+            {
+              "n_estimators": 300,
+              "max_features": "sqrt",
+              "min_samples_leaf": 1,
+              "max_depth": null
+            },
+            {
+              "n_estimators": 600,
+              "max_features": 0.2,
+              "min_samples_leaf": 2,
+              "max_depth": 20
+            },
+            {
+              "n_estimators": 600,
+              "max_features": 0.2,
+              "min_samples_leaf": 2,
+              "max_depth": 20
+            },
+            {
+              "n_estimators": 600,
+              "max_features": "sqrt",
+              "min_samples_leaf": 2,
+              "max_depth": 20
+            }
+          ]
+        }
+      },
+      "zero_shot": {
+        "sim": {
+          "rounds": [
+            {
+              "round": "r01",
+              "top1": 0.5694444444444444,
+              "top3": 0.8472222222222222,
+              "macro_f1": 0.4809912854030501
+            },
+            {
+              "round": "r02",
+              "top1": 0.5694444444444444,
+              "top3": 0.8611111111111112,
+              "macro_f1": 0.49433760683760686
+            },
+            {
+              "round": "r03",
+              "top1": 0.5833333333333334,
+              "top3": 0.8472222222222222,
+              "macro_f1": 0.4742691948574302
+            },
+            {
+              "round": "r04",
+              "top1": 0.5138888888888888,
+              "top3": 0.8611111111111112,
+              "macro_f1": 0.43422318422318423
+            },
+            {
+              "round": "r05",
+              "top1": 0.5416666666666666,
+              "top3": 0.8055555555555556,
+              "macro_f1": 0.43035489049420933
+            }
+          ],
+          "mean": {
+            "top1": 0.5555555555555556,
+            "top3": 0.8444444444444444,
+            "macro_f1": 0.46283523236309615
+          },
+          "std": {
+            "top1": 0.027777777777777804,
+            "top3": 0.022821773229381927,
+            "macro_f1": 0.02883747242965375
+          },
+          "pooled": {
+            "top1": 0.5555555555555556,
+            "top3": 0.8444444444444444,
+            "macro_f1": 0.4655759787080498
+          }
+        },
+        "live": {
+          "rounds": [
+            {
+              "round": "r01",
+              "top1": 0.4861111111111111,
+              "top3": 0.8055555555555556,
+              "macro_f1": 0.37893217893217895
+            },
+            {
+              "round": "r02",
+              "top1": 0.5694444444444444,
+              "top3": 0.8194444444444444,
+              "macro_f1": 0.48138736263736265
+            },
+            {
+              "round": "r03",
+              "top1": 0.5277777777777778,
+              "top3": 0.8194444444444444,
+              "macro_f1": 0.43772124699849685
+            },
+            {
+              "round": "r04",
+              "top1": 0.5277777777777778,
+              "top3": 0.8333333333333334,
+              "macro_f1": 0.4235449735449735
+            },
+            {
+              "round": "r05",
+              "top1": 0.5277777777777778,
+              "top3": 0.8333333333333334,
+              "macro_f1": 0.42123489537282643
+            }
+          ],
+          "mean": {
+            "top1": 0.5277777777777778,
+            "top3": 0.8222222222222223,
+            "macro_f1": 0.4285641314971677
+          },
+          "std": {
+            "top1": 0.029462782549439473,
+            "top3": 0.011620278146306617,
+            "macro_f1": 0.036798053197566925
+          },
+          "pooled": {
+            "top1": 0.5277777777777778,
+            "top3": 0.8222222222222222,
+            "macro_f1": 0.43122942659897806
+          }
+        }
+      },
+      "train_sim_test_live": {
+        "rounds": [
+          {
+            "round": "r01",
+            "top1": 0.9722222222222222,
+            "top3": 0.9861111111111112,
+            "macro_f1": 0.9705128205128206
+          },
+          {
+            "round": "r02",
+            "top1": 1.0,
+            "top3": 1.0,
+            "macro_f1": 1.0
+          },
+          {
+            "round": "r03",
+            "top1": 1.0,
+            "top3": 1.0,
+            "macro_f1": 1.0
+          },
+          {
+            "round": "r04",
+            "top1": 0.9583333333333334,
+            "top3": 1.0,
+            "macro_f1": 0.9574425574425574
+          },
+          {
+            "round": "r05",
+            "top1": 0.9861111111111112,
+            "top3": 1.0,
+            "macro_f1": 0.9860139860139862
+          }
+        ],
+        "mean": {
+          "top1": 0.9833333333333334,
+          "top3": 0.9972222222222221,
+          "macro_f1": 0.9827938727938728
+        },
+        "std": {
+          "top1": 0.01810889557000735,
+          "top3": 0.006211299937499394,
+          "macro_f1": 0.018681435913688416
+        },
+        "pooled": {
+          "top1": 0.9833333333333333,
+          "top3": 0.9972222222222222,
+          "macro_f1": 0.9834315371144532
+        }
+      },
+      "train_live_test_sim": {
+        "rounds": [
+          {
+            "round": "r01",
+            "top1": 1.0,
+            "top3": 1.0,
+            "macro_f1": 1.0
+          },
+          {
+            "round": "r02",
+            "top1": 0.9861111111111112,
+            "top3": 1.0,
+            "macro_f1": 0.9860139860139859
+          },
+          {
+            "round": "r03",
+            "top1": 0.9722222222222222,
+            "top3": 1.0,
+            "macro_f1": 0.9714285714285714
+          },
+          {
+            "round": "r04",
+            "top1": 0.9861111111111112,
+            "top3": 1.0,
+            "macro_f1": 0.9860139860139859
+          },
+          {
+            "round": "r05",
+            "top1": 1.0,
+            "top3": 1.0,
+            "macro_f1": 1.0
+          }
+        ],
+        "mean": {
+          "top1": 0.9888888888888889,
+          "top3": 1.0,
+          "macro_f1": 0.9886913086913086
+        },
+        "std": {
+          "top1": 0.011620278146306603,
+          "top3": 0.0,
+          "macro_f1": 0.011917541792142498
+        },
+        "pooled": {
+          "top1": 0.9888888888888889,
+          "top3": 1.0,
+          "macro_f1": 0.9888392857142857
+        }
+      },
+      "gap_top1": {
+        "aware_loro": 0.005555555555555536,
+        "zero_shot": 0.02777777777777779
+      }
+    },
+    "xgb": {
+      "aware_loro": {
+        "sim": {
+          "folds": [
+            {
+              "fold": "r01",
+              "n_test": 72,
+              "top1": 0.9861111111111112,
+              "top3": 1.0,
+              "set_level": 0.9861111111111112,
+              "within_set": 1.0
+            },
+            {
+              "fold": "r02",
+              "n_test": 72,
+              "top1": 0.9583333333333334,
+              "top3": 0.9861111111111112,
+              "set_level": 0.9583333333333334,
+              "within_set": 1.0
+            },
+            {
+              "fold": "r03",
+              "n_test": 72,
+              "top1": 1.0,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 1.0
+            },
+            {
+              "fold": "r04",
+              "n_test": 72,
+              "top1": 0.9027777777777778,
+              "top3": 0.9722222222222222,
+              "set_level": 0.9027777777777778,
+              "within_set": 1.0
+            },
+            {
+              "fold": "r05",
+              "n_test": 72,
+              "top1": 1.0,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 1.0
+            }
+          ],
+          "mean": {
+            "top1": 0.9694444444444444,
+            "top3": 0.9916666666666668,
+            "set_level": 0.9694444444444444,
+            "within_set": 1.0
+          },
+          "std": {
+            "top1": 0.040966336677090626,
+            "top3": 0.01242259987499883,
+            "set_level": 0.040966336677090626,
+            "within_set": 0.0
+          },
+          "pooled": {
+            "top1": 0.9694444444444444,
+            "top3": 0.9916666666666667,
+            "set_level": 0.9694444444444444,
+            "within_set": 1.0
+          },
+          "best_params": [
+            {
+              "n_estimators": 400,
+              "max_depth": 5,
+              "learning_rate": 0.2,
+              "subsample": 0.8,
+              "colsample_bytree": 0.5,
+              "min_child_weight": 3
+            },
+            {
+              "n_estimators": 200,
+              "max_depth": 3,
+              "learning_rate": 0.05,
+              "subsample": 0.8,
+              "colsample_bytree": 0.8,
+              "min_child_weight": 1
+            },
+            {
+              "n_estimators": 400,
+              "max_depth": 5,
+              "learning_rate": 0.2,
+              "subsample": 0.8,
+              "colsample_bytree": 0.5,
+              "min_child_weight": 3
+            },
+            {
+              "n_estimators": 200,
+              "max_depth": 5,
+              "learning_rate": 0.05,
+              "subsample": 0.8,
+              "colsample_bytree": 0.5,
+              "min_child_weight": 1
+            },
+            {
+              "n_estimators": 200,
+              "max_depth": 5,
+              "learning_rate": 0.05,
+              "subsample": 0.8,
+              "colsample_bytree": 0.5,
+              "min_child_weight": 1
+            }
+          ]
+        },
+        "live": {
+          "folds": [
+            {
+              "fold": "r01",
+              "n_test": 72,
+              "top1": 0.9444444444444444,
+              "top3": 0.9861111111111112,
+              "set_level": 0.9444444444444444,
+              "within_set": 1.0
+            },
+            {
+              "fold": "r02",
+              "n_test": 72,
+              "top1": 1.0,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 1.0
+            },
+            {
+              "fold": "r03",
+              "n_test": 72,
+              "top1": 0.9861111111111112,
+              "top3": 1.0,
+              "set_level": 0.9861111111111112,
+              "within_set": 1.0
+            },
+            {
+              "fold": "r04",
+              "n_test": 72,
+              "top1": 0.9861111111111112,
+              "top3": 0.9861111111111112,
+              "set_level": 0.9861111111111112,
+              "within_set": 1.0
+            },
+            {
+              "fold": "r05",
+              "n_test": 72,
+              "top1": 0.9583333333333334,
+              "top3": 1.0,
+              "set_level": 0.9583333333333334,
+              "within_set": 1.0
+            }
+          ],
+          "mean": {
+            "top1": 0.975,
+            "top3": 0.9944444444444445,
+            "set_level": 0.975,
+            "within_set": 1.0
+          },
+          "std": {
+            "top1": 0.022821773229381937,
+            "top3": 0.00760725774312728,
+            "set_level": 0.022821773229381937,
+            "within_set": 0.0
+          },
+          "pooled": {
+            "top1": 0.975,
+            "top3": 0.9944444444444445,
+            "set_level": 0.975,
+            "within_set": 1.0
+          },
+          "best_params": [
+            {
+              "n_estimators": 200,
+              "max_depth": 7,
+              "learning_rate": 0.2,
+              "subsample": 1.0,
+              "colsample_bytree": 0.5,
+              "min_child_weight": 3
+            },
+            {
+              "n_estimators": 400,
+              "max_depth": 5,
+              "learning_rate": 0.2,
+              "subsample": 0.8,
+              "colsample_bytree": 0.5,
+              "min_child_weight": 3
+            },
+            {
+              "n_estimators": 200,
+              "max_depth": 3,
+              "learning_rate": 0.05,
+              "subsample": 0.8,
+              "colsample_bytree": 0.8,
+              "min_child_weight": 1
+            },
+            {
+              "n_estimators": 200,
+              "max_depth": 5,
+              "learning_rate": 0.05,
+              "subsample": 0.8,
+              "colsample_bytree": 0.5,
+              "min_child_weight": 1
+            },
+            {
+              "n_estimators": 200,
+              "max_depth": 7,
+              "learning_rate": 0.2,
+              "subsample": 1.0,
+              "colsample_bytree": 0.5,
+              "min_child_weight": 3
+            }
+          ]
+        }
+      },
+      "zero_shot": {
+        "sim": {
+          "rounds": [
+            {
+              "round": "r01",
+              "top1": 0.16666666666666666,
+              "top3": 0.4166666666666667,
+              "macro_f1": 0.09972677595628415
+            },
+            {
+              "round": "r02",
+              "top1": 0.1527777777777778,
+              "top3": 0.4166666666666667,
+              "macro_f1": 0.09558823529411764
+            },
+            {
+              "round": "r03",
+              "top1": 0.1527777777777778,
+              "top3": 0.4027777777777778,
+              "macro_f1": 0.09615384615384615
+            },
+            {
+              "round": "r04",
+              "top1": 0.16666666666666666,
+              "top3": 0.4166666666666667,
+              "macro_f1": 0.0982587064676617
+            },
+            {
+              "round": "r05",
+              "top1": 0.1527777777777778,
+              "top3": 0.4166666666666667,
+              "macro_f1": 0.09577114427860696
+            }
+          ],
+          "mean": {
+            "top1": 0.15833333333333333,
+            "top3": 0.4138888888888889,
+            "macro_f1": 0.09709974163010332
+          },
+          "std": {
+            "top1": 0.007607257743127296,
+            "top3": 0.006211299937499418,
+            "macro_f1": 0.0018158365443894512
+          },
+          "pooled": {
+            "top1": 0.15833333333333333,
+            "top3": 0.41388888888888886,
+            "macro_f1": 0.09705284552845528
+          }
+        },
+        "live": {
+          "rounds": [
+            {
+              "round": "r01",
+              "top1": 0.18055555555555555,
+              "top3": 0.4027777777777778,
+              "macro_f1": 0.12686387686387687
+            },
+            {
+              "round": "r02",
+              "top1": 0.16666666666666666,
+              "top3": 0.4166666666666667,
+              "macro_f1": 0.09761904761904762
+            },
+            {
+              "round": "r03",
+              "top1": 0.1527777777777778,
+              "top3": 0.4166666666666667,
+              "macro_f1": 0.10874125874125874
+            },
+            {
+              "round": "r04",
+              "top1": 0.1527777777777778,
+              "top3": 0.4166666666666667,
+              "macro_f1": 0.09577114427860696
+            },
+            {
+              "round": "r05",
+              "top1": 0.1388888888888889,
+              "top3": 0.4166666666666667,
+              "macro_f1": 0.09375
+            }
+          ],
+          "mean": {
+            "top1": 0.15833333333333335,
+            "top3": 0.4138888888888889,
+            "macro_f1": 0.10454906550055805
+          },
+          "std": {
+            "top1": 0.015835769793043578,
+            "top3": 0.006211299937499418,
+            "macro_f1": 0.013758834932962675
+          },
+          "pooled": {
+            "top1": 0.15833333333333333,
+            "top3": 0.41388888888888886,
+            "macro_f1": 0.1059080547112462
+          }
+        }
+      },
+      "train_sim_test_live": {
+        "rounds": [
+          {
+            "round": "r01",
+            "top1": 0.9444444444444444,
+            "top3": 0.9861111111111112,
+            "macro_f1": 0.9427350427350428
+          },
+          {
+            "round": "r02",
+            "top1": 1.0,
+            "top3": 1.0,
+            "macro_f1": 1.0
+          },
+          {
+            "round": "r03",
+            "top1": 1.0,
+            "top3": 1.0,
+            "macro_f1": 1.0
+          },
+          {
+            "round": "r04",
+            "top1": 0.9861111111111112,
+            "top3": 0.9861111111111112,
+            "macro_f1": 0.9860139860139859
+          },
+          {
+            "round": "r05",
+            "top1": 0.9861111111111112,
+            "top3": 1.0,
+            "macro_f1": 0.9860139860139862
+          }
+        ],
+        "mean": {
+          "top1": 0.9833333333333334,
+          "top3": 0.9944444444444445,
+          "macro_f1": 0.9829526029526029
+        },
+        "std": {
+          "top1": 0.022821773229381934,
+          "top3": 0.00760725774312728,
+          "macro_f1": 0.023544764675683873
+        },
+        "pooled": {
+          "top1": 0.9833333333333333,
+          "top3": 0.9944444444444445,
+          "macro_f1": 0.9833278507546264
+        }
+      },
+      "train_live_test_sim": {
+        "rounds": [
+          {
+            "round": "r01",
+            "top1": 0.9861111111111112,
+            "top3": 1.0,
+            "macro_f1": 0.9860139860139859
+          },
+          {
+            "round": "r02",
+            "top1": 0.9861111111111112,
+            "top3": 0.9861111111111112,
+            "macro_f1": 0.9860139860139862
+          },
+          {
+            "round": "r03",
+            "top1": 0.9861111111111112,
+            "top3": 1.0,
+            "macro_f1": 0.9860139860139859
+          },
+          {
+            "round": "r04",
+            "top1": 0.9444444444444444,
+            "top3": 1.0,
+            "macro_f1": 0.9458874458874459
+          },
+          {
+            "round": "r05",
+            "top1": 0.9583333333333334,
+            "top3": 1.0,
+            "macro_f1": 0.9574425574425574
+          }
+        ],
+        "mean": {
+          "top1": 0.9722222222222221,
+          "top3": 0.9972222222222221,
+          "macro_f1": 0.9722743922743924
+        },
+        "std": {
+          "top1": 0.019641855032959683,
+          "top3": 0.006211299937499394,
+          "macro_f1": 0.019252165933302572
+        },
+        "pooled": {
+          "top1": 0.9722222222222222,
+          "top3": 0.9972222222222222,
+          "macro_f1": 0.972373858366051
+        }
+      },
+      "gap_top1": {
+        "aware_loro": -0.005555555555555536,
+        "zero_shot": -2.7755575615628914e-17
+      }
+    }
+  },
+  "traffic": {
+    "sim_vs_m0": {
+      "per_site": {
+        "archive": {
+          "bytes_total": 0.34368873197506605,
+          "bytes_up": 2.228726104724516,
+          "bytes_down": 0.19165513926976085,
+          "packets": 0.3156692553677478
+        },
+        "archlinux": {
+          "bytes_total": 2.7708754068263373,
+          "bytes_up": 20.886856864179467,
+          "bytes_down": 1.4897033784389282,
+          "packets": 2.566666666666667
+        },
+        "arxiv": {
+          "bytes_total": 0.19204736914730086,
+          "bytes_up": 2.8694527714100984,
+          "bytes_down": 0.11209866073774487,
+          "packets": 0.1451271186440678
+        },
+        "bitbucket": {
+          "bytes_total": 0.11386675451334141,
+          "bytes_up": 0.9174182754334391,
+          "bytes_down": 0.07070850237146872,
+          "packets": 0.062035206627129816
+        },
+        "codeberg": {
+          "bytes_total": 0.32792120533049945,
+          "bytes_up": 13.90757223059017,
+          "bytes_down": 0.17260542380959426,
+          "packets": 0.368836291913215
+        },
+        "debian": {
+          "bytes_total": 0.1304698815096541,
+          "bytes_up": 21.388432835820897,
+          "bytes_down": 0.07884730939552921,
+          "packets": 0.11741623905825536
+        },
+        "github": {
+          "bytes_total": 0.07996926710816832,
+          "bytes_up": 2.0382677861246132,
+          "bytes_down": 0.050795206075586304,
+          "packets": 0.045317220543806644
+        },
+        "go": {
+          "bytes_total": 0.3652016993120042,
+          "bytes_up": 5.580681144769407,
+          "bytes_down": 0.19288589140187268,
+          "packets": 0.31452124286620164
+        },
+        "python": {
+          "bytes_total": 0.23035660501679775,
+          "bytes_up": 2.946099697143325,
+          "bytes_down": 0.12512549422786934,
+          "packets": 0.16986301369863013
+        },
+        "rust": {
+          "bytes_total": 0.5017074194595206,
+          "bytes_up": 3.8693000562957405,
+          "bytes_down": 0.2922519775088154,
+          "packets": 0.4096774193548387
+        },
+        "ubuntu": {
+          "bytes_total": 0.30660789961752105,
+          "bytes_up": 2.195911185588605,
+          "bytes_down": 0.17594458513193664,
+          "packets": 0.2695266272189349
+        },
+        "wikipedia": {
+          "bytes_total": 0.733304212509214,
+          "bytes_up": 8.013021525378687,
+          "bytes_down": 0.38361234483544016,
+          "packets": 0.7278481012658228
+        }
+      },
+      "mean_over_sites": {
+        "bytes_total": 0.5080013710271188,
+        "bytes_up": 7.2368117064549145,
+        "bytes_down": 0.2780194927670456,
+        "packets": 0.4593753669354432
+      }
+    },
+    "live_vs_m0": {
+      "per_site": {
+        "archive": {
+          "bytes_total": 0.4002622223880358,
+          "bytes_up": 2.5018322015069794,
+          "bytes_down": 0.22972417022303507,
+          "packets": 0.3851073549566012
+        },
+        "archlinux": {
+          "bytes_total": 2.5090378035550365,
+          "bytes_up": 18.23482077542063,
+          "bytes_down": 1.4223138274038893,
+          "packets": 2.275
+        },
+        "arxiv": {
+          "bytes_total": 0.228778321425715,
+          "bytes_up": 3.0461411861517664,
+          "bytes_down": 0.13456767976574235,
+          "packets": 0.1694915254237288
+        },
+        "bitbucket": {
+          "bytes_total": 0.135351982250147,
+          "bytes_up": 0.9318898124856404,
+          "bytes_down": 0.09217306916301085,
+          "packets": 0.07446107502588722
+        },
+        "codeberg": {
+          "bytes_total": 0.3426451506085564,
+          "bytes_up": 13.598931945775709,
+          "bytes_down": 0.19826116617435532,
+          "packets": 0.3767258382642998
+        },
+        "debian": {
+          "bytes_total": 0.1504159319306687,
+          "bytes_up": 20.338619402985074,
+          "bytes_down": 0.1020160655438199,
+          "packets": 0.13190461817084215
+        },
+        "github": {
+          "bytes_total": 0.06206279001629111,
+          "bytes_up": 1.9304993371630579,
+          "bytes_down": 0.04007278287546527,
+          "packets": 0.018603911591667993
+        },
+        "go": {
+          "bytes_total": 0.35340227297355276,
+          "bytes_up": 5.052706800989996,
+          "bytes_down": 0.2058778355286335,
+          "packets": 0.2891566265060241
+        },
+        "python": {
+          "bytes_total": 0.2425064322386978,
+          "bytes_up": 2.851231889989359,
+          "bytes_down": 0.14661670782045408,
+          "packets": 0.18356164383561643
+        },
+        "rust": {
+          "bytes_total": 0.4255568092840747,
+          "bytes_up": 3.60996434603115,
+          "bytes_down": 0.2316337876044347,
+          "packets": 0.3225806451612903
+        },
+        "ubuntu": {
+          "bytes_total": 0.3138048612692872,
+          "bytes_up": 2.0836782572266443,
+          "bytes_down": 0.19669283686753014,
+          "packets": 0.2644970414201183
+        },
+        "wikipedia": {
+          "bytes_total": 0.5924977476862595,
+          "bytes_up": 7.341482859420675,
+          "bytes_down": 0.33596401321034053,
+          "packets": 0.569620253164557
+        }
+      },
+      "mean_over_sites": {
+        "bytes_total": 0.4796935271355269,
+        "bytes_up": 6.7934832345955565,
+        "bytes_down": 0.2779928285150592,
+        "packets": 0.4217258777933861
+      }
+    },
+    "gap_mean_over_sites": {
+      "bytes_total": 0.028307843891591966,
+      "bytes_up": 0.443328471859358,
+      "bytes_down": 2.666425198638578e-05,
+      "packets": 0.03764948914205707
+    }
+  },
+  "what": "aware_loro = nested LORO on each dataset; zero_shot = trained on all m0, tested on each; train_sim_test_live / train_live_test_sim = trained on all of one, tested on all of the other (search on its LORO folds); traffic = per-site median change vs m0, mean over sites (trace bytes and packets as the observer records them)"
+}
