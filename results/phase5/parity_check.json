@@ -2,8 +2,8 @@
   "provenance": {
     "experiment": "parity",
     "label": "LIVE",
-    "created_at": "2026-12-13T13:07:57+00:00",
-    "git_sha": "16f3592057a88018d519811aa9ab22a154cd44fc-dirty",
+    "created_at": "2026-12-13T13:15:50+00:00",
+    "git_sha": "3da6750552ff59988ad7e3b5abc9bc415fad8e94",
     "data_selector": {
       "env": "home-wifi",
       "mode_tag": "parity-m0",
