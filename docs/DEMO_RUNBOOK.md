@@ -37,8 +37,9 @@ Nothing is restarted: the browser, tunnel, observer and console keep running thr
    - **TO** compares the load time with the site's Mode 0 median; its caption says it includes site/network variation.
    - **Shaping delay** reads 0 ms: Mode 1 never holds a packet back.
 4. **2b.** Click **Attacker → Defense-aware**. It enables itself once a model trained on this exact Mode 1 configuration (`m1-<config_id>`) is loaded. The judge picks again, ideally the same site.
-5. After each visit, the browser's own close burst may show up as a short extra segment labelled **"browser close"** on the waveform. It never replaces the page's verdict (ADR-016).
+5. After a visit, the demo browser's own traffic after the page load can show up as an extra segment: a site's late requests (github does this), then the browser closing. On the waveform it is labelled **"after load"**. It never replaces the page's verdict (ADR-016). If a judge asks, it is a classification of the leftover traffic, not of a page.
 6. Switching back to **0 · Off** with the defense-aware attacker selected moves the observer back to the baseline model, because in Mode 0 the baseline *is* the attacker trained on that traffic.
+7. **Rehearsed** (`results/phase7/act2_rehearsal.json`, screenshots `docs/screenshots/p7-act2*`): 2a baseline UNKNOWN on github and python; 2b defense-aware github 79 % and python 93 %, both match. The final guess came 5.58–9.02 s after the click. What to say rests on Exp 2 (`results/exp2/metrics.json`): the not-retrained attacker drops (RF 0.5278, XGB 0.1583 top-1); the retrained one recovers (RF 0.9889, XGB 0.9750); and in its models the cumulative-volume features carry more of the signal than in Mode 0 (`importance_shift.png`).
 
 ## 3. The 3-minute script
 | Time | Act | Operator does | Say (short) |
@@ -46,7 +47,7 @@ Nothing is restarted: the browser, tunnel, observer and console keep running thr
 | 0:00 | Intro | Point at the "What the observer sees" panel | "An eavesdropper on an encrypted VPN-like tunnel sees only *when*, *which way*, and *how big* each packet is. No DNS, no SNI, no IPs, no content." |
 | 0:20 | **Act 1** | Judge clicks a site in **Pick a site** → a fresh browser opens it; wait for the **FINAL** badge (steps above) | "Watch the encrypted waveform… and the observer names the site, with confidence." |
 | 1:00 | **Act 2a** | Switch **Mode 1** (naive padding), judge picks a site | "We pad every packet to fixed sizes and add random dummies. The original attacker is confused." |
-| 1:25 | **Act 2b** | Switch **Attacker → defense-aware**, judge picks again | "But an attacker who retrains on padded traffic gets it back. Volume and burst structure still leak." |
+| 1:25 | **Act 2b** | Switch **Attacker → defense-aware**, judge picks again | "But an attacker who retrains on padded traffic gets it back. Volume and burst structure still leak." (measured: Exp 2, `results/exp2/metrics.json`) |
 | 1:55 | **Act 3** | Switch **Mode 2** (morphing) with the defense-aware attacker, judge picks a site | "Now sites in a group are reshaped toward the same shared templates. Even the retrained attacker is near chance inside the group. These gauges show the bandwidth and time we pay for it." |
 | 2:35 | Close | Click **Results** (top right): every value shows the file it came from | "Every number here comes from our own measurements. Here's the privacy-vs-overhead trade-off." |
 

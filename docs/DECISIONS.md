@@ -286,7 +286,14 @@
       - `collect run --mode-tag m1-<id>` switches live and refuses a tag whose id differs from the running tunnel's or from this checkout's `configs/tunnel.yaml`.
       - It writes the defense config file and re-applies the mode after a stack restart (`ModeMismatch`).
       - `pilot-m1-<id>` keeps a pilot apart, as `pilot-m0` did.
-  11. **The demo browser's close burst is tagged by the console.** Closing a browser sends TLS close_notify alerts, which are application data, so in Mode 1 they start cover traffic. In the pilot two close-burst segments passed the 50-packet floor (78 and 51 packets) and were classified. The console knows when it closed the browser: the next segment starting within `stream.close_burst_window_s` (3 s) gets a console-side `kind: close` truth. The dashboard keeps the page's verdict and labels that segment "the demo browser closing (not a page load)". The observer is unchanged and still label-free. The dataset is unaffected: a recording ends at the page load's cut, and the quality rules reject a trace that contains the close.
+  11. **The demo browser's after-load traffic is tagged by the console.** The demo browser opens exactly one page, so anything it sends after that page load's segment is not a new page load.
+      - That traffic is a site's late requests, then the close burst: TLS close_notify alerts are application data, so in Mode 1 they also start cover traffic.
+      - It can form segments long enough to be kept and classified:
+        - in the pilot, two close bursts of 78 and 51 packets;
+        - in the first Act 2 rehearsal, a 77-packet github segment that started *before* the browser closed. Its verdict (ARCHLINUX 76 %) replaced the page's (GITHUB 99 %, match). A close-only tag had missed it.
+      - So from the page-load segment on, every later segment of that visit gets a console-side `kind: after` truth. That holds while the visit runs, and for segments starting within `stream.close_burst_window_s` (3 s) of the browser closing.
+      - The dashboard keeps the page's verdict, leaves these segments out of "Recent page loads", and labels them "after load".
+      - The observer is unchanged and still label-free. The dataset is unaffected: a recording ends at the page load's cut, and the quality rules reject a trace that contains the close.
 - **Known limitation: TCP can merge records.** What Mode 1 guarantees on the wire is that every TLS record is a bucket. A record normally travels alone as one TCP segment, but when the sender is congestion-window-limited the kernel packs queued records into MSS-sized segments.
   - Observed: 1 of 784 and 1 of 3095 up-direction packets in full-speed 1 MB / 4 MB uploads to the test origin. Downloads and page workloads were all on buckets. Terminal-only probe, not saved.
   - Pacing writes on the kernel's unsent queue would avoid it, but asyncio's SSL transport doesn't expose that cleanly, and it would add delay to a deliberately naive mode.
@@ -295,3 +302,14 @@
   - The dashboard's Mode 1 button and Defense-aware button enable themselves (supported modes, loaded pairs).
   - Mode 2 (P9) plugs into the same shaper. It will add a release queue (and so a non-zero shaping delay) and a `template` CONTROL op.
   - Changing Mode 1's code means bumping `ALGO`, which makes a new tag and needs a new dataset.
+- **Evidence:**
+  - Tests: `tests/unit/test_shaper.py` (policy properties), `tests/unit/test_tunnel_modes.py`, `tests/integration/test_mode_switching.py`, `tests/live/test_mode1_browsing.py` (12/12 monitored sites load in Mode 1), and the console's after-load tagging in `tests/unit/test_console_stream.py`.
+  - Mode 0 unchanged: `results/phase7/mode0_regression.json` (pass).
+  - Mode 1 dataset `m1-62992b9a`: 460/460 OK in 472 attempts (`results/dataset/report_m1-62992b9a.json`); max shaping delay over its visits 0.0 ms (`results/exp2/overhead_m1.json`).
+  - Packet sizes: up 89 290 of 89 300 and down 634 594 of 634 689 Mode 1 packets on a bucket size (`results/phase7/mode1_size_hist.json`).
+  - **Exp 2** (`results/exp2/metrics.json`, closed-world top-1, mean ± std):
+    - RF: 1.0000 ± 0.0000 on Mode 0 → 0.5278 ± 0.0295 on Mode 1 not retrained → 0.9889 ± 0.0152 retrained;
+    - XGB: 0.9944 ± 0.0124 → 0.1583 ± 0.0158 → 0.9750 ± 0.0228;
+    - shuffled-label controls 0.0833 (RF) and 0.0750 (XGB) vs chance 0.0833.
+    - Naive padding stops an attacker who doesn't retrain, and an attacker who retrains gets almost all of it back.
+  - **Act 2 rehearsal** (`results/phase7/act2_rehearsal.json`, LIVE, 4 dashboard visits, nothing restarted): baseline UNKNOWN on github and python; defense-aware github 79 % and python 93 %, both match; 0 browser console errors.
