@@ -42,3 +42,18 @@ def exp4_command() -> None:
                 f"FPR {m['fpr']:.4f} ± {s['fpr']:.4f}, precision {m['precision']:.4f}"
             )
     typer.echo("wrote results/exp4/metrics.json + " + ", ".join(report["figures"]))
+
+
+@eval_app.command("latency")
+def latency_command() -> None:
+    """Feature extraction + predict per trace, warm, for the models in configs/live.yaml."""
+    from cipherpeek.eval import latency
+
+    report = latency.run(load_experiments_config().latency, load_models_config())
+    for r in report["models"]:
+        t = r["total_ms"]
+        typer.echo(
+            f"{r['algo']}/{r['stage']}: p50 {t['p50']:.2f} ms, p95 {t['p95']:.2f} ms, "
+            f"max {t['max']:.2f} ms over {r['n_traces']} traces"
+        )
+    typer.echo(f"wrote {report['file']}")
