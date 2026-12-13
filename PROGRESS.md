@@ -4,9 +4,9 @@
 > Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
 ## Current status
-- **Current phase:** none in progress. Phase 7 is ✅ (2026-12-14).
-- **Next action:** start **Phase 8 — Mode 2 design + offline simulator + templates** (`docs/BUILD_PLAN.md` → "Phase 8").
-- **Last updated:** 2026-12-14 (Phase 7 session)
+- **Current phase:** 🟡 Phase 8 — Mode 2 design + offline simulator + templates (started 2026-12-14).
+- **Next action:** continue Phase 8 from its first unchecked task in `docs/BUILD_PLAN.md`.
+- **Last updated:** 2026-12-14 (Phase 8 session)
 
 ## Phase tracker
 | Phase | Title | Status | Tag | Completed |
@@ -19,7 +19,7 @@
 | 5 | Live inference (Mode 0 vertical slice) | ✅ | `phase-05-done` | 2026-12-13 |
 | 6 | SOC dashboard | ✅ | `phase-06-done` | 2026-12-13 |
 | 7 | Shaping engine + Mode 1 + live switching + Exp 2 | ✅ | `phase-07-done` | 2026-12-14 |
-| 8 | Mode 2 design + offline simulator + templates | ⬜ | — | — |
+| 8 | Mode 2 design + offline simulator + templates | 🟡 | — | — |
 | 9 | Mode 2 live + Exp 3 | ⬜ | — | — |
 | 10 | Evaluation harness + results write-up | ⬜ | — | — |
 | 11 | Demo hardening & delivery | ⬜ | — | — |
