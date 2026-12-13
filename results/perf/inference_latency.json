@@ -1,0 +1,142 @@
+{
+  "provenance": {
+    "experiment": "latency",
+    "label": "LIVE",
+    "created_at": "2026-12-13T12:05:06+00:00",
+    "git_sha": "d4191c1f2275459b80f5dcdd9ce235f070650790",
+    "data_selector": {
+      "env": "home-wifi",
+      "mode_tag": "m0",
+      "kind": [
+        "monitored",
+        "unmonitored"
+      ],
+      "status": "ok"
+    },
+    "data_hash": "54f5a23c752d9b2e3b263af649eb5766b8b7b77730bacfe2836346e9ab05627c",
+    "n_traces": 560,
+    "versions": {
+      "feature": "1-76cb6a8f",
+      "segmenter": "1-9fc426e9",
+      "cipherpeek": "0.1.0",
+      "sklearn": "1.10.0",
+      "xgboost": "3.4.1",
+      "numpy": "2.5.5"
+    },
+    "seeds": {
+      "cv": 0,
+      "search": 0,
+      "model": 0
+    }
+  },
+  "what": "per trace: (truncate +) feature extraction + predict_proba on that one trace, single-threaded, warm; excludes capture, segmentation and WebSocket delivery (P5 measures end to end)",
+  "warmup_traces": 20,
+  "machine": {
+    "system": "Darwin",
+    "machine": "arm64",
+    "python": "3.12.14",
+    "cpu_count": 12
+  },
+  "models": [
+    {
+      "model_id": "m0-baseline-rf-final-e9f480e2",
+      "algo": "rf",
+      "stage": "final",
+      "truncate_n": null,
+      "n_traces": 560,
+      "total_ms": {
+        "p50": 10.135062504559755,
+        "p95": 11.008775006484939,
+        "max": 26.958207992720418,
+        "mean": 10.25043860198431
+      },
+      "extract_ms": {
+        "p50": 0.30291700386442244,
+        "p95": 0.532423239928903,
+        "max": 0.8982919971458614,
+        "mean": 0.328734801639387
+      },
+      "predict_ms": {
+        "p50": 9.79985400044825,
+        "p95": 10.601914895232765,
+        "max": 26.618042000336573,
+        "mean": 9.921703800344924
+      }
+    },
+    {
+      "model_id": "m0-baseline-rf-early-0c0f0c43",
+      "algo": "rf",
+      "stage": "early",
+      "truncate_n": 50,
+      "n_traces": 560,
+      "total_ms": {
+        "p50": 10.0246665024315,
+        "p95": 10.65275210130494,
+        "max": 11.761042012949474,
+        "mean": 10.098285341285061
+      },
+      "extract_ms": {
+        "p50": 0.2523750008549541,
+        "p95": 0.372887501725927,
+        "max": 0.5531249917112291,
+        "mean": 0.26972030004149666
+      },
+      "predict_ms": {
+        "p50": 9.76447899302002,
+        "p95": 10.302744350337887,
+        "max": 11.443667011917569,
+        "mean": 9.828565041243564
+      }
+    },
+    {
+      "model_id": "m0-baseline-xgb-final-dc757ea8",
+      "algo": "xgb",
+      "stage": "final",
+      "truncate_n": null,
+      "n_traces": 560,
+      "total_ms": {
+        "p50": 0.3337914968142286,
+        "p95": 0.538352094736183,
+        "max": 0.7131250022212043,
+        "mean": 0.36124277100628077
+      },
+      "extract_ms": {
+        "p50": 0.22341699514072388,
+        "p95": 0.42831460086745204,
+        "max": 0.5162080051377416,
+        "mean": 0.24812319089895546
+      },
+      "predict_ms": {
+        "p50": 0.10799999290611595,
+        "p95": 0.13741730435867774,
+        "max": 0.268749994575046,
+        "mean": 0.11311958010732528
+      }
+    },
+    {
+      "model_id": "m0-baseline-xgb-early-ccce2f5c",
+      "algo": "xgb",
+      "stage": "early",
+      "truncate_n": 50,
+      "n_traces": 560,
+      "total_ms": {
+        "p50": 0.3721670000231825,
+        "p95": 0.464204143645474,
+        "max": 9.347416998934932,
+        "mean": 0.4164218961055407
+      },
+      "extract_ms": {
+        "p50": 0.20245800260454416,
+        "p95": 0.23705175262875847,
+        "max": 1.8490419897716492,
+        "mean": 0.21482568899955368
+      },
+      "predict_ms": {
+        "p50": 0.16754199896240607,
+        "p95": 0.2242856979137282,
+        "max": 8.178750009392388,
+        "mean": 0.20159620710598705
+      }
+    }
+  ]
+}
