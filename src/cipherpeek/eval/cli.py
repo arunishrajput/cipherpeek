@@ -1,4 +1,7 @@
-"""`cipherpeek eval exp1|exp4|latency`: regenerate results/ from stored traces."""
+"""`cipherpeek eval exp1|exp4|latency|parity|live-e2e`: regenerate results/ (live-e2e browses)."""
+
+import logging
+from typing import Annotated
 
 import typer
 
@@ -57,3 +60,56 @@ def latency_command() -> None:
             f"max {t['max']:.2f} ms over {r['n_traces']} traces"
         )
     typer.echo(f"wrote {report['file']}")
+
+
+@eval_app.command("parity")
+def parity_command() -> None:
+    """Task 5.6: the live m0 models on headed demo-browser visits vs the headless control."""
+    from cipherpeek.eval import parity
+
+    report = parity.run(load_experiments_config().parity)
+    for key, groups in report["results"].items():
+        typer.echo(
+            f"{key}: "
+            + "; ".join(
+                f"{g} correct {r['correct']}/{r['n']} (unknown {r['unknown']}, wrong "
+                f"{r['wrong_site']}, top-1 {r['top1_match']}/{r['n']})"
+                for g, r in groups.items()
+            )
+        )
+    f = report["flag_rule"]
+    typer.echo(
+        f"flag rule ({f['primary']}): headless - headed = {f['drop']}, flag_drop "
+        f"{f['flag_drop']} -> flagged {f['flagged']}"
+    )
+    typer.echo(f"wrote {report['file']}")
+
+
+@eval_app.command("live-e2e")
+def live_e2e_command(
+    env: Annotated[str, typer.Option("--env", help="network environment tag, e.g. home-wifi")],
+) -> None:
+    """Task 5.7: every monitored site once through the headed demo launcher, live (needs make up
+    + internet); writes results/phase5/live_e2e_<tag>.json + results/perf/live_latency.json."""
+    from cipherpeek.collector.config import load_collector_config, load_sites
+    from cipherpeek.common.logs import setup_logging
+    from cipherpeek.eval import live_e2e
+
+    setup_logging(None)
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    report = live_e2e.run(
+        load_experiments_config().live_e2e, load_collector_config(), load_sites(), env
+    )
+    for stage, c in report["summary"].items():
+        typer.echo(
+            f"{stage}: correct {c['correct']}/{c['n']}, wrong {c['wrong_site']}, unknown "
+            f"{c['unknown']}, missing {c['missing']}, in top-3 {c['in_top3']}/{c['n']}"
+        )
+    lat = report["latency"]
+    for stage, st in lat["stages"].items():
+        if st:
+            typer.echo(
+                f"latency {stage}: p50 {st['p50']:.1f} ms, p95 {st['p95']:.1f} ms, max "
+                f"{st['max']:.1f} ms (n={st['n']}; target < {lat['target_ms']:g} ms)"
+            )
+    typer.echo(f"wrote {report['file']} + {report['latency_file']}")

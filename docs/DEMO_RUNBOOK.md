@@ -35,8 +35,8 @@ Wait for each prediction (final badge) before switching modes. Mode switches app
 |---|---|---|
 | A. Live (venue Wi-Fi) | normal | as above |
 | A′. Live (phone hotspot) | venue Wi-Fi blocks/throttles | switch the Mac's Wi-Fi to the hotspot; `make preflight` |
-| B. Replay (Docker) | no usable internet | dashboard → Source: **Replay** → choose the act playlist (the **REPLAY** banner shows) |
-| C. Replay (host only) | Docker broken | `uv run cipherpeek observer serve --source replay` + `uv run cipherpeek console serve` |
+| B. Replay (Docker) | no usable internet | dashboard → Source: **Replay** → choose the act playlist (the **REPLAY** banner shows). Until P6: `curl -s -XPOST 127.0.0.1:7002/source -H 'content-type: application/json' -d '{"kind":"replay","playlist":"<act>"}'` |
+| C. Replay (host only) | Docker broken | `make down` (if anything is half up), then `uv run cipherpeek observer serve --source replay --playlist data/playlists/<act>.json [--loop]` + `uv run cipherpeek console serve` (P6). Playlists come from `uv run cipherpeek demo playlist <act> --env home-wifi --sites …` |
 | D. Video | laptop/projector failure | play the backup video |
 
 Always say it out loud when you're in replay: "This is a recorded session replayed through the same pipeline."

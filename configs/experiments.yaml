@@ -21,3 +21,19 @@ exp4:                            # open world, Mode 0 (EXPERIMENTS "Exp 4")
 latency:                         # task 4.9: feature extraction + predict per trace, warm
   selector: {env: home-wifi, mode_tag: m0, kinds: [monitored, unmonitored]}
   warmup: 20                     # traces run (untimed) before timing starts
+
+parity:                          # task 5.6 (ADR-011): the live models on headed demo-browser visits vs an
+                                 #   interleaved headless control, both from scripts/collect_parity.sh
+  selector: {env: home-wifi, mode_tag: parity-m0}   # kind parity, status ok; never trained on
+  model: {mode_tag: m0, attacker: baseline}          # the live models (configs/live.yaml)
+  algos: [rf, xgb]
+  primary_algo: rf               # the live default (configs/observer.yaml inference.default_model)
+  flag_drop: 0.10                # fixed before the parity data was seen: flag when the headed
+                                 #   correct-at-τ rate of the primary final model is more than this
+                                 #   below the headless control's (then tell the user + an ADR)
+
+live_e2e:                        # task 5.7: every monitored site through the demo launcher, live
+  model: {mode_tag: m0, attacker: baseline, algo: rf}
+  visits: 1                      # per monitored site (small n: reported as counts, EXPERIMENTS §3.5)
+  latency_target_ms: 100         # NFR-1: segment cutoff (or the early model's n reached) -> prediction
+  wait_final_s: 5                # after the browser closes, wait this long for the final prediction

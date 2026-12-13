@@ -52,10 +52,48 @@ class LatencyConfig(StrictModel):
     warmup: int
 
 
+class ModelRef(StrictModel):
+    mode_tag: str
+    attacker: str
+
+
+class ParitySelector(StrictModel):
+    env: str
+    mode_tag: str
+
+
+class ParityConfig(StrictModel):
+    selector: ParitySelector
+    model: ModelRef
+    algos: tuple[Algo, ...]
+    primary_algo: Algo
+    flag_drop: float
+
+    @field_validator("flag_drop")
+    @classmethod
+    def _fraction(cls, v: float) -> float:
+        if not 0 < v < 1:
+            raise ValueError("flag_drop is a fraction in (0, 1)")
+        return v
+
+
+class LiveModelRef(ModelRef):
+    algo: Algo
+
+
+class LiveE2EConfig(StrictModel):
+    model: LiveModelRef
+    visits: int
+    latency_target_ms: float
+    wait_final_s: float
+
+
 class ExperimentsConfig(StrictModel):
     exp1: Exp1Config
     exp4: Exp4Config
     latency: LatencyConfig
+    parity: ParityConfig
+    live_e2e: LiveE2EConfig
 
 
 def load_experiments_config(path: str | Path = "experiments") -> ExperimentsConfig:

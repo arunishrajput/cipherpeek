@@ -112,6 +112,20 @@ class Apis:
             rec = self.record(trace_id)
         return rec
 
+    def models(self) -> dict[str, Any]:
+        return self._get(f"{self.observer}/models")
+
+    def set_model(self, mode_tag: str, attacker: str, algo: str) -> dict[str, Any]:
+        """Hot-swap the observer's active model pair (it applies from the next segment)."""
+        body = {"mode_tag": mode_tag, "attacker": attacker, "algo": algo}
+        try:
+            r = self.http.post(f"{self.observer}/model", json=body)
+        except httpx.HTTPError as exc:
+            raise InfraError(f"POST /model: {exc}") from exc
+        if r.status_code != 200:
+            raise InfraError(f"POST /model: HTTP {r.status_code} {r.text[:200]}")
+        return r.json()
+
     def wait_no_active_recording(self, max_wait_s: float, poll_s: float) -> None:
         """A previous run may have left a recording armed (e.g. after a crash): let it expire."""
         deadline = time.monotonic() + max_wait_s

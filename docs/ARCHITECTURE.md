@@ -233,24 +233,46 @@ mux (real frames) ──► Shaper[policy] ──► TLS writer ──► TCP
 - **Training traces are cut by the live segmenter itself.** The collector *arms* the observer's recording API, and the observer writes the next complete segment to disk (§10).
 - **Early prediction:** `features.truncate(trace, n)` (first `n` packets) is used both for training the early-prefix model and for live early predictions. `n` is `early_n` in `configs/models.yaml` (50 = `min_packets`, so every kept segment reaches it) and is recorded in the early model's meta, which is where live use reads it (P4, §13).
 
-## 10. Observer service & live inference (P2 skeleton — final; P5 completes it)
-Pipeline: `Source (Live | Replay) → Segmenter → recorder + WS` (P2). P5 adds `→ [early: truncate+features+early model] → [final: features+model] → top-3 + unknown → WS`.
+## 10. Observer service & live inference (P2 + P5 — final, ADR-014)
+Pipeline: `Source (live capture | replay) → Segmenter → recorder + inference (early, final) → WS`.
+
+**Sources.** `live` is the capture (§7). `replay` (`cipherpeek.observer.replay`) plays a **label-free playlist**: a JSON file `{"playlist_version": 1, "items": ["traces/<env>/<tag>/<round>/<id>.parquet", …]}` (OK traces only, validated by `parse_rel_path`). The observer never reads the index, so operator-side tools choose traces and write playlists (`cipherpeek demo playlist`, §11). Exactly one source feeds the pipeline:
+- The live capture keeps running while replay is active. Its packets are counted (`live_ignored`), not segmented, so `/health` and `/idle` keep describing the real tunnel.
+- A switch finishes the open segment (`end_reason: eof`) and starts a fresh segmenter whose ids continue.
+- Recording is refused (409) while replaying, and a switch is refused (409) while a recording is armed, so a replay can never become a new trace.
+- **Replay clock.** Virtual times start at 0.0. Each later trace starts `replay.gap_s` (> `idle_gap_s`) after the previous trace's last packet, so every trace is cut as exactly one segment, as when it was recorded. Playback is paced at `speed` (1 = real time). The tick loop uses the replay's `now()`, which is capped at the next packet still to be emitted, so a tick can't cut a trace early (the invariant the live ticker keeps with its lag). Replayed predictions equal offline predictions on the same files (unit test).
+
+**Inference** (`cipherpeek.observer.inference`):
+- At start-up every `configs/live.yaml` pair (final + early) is loaded through `registry.load` with the running FEATURE_VERSION and segmenter version. An entry that fails to load is reported in `/models` with its error and never used; the observer still captures and records. The service refuses a model bank that was checked against a different segmenter.
+- The pair active when a segment **starts** is bound to it, so a hot swap (`POST /model`) applies from the next segment.
+- **Early:** once the open segment holds the early model's `truncate_n` packets (from its meta, 50), that prefix is predicted. **Final:** when a kept segment closes, the whole segment is predicted. Discarded (short) segments get no prediction.
+- A prediction takes the training path exactly: `to_trace` → (`truncate`) → `tabular.extract` → `predict_proba` → `models.metrics.ow_decision`. **Unknown** if the argmax is `unmonitored` or the best monitored probability < τ (τ from the meta, EXPERIMENTS §3.2). The top-3 lists monitored sites only.
+- Predictions run inline in the event loop (RF ≈ 10 ms offline, `results/perf/inference_latency.json`). The capture queue absorbs packets meanwhile, and a model error is logged and counted, never fatal.
+- **Latency.** `latency_ms` runs from the trigger (the n-th packet processed, or the cutoff) to the prediction being handed to the broadcaster (`time.perf_counter`). `cutoff_lag_ms` (final only) is how long after the silence deadline (last packet + `idle_gap_s`, or the duration cap) the cut was made. The cut is made by a tick `tick_lag_s` behind the clock, or by the next packet, so this lag is by design (ADR-004) and separate from NFR-1's target (`results/perf/live_latency.json`). What a user waits for after the page's last packet is `idle_gap_s` + cutoff lag + inference latency.
+- The default pair is `inference.default_model` in `configs/observer.yaml` (m0 / baseline / rf, ADR-014).
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /health` | 200 while capturing, else 503 (the compose healthcheck) |
-| `GET /status` | capturing, iface, source, `now` (observer clock), idle seconds, capture counters (packets/bytes per direction, zero-payload, foreign, unparsed, queue drops), pipeline lag, segmenter state + parameters + version, active recording, WS clients/drops, loaded models (`[]` until P5) |
-| `GET /idle` | seconds since the last payload-carrying tunnel packet the observer has **parsed** (or since the capture started). Packets still in the capture pipe aren't counted yet, so callers confirm silence with a second reading one drain margin later (`tests/integration/stackutil.py: wait_observer_idle`) |
-| `POST /record/arm {trace_id, rel_path, timeout_s}` | write the next **kept** segment that **starts after arming** to `data/<rel_path>`. `rel_path` must be a valid trace path ending in `<trace_id>.parquet`. One recording at a time, trace ids are single-use, existing files are never overwritten (409). Discarded segments are skipped; no start within `timeout_s` → `timeout`. No labels are involved |
+| `GET /health` | 200 while capturing (live observer) or running (host-only replay), else 503 (the compose healthcheck); includes `source` |
+| `GET /status` | capturing, iface, `source`, `now`, idle seconds, capture counters (packets/bytes per direction, zero-payload, foreign, unparsed, queue drops), `live_ignored`, pipeline lag, segmenter state + parameters + version, active recording, WS clients/drops, `replay` progress, active `model`, loaded `models` (ids), `predictions` counts, `runtime` (system, machine, python, CPU count; no host name) |
+| `GET /idle` | seconds since the last payload-carrying tunnel packet the observer has **parsed** (or since the capture started; `null` without a live capture). Packets still in the capture pipe aren't counted yet, so callers confirm silence with a second reading one drain margin later (`tests/integration/stackutil.py: wait_observer_idle`) |
+| `POST /record/arm {trace_id, rel_path, timeout_s}` | write the next **kept** segment that **starts after arming** to `data/<rel_path>`. `rel_path` must be a valid trace path ending in `<trace_id>.parquet`. One recording at a time, trace ids are single-use, existing files are never overwritten (409); 409 while replaying. Discarded segments are skipped; no start within `timeout_s` → `timeout`. No labels are involved |
 | `GET /record/{trace_id}` | state (`armed`/`recording`/`writing`/`done`/`timeout`/`error`) + `n_packets`, `bytes_out/in`, `duration_s`, `cap_hit`, `end_reason`, `started_at` (observer clock), `segmenter_version`, `skipped_short` |
-| `POST /model {mode_tag, attacker}` · `GET /models` | hot-swap the active model (all configured models preloaded) — P5 |
-| `POST /source {kind: live\|replay, …}` | switch the source; every WS message carries `source` — P5 |
-| `WS /ws/events` | `hello {segmenter_version}`; `packets {events: [[t, direction, length], …]}` batched every `ws_batch_interval_s` (or at `ws_batch_max_events`); `segment_start {seg_id, t}`; `segment_end {seg_id, kept, start_t, n_packets, bytes_out, bytes_in, duration_s, cap_hit, end_reason, segmenter_version}`. Segment messages flush pending packets first, so the order is exact. A client that falls behind loses messages (`ws.dropped`), never the pipeline. P5 adds predictions `{top3:[{label,p}], unknown, stage: early\|final, latency_ms, model_id, source}` |
+| `GET /models` | `{active, swaps, models: [{mode_tag, attacker, algo, loaded, active, final: {model_id, threshold, truncate_n, n_classes}, early: {…}, error}]}` |
+| `POST /model {mode_tag, attacker, algo?}` | hot-swap the active pair (`algo` defaults to the current one); applies from the next segment. 404 for a pair that isn't loaded, 409 when no models are loaded |
+| `GET /source` · `POST /source {kind: live}` · `POST /source {kind: replay, playlist \| items, speed?, loop?, gap_s?}` | the active source; switch it. `playlist` is a plain file name in `replay.playlist_dir` (`data/playlists/`); `items` lists trace paths inline. 422 for an invalid request (unsafe name or path, speed above `replay.max_speed`, `gap_s` ≤ `idle_gap_s`), 404 for a missing playlist or trace file, 409 for a conflict (recording armed; `live` without a capture) |
+| `WS /ws/events` | see below |
 
-- `cipherpeek observer tail [--packets] [--count N]` prints this stream (debug).
-- **Unknown rule** (P5): output "unknown" if the top class is `unmonitored` or max monitored probability < threshold. The threshold is in each model's meta, chosen by `cipherpeek train` (P4, best F1 on the validation folds); Exp 4 evaluates the rule on held-out folds.
-- **Latency target:** < 100 ms from segment cutoff to prediction (NFR-1), measured and stored in `results/perf/` (P5).
-- The observer can also run **on the host** with `--source replay`, for when Docker is down (fallback ladder, `DEMO_RUNBOOK.md`) — P5.
+**WebSocket messages** (every one carries `type` and `source`: `live` \| `replay`):
+- `hello {segmenter_version, model}`.
+- `packets {events: [[t, direction, length], …]}`, batched every `ws_batch_interval_s` (or at `ws_batch_max_events`). In replay, `t` is the virtual time.
+- `segment_start {seg_id, t}` and `segment_end {seg_id, kept, start_t, n_packets, bytes_out, bytes_in, duration_s, cap_hit, end_reason, segmenter_version}`.
+- `prediction {seg_id, stage: early|final, n_packets, top3: [{label, p}], unknown, p_unmonitored, threshold, model_id, mode_tag, attacker, algo, latency_ms, cutoff_lag_ms (final)}`.
+- `model {mode_tag, attacker, algo, final, early}` after a swap; `source {kind, live_available, replay}` after a switch; `replay_item {item, n_items, loop, trace_id}` before each replayed trace (the opaque id lets operator-side tools join their own labels).
+- Segment and control messages flush pending packets first, so the order is exact. A client that falls behind loses messages (`ws.dropped`), never the pipeline.
+
+- `cipherpeek observer tail [--packets] [--count N]` prints this stream, including predictions (debug, and the P5 acceptance check).
+- **Host-only replay** (fallback ladder rung C, `DEMO_RUNBOOK.md`): `uv run cipherpeek observer serve --source replay [--playlist data/playlists/<name>.json] [--speed S] [--loop]` runs with no capture at all (Docker can be stopped) and binds `127.0.0.1` by default. `POST /source` can start or change the replay later.
 
 ## 11. Collector & browser launcher (P3 — final, ADR-011, ADR-012)
 Host-side package `cipherpeek.collector` (CLI `cipherpeek collect …` / `cipherpeek data …`). It talks to the stack only over the client (:7001) and observer (:7002) HTTP APIs, and to sites only through the SOCKS5 proxy (:1080).
@@ -267,9 +289,11 @@ Host-side package `cipherpeek.collector` (CLI `cipherpeek collect …` / `cipher
 | `probe` | `collect probe`: candidate sites × N visits → `results/phase3/site_probe.json` |
 | `leakcheck` | `collect leakcheck`: net-log idle browser + visits → `results/phase3/leakcheck.json` |
 | `report` / `pack` | `data report` → `results/dataset/report_<tag>.json` + PNGs; `data pack` / `data unpack` (`.tar.zst` + sha256, `DATASET.md` §9) |
+| `demo` (P5) | `demo visit <site_id\|https://…>`: the same launcher, **headed**, fresh profile; waits for a quiet tunnel, closes once the observer's segmenter has cut a kept segment (dwell bounds as in collection). It arms no recording and gives the observer no label. `demo playlist`: index selection → label-free replay playlist (§10); the play order (answer key) is printed to the terminal only |
 
 - **Clock:** observer timestamps (`started_at`) are converted to the host clock with an offset measured at session start (lowest-RTT `/status` sample).
 - **Segmenter parameters** (`idle_gap_s`, version) are read from the observer's `/status`, never copied. The confirm-idle margin `idle_confirm_s` equals the observer's `tick_lag_s` (unit test).
+- **Parity runs (P5, ADR-011/014):** `collect run --kind parity --headed` labels lines `kind: parity` under their own tag (`parity-m0`), and every index line now records the browser mode (`headless`; older lines are `null` = headless). `scripts/collect_parity.sh` alternates headed and headless rounds in one session; `cipherpeek eval parity` scores the live models on them.
 - **Import rules:** the collector is operator-side. The observer path never imports it (`tests/threat_model/test_import_boundaries.py`), and it never hands the observer a label: only a random trace id and a label-free path.
 
 ## 12. Features & models (P4 — final, ADR-013)
@@ -303,7 +327,7 @@ Host-side package `cipherpeek.collector` (CLI `cipherpeek collect …` / `cipher
 - `meta.json`: `model_id`, `created_at`, `git_sha`, `algo`, `stage` (final | early), `truncate_n`, `attacker` (`baseline` = trained on m0 | `aware` = trained on the defended mode), `train_mode_tag`, `data_selector`, `data_hash`, `n_traces`, `versions` (feature, segmenter, cipherpeek, sklearn, xgboost, numpy), `feature_names`, `classes`, `unmonitored_class`, `open_world` (`threshold`, `rule`, `validation_at_threshold`, `folds`), `params`, `search` (metric, configs scored, best), `seeds`, `cv_metrics` (paths of the Exp 4 / Exp 1 results).
 - `registry.load(model_id, segmenter_version)` refuses a model whose `FEATURE_VERSION` or segmenter version differs from the running ones, or whose class count doesn't match its meta.
 - **`configs/live.yaml`** (written by `cipherpeek train`) maps `(mode_tag, attacker, algo)` → `final` + `early` model ids; `threshold_source: model_meta`. The threshold **and the early model's n** are read from each model's meta, so live use can never disagree with training. `cipherpeek models check` loads every entry with the live version checks (segmenter version from `configs/observer.yaml`); `cipherpeek models list` lists the registry.
-- Which algorithm the live observer runs by default is P5's choice.
+- **Live default (P5, ADR-014):** `configs/observer.yaml` → `inference.default_model` = m0 / baseline / **rf**; XGB is one `POST /model` away.
 
 ## 14. Console & dashboard (P6)
 - **Console backend** (host, FastAPI, `:8080`): subscribes to observer WS, polls client `/status` and exit `/stats`, and fans one WS out to the UI (packets ~20 Hz, counters ~2 Hz). REST: `POST /api/mode`, `POST /api/attacker`, `POST /api/visit {site_id}` (launches the shared browser launcher, headed), `POST /api/source`, `GET /api/results`, `GET /api/sites`. If a component is down, its panel shows "disconnected" instead of crashing.
@@ -321,12 +345,12 @@ Host-side package `cipherpeek.collector` (CLI `cipherpeek collect …` / `cipher
 | File | Contents | Created |
 |---|---|---|
 | `configs/tunnel.yaml` | ports, IPs, frame sizes, Mode 1/2 params, netem | P1 (P7, P9) |
-| `configs/observer.yaml` | capture (subnet, endpoints, port, snaplen, buffers), segmenter params, service (port, data dir, ticks, WS batching, recording limits) | P2 |
+| `configs/observer.yaml` | capture (subnet, endpoints, port, snaplen, buffers), segmenter params, service (port, data dir, ticks, WS batching, recording limits), inference (default model pair), replay (gap, speed, max speed, playlist dir) | P2 (P5) |
 | `configs/sites.yaml` | monitored + unmonitored sites (id, url, kind, notes) | P3 |
 | `configs/collector.yaml` | browser flags/prefs, timeouts, dwell, quality thresholds, rounds, seeds | P3 |
 | `configs/models.yaml` | `early_n`, seeds, search budget + metrics, algorithms + search spaces (the feature set itself is versioned code) | P4 |
 | `configs/live.yaml` | `(mode_tag, attacker, algo)` → final + early model ids, written by `cipherpeek train`; thresholds and early n come from model meta | P4 (P5 reads it) |
-| `configs/experiments.yaml` | experiment definitions: data selectors, algorithms, variants, figure options | P4 |
+| `configs/experiments.yaml` | experiment definitions: data selectors, algorithms, variants, figure options; P5: `parity` (selector, models, pre-registered flag rule) and `live_e2e` (model, visits, NFR-1 target) | P4 (P5) |
 | `configs/mode2_points.yaml` | chosen Mode 2 operating points | P8 |
 
 ## 17. Repository layout
@@ -346,11 +370,11 @@ cipherpeek/
 │   ├── common/                       # config, schema (PacketEvent, TRACE_COLUMNS), tracestore, paths, logging
 │   ├── tunnel/                       # framing, client (socks5, mux), exit, shaper, policies/, control_api, certs
 │   ├── capture/                      # tcpdump|tshark source, iface detection (ONLY code that sees IPs)
-│   ├── observer/                     # segmenter, sources (live/replay), pipeline, inference, api
-│   ├── collector/                    # browser launcher, visit, quality, rounds, leakcheck, report/pack
+│   ├── observer/                     # segmenter, recorder, replay, inference, service, api, tail
+│   ├── collector/                    # browser launcher, visit, quality, rounds, leakcheck, report/pack, demo
 │   ├── features/                     # tabular, sequence, truncate
 │   ├── models/                       # dataset, cv, train, registry
-│   ├── eval/                         # exp1..exp5, simulate_mode2, plots, report
+│   ├── eval/                         # exp1..exp5, latency, parity, live_e2e, simulate_mode2, plots, report
 │   └── console/                      # aggregator, api, demo-visit bridge
 ├── dashboard/web/                    # React + Vite + TS (dist/ gitignored)
 ├── tests/{unit,threat_model,integration,live}/

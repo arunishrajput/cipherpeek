@@ -54,6 +54,7 @@ Verified on Chromium 160.0.8195.19 (Playwright 1.66) by the launcher preflight a
 - Each round is tagged with `env` (network environment, e.g. `home-wifi`, `venue`) and each line with its collection time. Collecting later rounds (site drift) appends `--first-round 6 …` without disturbing old ones.
 - Labels (`site_id`) come from the collector's slot plan, never from the traffic.
 - The P3 pilot used the tag `pilot-m0` (mode 0), kept apart from `m0`.
+- The P5 parity check (ADR-011/014) uses the tag `parity-m0` (mode 0) with `kind: parity`: 12 monitored sites × 1 visit per round, rounds alternating headed / headless in the order H L L H H L (`scripts/collect_parity.sh`, `collect run --kind parity [--headed]`). It is never trained on (training selects kinds monitored/unmonitored of one tag).
 
 ## 5. Quality & quarantine (FR-C4) — final (P3, `cipherpeek.collector.quality`)
 Rules run in this order; the first failing one names the reason. Thresholds live in `configs/collector.yaml: quality`.
@@ -94,6 +95,7 @@ data/
 ├── quarantine/<env>/<mode_tag>/<round_id>/<trace_id>.parquet
 ├── index.jsonl                                             # one JSON object per slot attempt (append-only, fsynced)
 ├── probe/phase3/<run_id>/visits.jsonl                      # site-probe attempts (same schema), never part of a dataset
+├── playlists/<name>.json                                    # replay playlists (P5): trace paths only, no labels
 └── archives/                                               # packed datasets for release upload
 ```
 **Index fields** (`IndexRecord`, strict: unknown fields are rejected):
@@ -102,7 +104,8 @@ data/
 - trace stats from the observer: `n_packets`, `bytes_out`, `bytes_in`, `duration_s`, `cap_hit`, `end_reason`, `segmenter_version`;
 - page metadata: `page_load_ms`, `load_event_s` (load − navigation), `start_offset_s` (trace start − navigation), `skipped_short` (short fragments discarded before the trace; schema 2), `http_status`, `final_host_ok`, `nav_error` (a code, never a message), `captcha`, `consent`;
 - provenance: `chromium_version`, `collector_version` (`1-<hash of the browser/visit/quality config>`);
-- overhead inputs: `tunnel_counters` (up/down real/wire bytes over the visit window, from before arming to after the recording finished), `shaping_delay_ms` (P7+; null in Mode 0), `visit_s`.
+- overhead inputs: `tunnel_counters` (up/down real/wire bytes over the visit window, from before arming to after the recording finished), `shaping_delay_ms` (P7+; null in Mode 0), `visit_s`;
+- browser: `headless` (P5; true/false). Optional: lines written before P5 lack it (`null`) and were all collected headless (`configs/collector.yaml` `browser.headless: true`). Adding it changed no `data_hash` (the hash covers trace ids + file contents).
 
 The index is written only by the collector (`cipherpeek.collector.index`); training reads it through `cipherpeek.common.index` (P4), and the observer never reads it (`THREAT_MODEL.md` §5, item 6). No URLs or hostnames are stored. Page metadata is used only for quality checks and TO, **never** as features. Trace files a recording wrote without an index line (an interrupted run) are "orphans": the report counts them, and pack and training ignore them.
 
@@ -124,7 +127,7 @@ The index is written only by the collector (`cipherpeek.collector.index`); train
 |---|---|---|---|---|
 | `m0` / `home-wifi` | 2026-12-13, 08:22–10:25 UTC (r01 08:22, r02 08:46, r03 09:10, r04 09:34, r05 09:58; two exhausted ubuntu slots of r03/r05 were retried at 10:23/10:25) | 560 OK traces (12 × 5 × 6 + 20 × 5 × 2), 587 attempts, 26 quarantined files | `data-m0-home-wifi-20261213` (3.3 MB `.tar.zst` + `.sha256`; restore tested) | `54f5a23c752d9b2e3b263af649eb5766b8b7b77730bacfe2836346e9ab05627c` |
 
-Details: `results/dataset/report_m0.json` + PNGs. Other tags in `data/` are not datasets: `pilot-m0` (the P3 pilot) and `probe-<run_id>` (site probes).
+Details: `results/dataset/report_m0.json` + PNGs. Other tags in `data/` are not datasets: `pilot-m0` (the P3 pilot), `probe-<run_id>` (site probes) and `parity-m0` (the P5 parity check, `results/phase5/parity_check.json`).
 
 ## 10. Drift & re-collection (brief §6.5–6.6)
 - Rounds carry dates and an `env`, so new rounds can be added without disturbing old ones. Evaluations select by env and date range.

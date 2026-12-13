@@ -26,6 +26,8 @@ made (the tick lag by design); it isn't part of the inference latency.
 import asyncio
 import contextlib
 import logging
+import os
+import platform
 import time
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import asdict
@@ -55,6 +57,15 @@ log = logging.getLogger(__name__)
 SOURCE_LIVE = "live"
 SOURCE_REPLAY = "replay"
 SOURCES = (SOURCE_LIVE, SOURCE_REPLAY)
+
+
+# Where the observer runs (in Docker: the Desktop VM), for latency reports. No host names.
+RUNTIME = {
+    "system": platform.system(),
+    "machine": platform.machine(),
+    "python": platform.python_version(),
+    "cpu_count": os.cpu_count(),
+}
 
 
 class Source(Protocol):
@@ -438,6 +449,7 @@ class ObserverService:
             "model": self.model_info(),
             "models": self._loaded_ids(),
             "predictions": dict(self.predictions),
+            "runtime": RUNTIME,
         }
 
     def _loaded_ids(self) -> list[str]:

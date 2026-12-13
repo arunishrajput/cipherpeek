@@ -71,7 +71,10 @@ Let S(s) be the anonymity set of the true site s, with |S| = K.
 
 ### 3.5 Live / performance
 - **Inference latency:** time from segment cutoff (or early-n reached) to the prediction being emitted, reported as p50/p95 → `results/perf/`. Target < 100 ms (NFR-1).
-- **Live end-to-end accuracy:** small-n LIVE checks (P5, P11) are reported as counts (e.g. "k of n correct") with their n, never as a headline accuracy.
+  - **As built (P5):** the observer measures each inference itself (`latency_ms`, `time.perf_counter`), from the trigger (the early model's n-th packet processed, or the cutoff) to the prediction handed to the WebSocket broadcaster: `to_trace` + features + `predict_proba` + the unknown rule. WebSocket delivery is not included. `cipherpeek eval live-e2e` collects these from the live stream → `results/perf/live_latency.json`.
+  - **Cutoff lag**, reported beside it and not part of the target: how long after the silence deadline (last packet + `idle_gap_s`) the cut was made. A tick cuts `tick_lag_s` behind the clock unless the next packet arrives first (ADR-004). So after a page's last packet, the final prediction appears about `idle_gap_s` + cutoff lag + inference latency later.
+- **Live end-to-end accuracy:** small-n LIVE checks (P5, P11) are reported as counts (e.g. "k of n correct") with their n, never as a headline accuracy. "Correct" uses the open-world rule at τ (not unknown and top-1 = the true site), and `top1_match` ignores τ.
+- **Browser parity (P5, ADR-011):** the live models, exactly as the observer runs them, on headed demo-browser visits vs a headless control interleaved in the same session (`results/phase5/parity_check.json`). The flag rule was fixed before collection: flag if the headed correct-at-τ rate of the primary final model is more than `parity.flag_drop` (0.10) below the control's.
 
 ## 4. Simulation rules (SIMULATED)
 - The simulator only adds padding, PAD packets and delay to recorded **m0** traces, and respects the delay budget. Its property tests guarantee that real data is never dropped or reordered.
