@@ -1,0 +1,649 @@
+{
+  "experiment": "phase3-leakcheck",
+  "label": "LIVE",
+  "created_at": "2026-12-13T08:22:21+00:00",
+  "git_sha": "daee475eadaf15a2d2f170eb7ea2124691b57d68",
+  "verdict": "PASS",
+  "violations": [],
+  "versions": {
+    "chromium": "160.0.8195.19",
+    "collector_version": "2-646d9caa"
+  },
+  "protocol": {
+    "idle_browser_s": 15.0,
+    "dwell_after_load_s": 8.0,
+    "net_log_capture_mode": "Default",
+    "visits": 32,
+    "netlogs": "temporary directory, deleted after parsing",
+    "rules": [
+      "every TCP connect goes to the SOCKS proxy",
+      "no QUIC session, no UDP datagram sent",
+      "no host DNS lookup (system/DNS task, DNS transaction, DoH)",
+      "the idle browser makes no request"
+    ],
+    "udp_route_probes": "UDP connect() without datagrams (Chromium's IPv6 reachability probe): sends nothing, counted for transparency"
+  },
+  "preflight": {
+    "chromium_version": "160.0.8195.19",
+    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Safari/537.36",
+    "user_agent_overridden": true,
+    "command_line_ok": true,
+    "problems": []
+  },
+  "visits_loaded": 32,
+  "idle": {
+    "tcp_connects_proxy": 0,
+    "tcp_connects_other": 0,
+    "socks_handshakes": 0,
+    "quic_sessions": 0,
+    "udp_datagrams_sent": 0,
+    "udp_route_probes": 0,
+    "host_dns_lookups": 0,
+    "requests_total": 0,
+    "requests_by_annotation": {},
+    "non_page_requests": {}
+  },
+  "total": {
+    "tcp_connects_proxy": 310,
+    "tcp_connects_other": 0,
+    "socks_handshakes": 306,
+    "quic_sessions": 0,
+    "udp_datagrams_sent": 0,
+    "udp_route_probes": 87,
+    "host_dns_lookups": 0,
+    "requests_total": 1790,
+    "requests_by_annotation": {
+      "blink_resource_loader": 1698,
+      "favicon_loader": 42,
+      "navigation_url_loader": 40,
+      "open_search": 5,
+      "reporting": 5
+    },
+    "non_page_requests": {}
+  },
+  "per_site": [
+    {
+      "site_id": "python",
+      "nav_error": null,
+      "tcp_connects_proxy": 9,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 9,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 2,
+      "host_dns_lookups": 0,
+      "requests_total": 40,
+      "requests_by_annotation": {
+        "blink_resource_loader": 38,
+        "favicon_loader": 1,
+        "navigation_url_loader": 1
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "rust",
+      "nav_error": null,
+      "tcp_connects_proxy": 3,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 3,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 2,
+      "host_dns_lookups": 0,
+      "requests_total": 29,
+      "requests_by_annotation": {
+        "blink_resource_loader": 27,
+        "favicon_loader": 1,
+        "navigation_url_loader": 1
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "go",
+      "nav_error": null,
+      "tcp_connects_proxy": 8,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 8,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 4,
+      "host_dns_lookups": 0,
+      "requests_total": 73,
+      "requests_by_annotation": {
+        "blink_resource_loader": 69,
+        "favicon_loader": 2,
+        "navigation_url_loader": 2
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "debian",
+      "nav_error": null,
+      "tcp_connects_proxy": 1,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 1,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 2,
+      "host_dns_lookups": 0,
+      "requests_total": 25,
+      "requests_by_annotation": {
+        "blink_resource_loader": 22,
+        "favicon_loader": 1,
+        "navigation_url_loader": 1,
+        "open_search": 1
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "ubuntu",
+      "nav_error": null,
+      "tcp_connects_proxy": 17,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 17,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 8,
+      "host_dns_lookups": 0,
+      "requests_total": 61,
+      "requests_by_annotation": {
+        "blink_resource_loader": 59,
+        "favicon_loader": 1,
+        "navigation_url_loader": 1
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "archlinux",
+      "nav_error": null,
+      "tcp_connects_proxy": 1,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 1,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 2,
+      "host_dns_lookups": 0,
+      "requests_total": 13,
+      "requests_by_annotation": {
+        "blink_resource_loader": 9,
+        "favicon_loader": 2,
+        "navigation_url_loader": 1,
+        "open_search": 1
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "github",
+      "nav_error": null,
+      "tcp_connects_proxy": 13,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 13,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 3,
+      "host_dns_lookups": 0,
+      "requests_total": 108,
+      "requests_by_annotation": {
+        "blink_resource_loader": 103,
+        "favicon_loader": 3,
+        "navigation_url_loader": 1,
+        "open_search": 1
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "codeberg",
+      "nav_error": null,
+      "tcp_connects_proxy": 2,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 2,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 2,
+      "host_dns_lookups": 0,
+      "requests_total": 16,
+      "requests_by_annotation": {
+        "blink_resource_loader": 13,
+        "favicon_loader": 2,
+        "navigation_url_loader": 1
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "bitbucket",
+      "nav_error": null,
+      "tcp_connects_proxy": 64,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 63,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 7,
+      "host_dns_lookups": 0,
+      "requests_total": 133,
+      "requests_by_annotation": {
+        "blink_resource_loader": 127,
+        "favicon_loader": 1,
+        "navigation_url_loader": 2,
+        "reporting": 3
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "wikipedia",
+      "nav_error": null,
+      "tcp_connects_proxy": 1,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 1,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 1,
+      "host_dns_lookups": 0,
+      "requests_total": 6,
+      "requests_by_annotation": {
+        "blink_resource_loader": 4,
+        "favicon_loader": 1,
+        "navigation_url_loader": 1
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "archive",
+      "nav_error": null,
+      "tcp_connects_proxy": 10,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 10,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 5,
+      "host_dns_lookups": 0,
+      "requests_total": 111,
+      "requests_by_annotation": {
+        "blink_resource_loader": 108,
+        "favicon_loader": 1,
+        "navigation_url_loader": 2
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "arxiv",
+      "nav_error": null,
+      "tcp_connects_proxy": 6,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 6,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 1,
+      "host_dns_lookups": 0,
+      "requests_total": 21,
+      "requests_by_annotation": {
+        "blink_resource_loader": 19,
+        "favicon_loader": 1,
+        "navigation_url_loader": 1
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "torproject",
+      "nav_error": null,
+      "tcp_connects_proxy": 6,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 6,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 2,
+      "host_dns_lookups": 0,
+      "requests_total": 53,
+      "requests_by_annotation": {
+        "blink_resource_loader": 50,
+        "favicon_loader": 2,
+        "navigation_url_loader": 1
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "eff",
+      "nav_error": null,
+      "tcp_connects_proxy": 2,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 2,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 2,
+      "host_dns_lookups": 0,
+      "requests_total": 51,
+      "requests_by_annotation": {
+        "blink_resource_loader": 49,
+        "favicon_loader": 1,
+        "navigation_url_loader": 1
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "signal",
+      "nav_error": null,
+      "tcp_connects_proxy": 1,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 1,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 1,
+      "host_dns_lookups": 0,
+      "requests_total": 19,
+      "requests_by_annotation": {
+        "blink_resource_loader": 17,
+        "favicon_loader": 1,
+        "navigation_url_loader": 1
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "mozilla",
+      "nav_error": null,
+      "tcp_connects_proxy": 3,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 3,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 2,
+      "host_dns_lookups": 0,
+      "requests_total": 54,
+      "requests_by_annotation": {
+        "blink_resource_loader": 51,
+        "favicon_loader": 1,
+        "navigation_url_loader": 2
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "apache",
+      "nav_error": null,
+      "tcp_connects_proxy": 4,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 4,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 2,
+      "host_dns_lookups": 0,
+      "requests_total": 60,
+      "requests_by_annotation": {
+        "blink_resource_loader": 57,
+        "favicon_loader": 2,
+        "navigation_url_loader": 1
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "letsencrypt",
+      "nav_error": null,
+      "tcp_connects_proxy": 6,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 6,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 5,
+      "host_dns_lookups": 0,
+      "requests_total": 26,
+      "requests_by_annotation": {
+        "blink_resource_loader": 23,
+        "favicon_loader": 1,
+        "navigation_url_loader": 2
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "owasp",
+      "nav_error": null,
+      "tcp_connects_proxy": 1,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 1,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 1,
+      "host_dns_lookups": 0,
+      "requests_total": 78,
+      "requests_by_annotation": {
+        "blink_resource_loader": 74,
+        "favicon_loader": 1,
+        "navigation_url_loader": 1,
+        "reporting": 2
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "nodejs",
+      "nav_error": null,
+      "tcp_connects_proxy": 1,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 1,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 1,
+      "host_dns_lookups": 0,
+      "requests_total": 39,
+      "requests_by_annotation": {
+        "blink_resource_loader": 37,
+        "favicon_loader": 1,
+        "navigation_url_loader": 1
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "ruby",
+      "nav_error": null,
+      "tcp_connects_proxy": 9,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 9,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 1,
+      "host_dns_lookups": 0,
+      "requests_total": 89,
+      "requests_by_annotation": {
+        "blink_resource_loader": 86,
+        "favicon_loader": 1,
+        "navigation_url_loader": 2
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "fedora",
+      "nav_error": null,
+      "tcp_connects_proxy": 1,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 1,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 2,
+      "host_dns_lookups": 0,
+      "requests_total": 38,
+      "requests_by_annotation": {
+        "blink_resource_loader": 36,
+        "favicon_loader": 1,
+        "navigation_url_loader": 1
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "kernel",
+      "nav_error": null,
+      "tcp_connects_proxy": 1,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 1,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 1,
+      "host_dns_lookups": 0,
+      "requests_total": 17,
+      "requests_by_annotation": {
+        "blink_resource_loader": 15,
+        "favicon_loader": 1,
+        "navigation_url_loader": 1
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "mdn",
+      "nav_error": null,
+      "tcp_connects_proxy": 3,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 3,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 2,
+      "host_dns_lookups": 0,
+      "requests_total": 78,
+      "requests_by_annotation": {
+        "blink_resource_loader": 74,
+        "favicon_loader": 2,
+        "navigation_url_loader": 1,
+        "open_search": 1
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "w3c",
+      "nav_error": null,
+      "tcp_connects_proxy": 1,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 1,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 1,
+      "host_dns_lookups": 0,
+      "requests_total": 25,
+      "requests_by_annotation": {
+        "blink_resource_loader": 23,
+        "favicon_loader": 1,
+        "navigation_url_loader": 1
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "postgresql",
+      "nav_error": null,
+      "tcp_connects_proxy": 3,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 3,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 3,
+      "host_dns_lookups": 0,
+      "requests_total": 25,
+      "requests_by_annotation": {
+        "blink_resource_loader": 23,
+        "favicon_loader": 1,
+        "navigation_url_loader": 1
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "bbc",
+      "nav_error": null,
+      "tcp_connects_proxy": 78,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 78,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 10,
+      "host_dns_lookups": 0,
+      "requests_total": 169,
+      "requests_by_annotation": {
+        "blink_resource_loader": 165,
+        "favicon_loader": 1,
+        "navigation_url_loader": 3
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "isro",
+      "nav_error": null,
+      "tcp_connects_proxy": 2,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 2,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 1,
+      "host_dns_lookups": 0,
+      "requests_total": 83,
+      "requests_by_annotation": {
+        "blink_resource_loader": 81,
+        "favicon_loader": 1,
+        "navigation_url_loader": 1
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "who",
+      "nav_error": null,
+      "tcp_connects_proxy": 30,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 30,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 5,
+      "host_dns_lookups": 0,
+      "requests_total": 123,
+      "requests_by_annotation": {
+        "blink_resource_loader": 120,
+        "favicon_loader": 2,
+        "navigation_url_loader": 1
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "duckduckgo",
+      "nav_error": null,
+      "tcp_connects_proxy": 5,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 5,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 2,
+      "host_dns_lookups": 0,
+      "requests_total": 69,
+      "requests_by_annotation": {
+        "blink_resource_loader": 67,
+        "favicon_loader": 1,
+        "navigation_url_loader": 1
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "openstreetmap",
+      "nav_error": null,
+      "tcp_connects_proxy": 12,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 9,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 3,
+      "host_dns_lookups": 0,
+      "requests_total": 50,
+      "requests_by_annotation": {
+        "blink_resource_loader": 46,
+        "favicon_loader": 2,
+        "navigation_url_loader": 1,
+        "open_search": 1
+      },
+      "non_page_requests": {}
+    },
+    {
+      "site_id": "xkcd",
+      "nav_error": null,
+      "tcp_connects_proxy": 6,
+      "tcp_connects_other": 0,
+      "socks_handshakes": 6,
+      "quic_sessions": 0,
+      "udp_datagrams_sent": 0,
+      "udp_route_probes": 1,
+      "host_dns_lookups": 0,
+      "requests_total": 8,
+      "requests_by_annotation": {
+        "blink_resource_loader": 6,
+        "favicon_loader": 1,
+        "navigation_url_loader": 1
+      },
+      "non_page_requests": {}
+    }
+  ]
+}
