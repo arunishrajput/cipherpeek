@@ -43,6 +43,7 @@ PAGE_ANNOTATIONS = (
     "open_search",
     "web_app_manifest",
     "blink_extension_resource_loader",
+    "reporting",  # Reporting API / CSP reports to endpoints the page itself names (P3: 2 sites)
 )
 # Browser-initiated background services worth naming if they ever show up.
 BACKGROUND_ANNOTATIONS = (
@@ -65,6 +66,8 @@ BACKGROUND_ANNOTATIONS = (
 DNS_EVENTS = ("HOST_RESOLVER_SYSTEM_TASK", "HOST_RESOLVER_DNS_TASK")
 DNS_SOURCES = ("DNS_TRANSACTION", "DNS_OVER_HTTPS")
 TCP_EVENTS = ("TCP_CONNECT_ATTEMPT", "TCP_CONNECT")
+# Chromium 160 logs the SOCKS5 handshake as SOCKS5_CONNECT on the SOCKET source.
+SOCKS_EVENTS = ("SOCKS5_CONNECT", "SOCKS_CONNECT")
 
 
 def annotation_hash(unique_id: str) -> int:
@@ -82,7 +85,7 @@ ANNOTATION_NAMES = {annotation_hash(n): n for n in (*PAGE_ANNOTATIONS, *BACKGROU
 class NetlogCounts:
     tcp_connects_proxy: int = 0
     tcp_connects_other: int = 0
-    socks_connect_jobs: int = 0
+    socks_handshakes: int = 0  # distinct sockets that ran a SOCKS5 handshake
     quic_sessions: int = 0
     udp_datagrams_sent: int = 0
     udp_route_probes: int = 0
@@ -102,7 +105,7 @@ class NetlogCounts:
         for name in (
             "tcp_connects_proxy",
             "tcp_connects_other",
-            "socks_connect_jobs",
+            "socks_handshakes",
             "quic_sessions",
             "udp_datagrams_sent",
             "udp_route_probes",
@@ -116,7 +119,7 @@ class NetlogCounts:
         return {
             "tcp_connects_proxy": self.tcp_connects_proxy,
             "tcp_connects_other": self.tcp_connects_other,
-            "socks_connect_jobs": self.socks_connect_jobs,
+            "socks_handshakes": self.socks_handshakes,
             "quic_sessions": self.quic_sessions,
             "udp_datagrams_sent": self.udp_datagrams_sent,
             "udp_route_probes": self.udp_route_probes,
@@ -142,15 +145,18 @@ def parse_netlog(log: dict[str, Any], proxy: str) -> NetlogCounts:
     etype = {v: k for k, v in consts["logEventTypes"].items()}
     stype = {v: k for k, v in consts["logSourceType"].items()}
     c = NetlogCounts()
-    seen: dict[str, set[int]] = {"SOCKS_CONNECT_JOB": set(), "QUIC_SESSION": set()}
+    quic: set[int] = set()
+    socks: set[int] = set()
     dns_sources: set[int] = set()
     for e in log.get("events", []):
         ev = etype.get(e.get("type"), "")
         src = e.get("source", {})
         st = stype.get(src.get("type"), "")
         p = e.get("params") or {}
-        if st in seen:
-            seen[st].add(src.get("id"))
+        if st == "QUIC_SESSION":
+            quic.add(src.get("id"))
+        if ev in SOCKS_EVENTS:
+            socks.add(src.get("id"))
         if st in DNS_SOURCES:
             dns_sources.add(src.get("id"))
         if ev in DNS_EVENTS:
@@ -173,8 +179,8 @@ def parse_netlog(log: dict[str, Any], proxy: str) -> NetlogCounts:
             c.requests[name] += 1
             if name not in PAGE_ANNOTATIONS and p.get("url"):
                 c.debug_hosts[f"{name} {urlsplit(p['url']).hostname}"] += 1
-    c.socks_connect_jobs = len(seen["SOCKS_CONNECT_JOB"])
-    c.quic_sessions = len(seen["QUIC_SESSION"])
+    c.socks_handshakes = len(socks)
+    c.quic_sessions = len(quic)
     c.host_dns_lookups += len(dns_sources)
     return c
 
@@ -187,10 +193,11 @@ def violations(total: NetlogCounts, idle: NetlogCounts) -> list[str]:
                 out.append(f"{label}: {name} = {getattr(counts, name)}")
     if idle.requests_total:
         out.append(f"idle browser made {idle.requests_total} requests")
-    if total.socks_connect_jobs == 0:
-        out.append("no SOCKS connection seen: the visits did not exercise the tunnel")
-    elif total.tcp_connects_proxy == 0:
-        out.append("SOCKS jobs but no proxy TCP connect counted: the parser misreads this net-log")
+    if total.socks_handshakes == 0 or total.tcp_connects_proxy == 0:
+        out.append(
+            "no SOCKS handshake or proxy connect seen: the visits did not exercise the tunnel, "
+            "or the parser misreads this Chromium's net-log"
+        )
     return out
 
 

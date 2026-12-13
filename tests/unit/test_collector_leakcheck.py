@@ -23,6 +23,7 @@ EVENT_TYPES = [
     "HOST_RESOLVER_MANAGER_REQUEST",
     "SOCKET_ALIVE",
     "QUIC_SESSION",
+    "SOCKS5_CONNECT",
 ]
 SOURCE_TYPES = [
     "NONE",
@@ -65,14 +66,15 @@ def test_annotation_hash_matches_chromium() -> None:
     assert annotation_hash("open_search") == 107267424
     assert annotation_hash("dns_over_https") == 79895226
     assert ANNOTATION_NAMES[79895226] == "dns_over_https"
+    assert ANNOTATION_NAMES[109891200] == "reporting"  # seen on two sites in P3
 
 
 def test_a_clean_visit() -> None:
     log = netlog(
         ("TCP_CONNECT_ATTEMPT", "SOCKET", 1, {"address": PROXY}),
         ("TCP_CONNECT", "SOCKET", 1, {"address_list": [PROXY]}),  # not double counted
-        ("SOCKET_ALIVE", "SOCKS_CONNECT_JOB", 2, {}),
-        ("SOCKET_ALIVE", "SOCKS_CONNECT_JOB", 2, {}),
+        ("SOCKS5_CONNECT", "SOCKET", 1, {}),  # begin + end of one handshake
+        ("SOCKS5_CONNECT", "SOCKET", 1, {}),
         ("UDP_CONNECT", "UDP_SOCKET", 3, {"address": "[2001:db8::1]:443"}),  # route probe
         ("HOST_RESOLVER_MANAGER_REQUEST", "NONE", 4, {"host": "https://~notfound"}),
         req(5, "navigation_url_loader"),
@@ -81,7 +83,7 @@ def test_a_clean_visit() -> None:
     )
     c = parse_netlog(log, PROXY)
     assert (c.tcp_connects_proxy, c.tcp_connects_other) == (1, 0)
-    assert c.socks_connect_jobs == 1
+    assert c.socks_handshakes == 1
     assert c.udp_route_probes == 1 and c.udp_datagrams_sent == 0
     assert c.host_dns_lookups == 0 and c.quic_sessions == 0
     assert c.requests_total == 3 and c.non_page_requests == {}
@@ -123,9 +125,9 @@ def test_leaks_are_counted_and_flagged() -> None:
 
 def test_no_tunnel_use_or_parser_drift_is_a_violation() -> None:
     empty = parse_netlog(netlog(), PROXY)
-    assert any("no SOCKS connection" in v for v in violations(empty, empty))
-    jobs_only = parse_netlog(netlog(("SOCKET_ALIVE", "SOCKS_CONNECT_JOB", 1, {})), PROXY)
-    assert any("parser" in v for v in violations(jobs_only, empty))
+    assert any("no SOCKS handshake" in v for v in violations(empty, empty))
+    socks_only = parse_netlog(netlog(("SOCKS5_CONNECT", "SOCKET", 1, {})), PROXY)
+    assert any("parser" in v for v in violations(socks_only, empty))
 
 
 def test_truncated_netlog_is_repaired(tmp_path: Path) -> None:
