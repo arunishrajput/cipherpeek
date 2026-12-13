@@ -1,0 +1,107 @@
+{
+  "provenance": {
+    "experiment": "phase7-mode0-regression",
+    "label": "LIVE",
+    "created_at": "2026-12-13T17:15:25+00:00",
+    "git_sha": "98f2df7f1d39ec3f9eda5a36974139d508ebc34d-dirty",
+    "captures": {
+      "post": {
+        "git_sha": "98f2df7f1d39ec3f9eda5a36974139d508ebc34d-dirty",
+        "at": "2026-12-13T17:15:24+00:00"
+      },
+      "pre-a": {
+        "git_sha": "98f2df7f1d39ec3f9eda5a36974139d508ebc34d",
+        "at": "2026-12-13T17:06:08+00:00"
+      },
+      "pre-b": {
+        "git_sha": "98f2df7f1d39ec3f9eda5a36974139d508ebc34d",
+        "at": "2026-12-13T17:06:14+00:00"
+      }
+    }
+  },
+  "workload": "test origin: (page + 20 parallel subresources, then a 1 MiB file) x 3",
+  "rule": "KS(post, pre-x) <= max(0.05, 2.0 x KS(pre-a, pre-b)) per direction",
+  "directions": {
+    "up": {
+      "packets": {
+        "pre-a": 374,
+        "pre-b": 375,
+        "post": 375
+      },
+      "quantiles": {
+        "pre-a": {
+          "p10": 32.0,
+          "p25": 40.0,
+          "p50": 112.0,
+          "p75": 207.0,
+          "p90": 1448.0,
+          "p99": 1448.0
+        },
+        "pre-b": {
+          "p10": 32.0,
+          "p25": 40.0,
+          "p50": 112.0,
+          "p75": 207.0,
+          "p90": 1448.0,
+          "p99": 1448.0
+        },
+        "post": {
+          "p10": 32.0,
+          "p25": 40.0,
+          "p50": 112.0,
+          "p75": 207.0,
+          "p90": 1448.0,
+          "p99": 1448.0
+        }
+      },
+      "ks_pre_a_vs_pre_b": 0.0044,
+      "ks_post_vs_pre": {
+        "pre-a": 0.0044,
+        "pre-b": 0.0
+      },
+      "limit": 0.05,
+      "pass": true
+    },
+    "down": {
+      "packets": {
+        "pre-a": 6038,
+        "pre-b": 5989,
+        "post": 6052
+      },
+      "quantiles": {
+        "pre-a": {
+          "p10": 718.0,
+          "p25": 1448.0,
+          "p50": 1448.0,
+          "p75": 1448.0,
+          "p90": 1448.0,
+          "p99": 1448.0
+        },
+        "pre-b": {
+          "p10": 1243.0,
+          "p25": 1448.0,
+          "p50": 1448.0,
+          "p75": 1448.0,
+          "p90": 1448.0,
+          "p99": 1448.0
+        },
+        "post": {
+          "p10": 478.0,
+          "p25": 1448.0,
+          "p50": 1448.0,
+          "p75": 1448.0,
+          "p90": 1448.0,
+          "p99": 1448.0
+        }
+      },
+      "ks_pre_a_vs_pre_b": 0.0154,
+      "ks_post_vs_pre": {
+        "pre-a": 0.0293,
+        "pre-b": 0.0439
+      },
+      "limit": 0.05,
+      "pass": true
+    }
+  },
+  "pass": true
+}

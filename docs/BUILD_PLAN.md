@@ -327,9 +327,9 @@ Repo on GitHub · `pyproject.toml`, `uv.lock`, `Makefile`, `scripts/doctor.sh`, 
 **Read first:** `ARCHITECTURE.md` §6.3–§6.5 · `EXPERIMENTS.md` §3.4, Exp 2 · `DATASET.md` §8 (mode tags).
 
 ### Tasks
-- [ ] **7.1 Shaper** (`cipherpeek.tunnel.shaper` + `policies/`): a per-direction scheduler on both ends with a `Policy` interface. Mode 0 is refactored into `Mode0Passthrough`; prove there's no regression (integration tests, plus a capture comparison of size distributions vs pre-refactor).
-- [ ] **7.2 Control protocol:** `CONTROL{op:"set_mode"}` + ack with seq numbers. `PUT /mode` applies the change live. `GET /status` shows `mode_client`, `mode_exit` and `synced`.
-- [ ] **7.3 Mode 1 policy:** bucket padding (buckets from `configs/tunnel.yaml`) plus Poisson PAD frames at rate λ while active, in both directions. The param set gets a `config_id` hash, and the mode tag is `m1-<config_id>`.
+- [x] **7.1 Shaper** (`cipherpeek.tunnel.shaper` + `policies/`): a per-direction scheduler on both ends with a `Policy` interface. Mode 0 is refactored into `Mode0Passthrough`; prove there's no regression (integration tests, plus a capture comparison of size distributions vs pre-refactor).
+- [x] **7.2 Control protocol:** `CONTROL{op:"set_mode"}` + ack with seq numbers. `PUT /mode` applies the change live. `GET /status` shows `mode_client`, `mode_exit` and `synced`.
+- [x] **7.3 Mode 1 policy:** bucket padding (buckets from `configs/tunnel.yaml`) plus Poisson PAD frames at rate λ while active, in both directions. The param set gets a `config_id` hash, and the mode tag is `m1-<config_id>`.
 - [ ] **7.4 Counters & gauges:** padding/dummy bytes and shaping delay on both ends; exit `/stats`; live BO/TO per EXPERIMENTS §3.4 (generate `results/baselines/page_load_m0.json`, the per-site median m0 page-load time from the index, with `cipherpeek data baselines`); dashboard gauges wired and the mode switch enabled for 0/1.
 - [ ] **7.5 Tests:** unit (bucket sizes only; no data loss; PAD discarded by the receiver); integration (byte-exact downloads in Mode 1; switching 0→1→0 repeatedly **during** a 50 MB download without corruption or reconnect); live (Chromium loads every monitored site in Mode 1).
 - [ ] **7.6 Capture evidence:** the Mode 1 size histogram clusters at the buckets → `results/phase7/mode1_size_hist.{png,json}`.
