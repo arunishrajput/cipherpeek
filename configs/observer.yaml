@@ -24,3 +24,11 @@ service:
   host: 0.0.0.0                # inside the client netns; compose publishes it on 127.0.0.1 only
   port: 7002
   data_dir: data               # traces land in data/<rel_path> (relative to the repo root)
+  tick_interval_s: 0.1         # how often the live segmenter checks for silence / max_trace_s
+  tick_lag_s: 0.25             # ticks run this far behind the clock, so packets still in the
+                               #   capture pipe are fed before their segment can be closed
+  ws_batch_interval_s: 0.05    # packet events reach WebSocket clients in batches at this period
+  ws_batch_max_events: 5000    # ... or sooner, once a batch holds this many events
+  ws_client_queue_max: 1000    # messages buffered per WebSocket client; beyond this they are dropped
+  record_timeout_max_s: 300    # upper bound for POST /record/arm timeout_s
+  record_history_max: 1000     # recordings remembered for GET /record/{trace_id}

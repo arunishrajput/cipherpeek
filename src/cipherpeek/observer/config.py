@@ -3,7 +3,7 @@ tunables, and a missing or misspelled key is an error."""
 
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, PositiveFloat, PositiveInt
 
 from cipherpeek.capture.config import CaptureConfig
 from cipherpeek.common.config import StrictModel, load_yaml
@@ -14,6 +14,13 @@ class ServiceConfig(StrictModel):
     host: str
     port: int = Field(ge=1, le=65535)
     data_dir: Path  # trace files are written under it (relative paths resolve from the repo root)
+    tick_interval_s: PositiveFloat
+    tick_lag_s: float = Field(ge=0)
+    ws_batch_interval_s: PositiveFloat
+    ws_batch_max_events: PositiveInt
+    ws_client_queue_max: PositiveInt
+    record_timeout_max_s: PositiveFloat
+    record_history_max: PositiveInt
 
 
 class ObserverConfig(StrictModel):
