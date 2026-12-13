@@ -48,3 +48,10 @@ certs:
   dir: certs                    # relative to the repo root (the containers mount single files)
   common_name: cipherpeek-exit
   validity_days: 825
+
+shaping:                        # ARCHITECTURE §6.3–§6.4: the shaper between the mux and the TLS writer
+  control_ack_timeout_s: 2      # PUT /mode waits this long for the exit to acknowledge the switch
+  mode1:                        # Mode 1, naive padding. Its config_id (mode tag m1-<id>) hashes this section
+    buckets: [512, 1024, 1426]  # frame sizes (TLS plaintext bytes); the largest must fit one packet (§5)
+    pad_rate_hz: 20             # Poisson rate of PAD frames per direction while the tunnel is active
+    active_window_ms: 500       # active = a real stream frame sent or received within this window

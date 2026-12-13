@@ -4,11 +4,12 @@ tunables, and a missing or misspelled key is an error."""
 from ipaddress import IPv4Address, IPv4Network
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, Field, PositiveFloat, PositiveInt
+from pydantic import BaseModel, ConfigDict, Field, PositiveFloat, PositiveInt, model_validator
 
 from cipherpeek.common.config import load_yaml
 
 TLS_MAX_PLAINTEXT = 2**14  # RFC 8446 §5.1: max TLSPlaintext.length
+FRAME_HEADER_BYTES = 10  # framing.HEADER_LEN (framing imports this module, so it is repeated here)
 
 
 class _Strict(BaseModel):
@@ -82,6 +83,26 @@ class CertsConfig(_Strict):
     validity_days: PositiveInt
 
 
+class Mode1Config(_Strict):
+    """Mode 1 naive padding (ARCHITECTURE §6.3). Hashed into its config_id: keep it minimal."""
+
+    buckets: tuple[int, ...] = Field(min_length=1)
+    pad_rate_hz: PositiveFloat
+    active_window_ms: PositiveInt
+
+    @model_validator(mode="after")
+    def _ascending(self) -> "Mode1Config":
+        b = self.buckets
+        if any(x <= FRAME_HEADER_BYTES for x in b) or list(b) != sorted(set(b)):
+            raise ValueError(f"buckets must be strictly ascending and > {FRAME_HEADER_BYTES} B")
+        return self
+
+
+class ShapingConfig(_Strict):
+    control_ack_timeout_s: PositiveFloat
+    mode1: Mode1Config
+
+
 class TunnelConfig(_Strict):
     network: NetworkConfig
     framing: FramingConfig
@@ -90,6 +111,14 @@ class TunnelConfig(_Strict):
     flow: FlowConfig
     keepalive: KeepaliveConfig
     certs: CertsConfig
+    shaping: ShapingConfig
+
+    @model_validator(mode="after")
+    def _buckets_fit_one_packet(self) -> "TunnelConfig":
+        top, limit = self.shaping.mode1.buckets[-1], self.network.max_shaped_frame
+        if top > limit:
+            raise ValueError(f"the largest Mode 1 bucket ({top} B) exceeds one packet ({limit} B)")
+        return self
 
 
 def load_tunnel_config(path: str | Path | None = None) -> TunnelConfig:

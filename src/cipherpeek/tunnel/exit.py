@@ -1,5 +1,6 @@
 """The tunnel exit (ARCHITECTURE §6.2): TLS 1.3 server on tunnelnet, demultiplexes streams and
-opens the real connections to websites (DNS is resolved here)."""
+opens the real connections to websites (DNS is resolved here). It shapes the downstream direction
+in the mode the client asks for over CONTROL (ARCHITECTURE §6.4); each session starts in Mode 0."""
 
 import asyncio
 import contextlib
@@ -10,9 +11,17 @@ import ssl
 import time
 from typing import Any
 
+from cipherpeek.tunnel import control, policies
 from cipherpeek.tunnel.config import TunnelConfig
 from cipherpeek.tunnel.framing import Frame, FrameType, encode_open_err
-from cipherpeek.tunnel.session import Counters, Role, Session, Stream, tune_tunnel_socket
+from cipherpeek.tunnel.session import (
+    Counters,
+    ProtocolError,
+    Role,
+    Session,
+    Stream,
+    tune_tunnel_socket,
+)
 from cipherpeek.tunnel.socks5 import Reply
 
 log = logging.getLogger(__name__)
@@ -44,6 +53,8 @@ class ExitServer:
         self._ssl = ssl_ctx
         self._listen = listen or (str(cfg.network.exit_ip), cfg.exit.tunnel_port)
         self.counters = Counters()
+        self.policies = policies.build(cfg)
+        self.mode_switches = 0
         self.sessions: set[Session] = set()
         self.sessions_total = 0
         self.opens_ok = 0
@@ -77,7 +88,16 @@ class ExitServer:
 
     async def _on_tunnel(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         tune_tunnel_socket(writer.get_extra_info("socket"), self.cfg.keepalive)
-        session = Session(reader, writer, self.cfg, Role.EXIT, self.counters, on_open=self._open)
+        session = Session(
+            reader,
+            writer,
+            self.cfg,
+            Role.EXIT,
+            self.counters,
+            on_open=self._open,
+            policy=self.policies[0],
+            on_control=self._on_control,
+        )
         self.sessions.add(session)
         self.sessions_total += 1
         log.info("tunnel session started (%d active)", len(self.sessions))
@@ -86,6 +106,31 @@ class ExitServer:
         finally:
             self.sessions.discard(session)
             log.info("tunnel session ended (%d active)", len(self.sessions))
+
+    def _on_control(self, session: Session, msg: control.SetMode | control.Ack) -> None:
+        if not isinstance(msg, control.SetMode):
+            raise ProtocolError("the client may not send ack")
+        policy = self.policies.get(msg.mode)
+        error: control.ErrorCode | None = None
+        if policy is None:
+            error = "unsupported_mode"
+        elif policy.config_id != msg.config_id:
+            error = "config_mismatch"
+        else:
+            session.shaper.set_policy(policy)  # the ack below already goes out in the new mode
+            self.mode_switches += 1
+            log.info("session switched to mode %d (%s)", policy.mode, policy.mode_tag)
+        if error is not None:
+            log.warning("refused mode %d (%s)", msg.mode, error)
+        current = session.shaper.policy
+        ack = control.Ack(
+            seq=msg.seq,
+            ok=error is None,
+            mode=current.mode,
+            config_id=current.config_id,
+            error=error,
+        )
+        session.send_nowait(control.encode(ack))
 
     async def _open(self, stream: Stream, host: str, port: int) -> None:
         session = stream.session
@@ -118,8 +163,15 @@ class ExitServer:
         stream.attach(reader, writer)
 
     def stats(self) -> dict[str, Any]:
+        modes = sorted({s.shaper.policy.mode_tag for s in self.sessions})
         return {
             "role": "exit",
+            "modes": modes,  # the mode tag of each active session (normally one)
+            "mode_switches": self.mode_switches,
+            "shaping": {
+                "cover_sent": sum(s.shaper.cover_sent for s in self.sessions),
+                "cover_skipped": sum(s.shaper.cover_skipped for s in self.sessions),
+            },
             "uptime_s": round(time.monotonic() - self._started, 3),
             "listen": f"{self._listen[0]}:{self._listen[1]}",
             "sessions": {"active": len(self.sessions), "total": self.sessions_total},

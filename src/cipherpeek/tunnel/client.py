@@ -1,6 +1,11 @@
 """The tunnel client (ARCHITECTURE §6.1): SOCKS5 server for the browser, and ONE persistent TLS
 connection to the exit that carries every stream. On tunnel loss, open streams fail cleanly and
-the client reconnects with exponential backoff."""
+the client reconnects with exponential backoff.
+
+Mode switching (ARCHITECTURE §6.4): `set_mode` swaps the client's policy at once and asks the exit
+to follow with CONTROL `set_mode`; the exit acknowledges. The client's mode survives reconnects:
+every session starts in Mode 0 at both ends, so after a reconnect the client re-sends its mode
+before any stream is opened on the new session."""
 
 import asyncio
 import contextlib
@@ -10,15 +15,30 @@ import ssl
 import time
 from typing import Any
 
-from cipherpeek.tunnel import socks5
+from cipherpeek.tunnel import control, policies, socks5
 from cipherpeek.tunnel.certs import PinMismatchError, verify_pin
 from cipherpeek.tunnel.config import TunnelConfig
 from cipherpeek.tunnel.framing import FrameError
-from cipherpeek.tunnel.session import Counters, OpenFailed, Role, Session, tune_tunnel_socket
+from cipherpeek.tunnel.policies import Policy
+from cipherpeek.tunnel.session import (
+    Counters,
+    OpenFailed,
+    ProtocolError,
+    Role,
+    Session,
+    tune_tunnel_socket,
+)
 
 log = logging.getLogger(__name__)
 
-SUPPORTED_MODES = frozenset({0})  # Modes 1 and 2 arrive in Phases 7 and 9
+
+class ModeError(Exception):
+    """A mode switch that did not complete. `status` is the HTTP status the control API returns."""
+
+    def __init__(self, status: int, detail: str) -> None:
+        super().__init__(detail)
+        self.status = status
+        self.detail = detail
 
 
 class TunnelClient:
@@ -36,7 +56,12 @@ class TunnelClient:
         self.exit_addr = exit_addr or (str(cfg.network.exit_ip), cfg.exit.tunnel_port)
         self._socks_listen = socks_listen or (cfg.client.socks_host, cfg.client.socks_port)
         self.counters = Counters()
-        self.mode = 0
+        self.policies = policies.build(cfg)
+        self.policy: Policy = self.policies[0]
+        self.exit_mode: tuple[int, str | None] | None = None  # what the exit acknowledged
+        self._seq = 0
+        self._acks: dict[int, asyncio.Future[control.Ack]] = {}
+        self._mode_lock = asyncio.Lock()
         self.session: Session | None = None
         self._connected = asyncio.Event()
         self._socks: asyncio.Server | None = None
@@ -96,7 +121,82 @@ class TunnelClient:
         except BaseException:
             writer.transport.abort()
             raise
-        return Session(reader, writer, self.cfg, Role.CLIENT, self.counters)
+        return Session(
+            reader,
+            writer,
+            self.cfg,
+            Role.CLIENT,
+            self.counters,
+            policy=self.policy,
+            on_control=self._on_control,
+        )
+
+    # --- mode switching -----------------------------------------------------------------------
+
+    @property
+    def mode(self) -> int:
+        return self.policy.mode
+
+    @property
+    def synced(self) -> bool:
+        return self.connected and self.exit_mode == (self.policy.mode, self.policy.config_id)
+
+    def _on_control(self, session: Session, msg: control.SetMode | control.Ack) -> None:
+        if not isinstance(msg, control.Ack):
+            raise ProtocolError("the exit may not send set_mode")
+        if session is self.session:
+            self.exit_mode = (msg.mode, msg.config_id)
+        fut = self._acks.get(msg.seq)
+        if fut is not None and not fut.done():
+            fut.set_result(msg)
+
+    def _send_set_mode(self, session: Session, policy: Policy) -> asyncio.Future[control.Ack]:
+        """Send CONTROL set_mode now (synchronously, so it precedes any later frame)."""
+        self._seq += 1
+        seq = self._seq
+        fut: asyncio.Future[control.Ack] = asyncio.get_running_loop().create_future()
+        self._acks[seq] = fut
+        fut.add_done_callback(lambda _: self._acks.pop(seq, None))
+        msg = control.SetMode(seq=seq, mode=policy.mode, config_id=policy.config_id)
+        session.send_nowait(control.encode(msg))
+        return fut
+
+    async def set_mode(self, mode: int) -> None:
+        """Switch both ends to `mode`, live. Raises ModeError if it isn't available or the exit
+        refuses or doesn't answer (the client then keeps the mode and re-syncs on reconnect)."""
+        policy = self.policies.get(mode)
+        if policy is None:
+            raise ModeError(409, f"mode {mode} is not available in this build")
+        async with self._mode_lock:
+            previous, self.policy = self.policy, policy
+            session = self.session
+            if session is None or session.closed:
+                return  # not connected: the next session starts by sending this mode
+            session.shaper.set_policy(policy)
+            fut = self._send_set_mode(session, policy)
+            try:
+                ack = await asyncio.wait_for(fut, self.cfg.shaping.control_ack_timeout_s)
+            except TimeoutError:
+                raise ModeError(504, "the exit did not acknowledge the mode switch") from None
+            if not ack.ok:
+                self.policy = previous
+                session.shaper.set_policy(previous)
+                raise ModeError(409, f"the exit refused mode {mode}: {ack.error}")
+            log.info("mode %d (%s) active at both ends", policy.mode, policy.mode_tag)
+
+    def _resync(self, session: Session) -> None:
+        """A new session: both ends are in Mode 0; send the client's mode before anything else."""
+        self.exit_mode = (0, None)
+        policy = self.policy
+        if policy.mode == 0:
+            return
+        fut = self._send_set_mode(session, policy)
+
+        def done(f: asyncio.Future[control.Ack]) -> None:
+            if f.cancelled() or f.exception() is not None or not f.result().ok:
+                log.warning("mode %d not re-applied at the exit after reconnect", policy.mode)
+
+        fut.add_done_callback(done)
 
     async def _maintain_tunnel(self) -> None:
         cfg = self.cfg.client
@@ -109,6 +209,7 @@ class TunnelClient:
                 log.warning("tunnel connect to %s:%d failed: %s", *self.exit_addr, self.last_error)
             else:
                 self.session = session
+                self._resync(session)
                 self.connects += 1
                 self.connected_since = time.time()
                 self.last_error = None
@@ -170,10 +271,21 @@ class TunnelClient:
     # control-plane views
     def status(self) -> dict[str, Any]:
         session = self.session
+        live = session is not None and not session.closed
+        policy = self.policy
         return {
             "role": "client",
-            "mode": self.mode,
-            "supported_modes": sorted(SUPPORTED_MODES),
+            "mode": policy.mode,
+            "mode_client": policy.mode,
+            "mode_exit": self.exit_mode[0] if self.connected and self.exit_mode else None,
+            "config_id": policy.config_id,
+            "mode_tag": policy.mode_tag,
+            "synced": self.synced,
+            "supported_modes": sorted(self.policies),
+            "shaping": {
+                "cover_sent": session.shaper.cover_sent if live else 0,
+                "cover_skipped": session.shaper.cover_skipped if live else 0,
+            },
             "uptime_s": round(time.monotonic() - self._started, 3),
             "tunnel": {
                 "state": "connected" if self.connected else "connecting",

@@ -10,7 +10,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from cipherpeek.tunnel.client import SUPPORTED_MODES, TunnelClient
+from cipherpeek.tunnel.client import ModeError, TunnelClient
 from cipherpeek.tunnel.exit import ExitServer
 
 MAX_MODE = 2  # Mode 0 off, Mode 1 naive padding, Mode 2 morphing (ARCHITECTURE §6.3)
@@ -44,10 +44,13 @@ def create_client_app(client: TunnelClient) -> FastAPI:
         return client.counters.as_dict()
 
     @app.put("/mode")
-    def set_mode(req: ModeRequest) -> dict[str, Any]:
-        if req.mode not in SUPPORTED_MODES:
-            raise HTTPException(409, f"mode {req.mode} is not available yet (Phase 1 is Mode 0)")
-        client.mode = req.mode
+    async def set_mode(req: ModeRequest) -> dict[str, Any]:
+        """Switch both tunnel ends live (ARCHITECTURE §6.4). 409: unavailable or refused by the
+        exit; 504: no acknowledgement in time (the client keeps the new mode)."""
+        try:
+            await client.set_mode(req.mode)
+        except ModeError as exc:
+            raise HTTPException(exc.status, exc.detail) from None
         return client.status()
 
     return app

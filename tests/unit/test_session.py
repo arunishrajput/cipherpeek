@@ -174,7 +174,6 @@ async def test_frames_for_unknown_streams_are_ignored(client: Harness) -> None:
     client.peer.send(Frame(FrameType.DATA, 999, b"stray"))
     client.peer.send(Frame(FrameType.WINDOW, 999, encode_window(10)))
     client.peer.send(Frame(FrameType.CLOSE, 999))
-    client.peer.send(Frame(FrameType.CONTROL, 0, b'{"op":"noop"}'))
     await asyncio.sleep(0.1)
     assert not client.session.closed
 
@@ -184,6 +183,8 @@ async def test_frames_for_unknown_streams_are_ignored(client: Harness) -> None:
     [
         encode(Frame(FrameType.OPEN, 1, encode_open("x.example", 1))),  # OPEN sent to the client
         b"\x63" + bytes(9),  # unknown frame type
+        encode(Frame(FrameType.CONTROL, 0, b'{"op":"noop"}')),  # not a CONTROL message (P7)
+        encode(Frame(FrameType.CONTROL, 0, b"not json")),
     ],
 )
 async def test_protocol_violations_drop_the_session(bad: bytes) -> None:

@@ -8,17 +8,23 @@ most `flow.initial_window_bytes` of DATA payload unacknowledged; the receiver re
 WINDOW frames once it has delivered `flow.update_threshold` bytes to its local socket. The tunnel
 reader therefore never blocks on one stream, so a stalled browser socket cannot stall the others,
 and per-stream buffering is bounded by the window.
+
+Shaping (ARCHITECTURE §6.3): every frame a session sends goes through its `Shaper`, which applies
+the current mode's policy (padding, splitting, cover traffic). CONTROL frames (mode switching,
+§6.4) are decoded here and handed to the owner's `on_control` callback.
 """
 
 import asyncio
 import contextlib
 import logging
+import random
 import socket
 import ssl
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from enum import Enum
 
+from cipherpeek.tunnel import control
 from cipherpeek.tunnel.config import KeepaliveConfig, TunnelConfig
 from cipherpeek.tunnel.framing import (
     HEADER_LEN,
@@ -34,6 +40,9 @@ from cipherpeek.tunnel.framing import (
     encode_open,
     encode_window,
 )
+from cipherpeek.tunnel.policies import Policy
+from cipherpeek.tunnel.policies.mode0 import Mode0Passthrough
+from cipherpeek.tunnel.shaper import Shaper
 
 log = logging.getLogger(__name__)
 
@@ -63,13 +72,16 @@ class OpenFailed(Exception):
 @dataclass
 class DirectionCounters:
     """`wire` = every frame byte; `real` = header + payload of real (non-PAD) frames;
-    `pad` = padding inside real frames; `dummy` = whole PAD frames. wire = real + pad + dummy."""
+    `pad` = padding inside real frames; `dummy` = whole PAD frames. wire = real + pad + dummy.
+    `delay_ms` = shaping delay added to frames this end sent (0 unless a mode holds frames back;
+    Modes 0 and 1 never do)."""
 
     real: int = 0
     wire: int = 0
     pad: int = 0
     dummy: int = 0
     frames: int = 0
+    delay_ms: float = 0.0
 
     def add(self, frame: Frame) -> None:
         n = frame.wire_len
@@ -89,11 +101,12 @@ class Counters:
     up: DirectionCounters = field(default_factory=DirectionCounters)
     down: DirectionCounters = field(default_factory=DirectionCounters)
 
-    def as_dict(self) -> dict[str, int]:
-        out: dict[str, int] = {}
+    def as_dict(self) -> dict[str, int | float]:
+        out: dict[str, int | float] = {}
         for name, d in (("up", self.up), ("down", self.down)):
             for key in ("real", "wire", "pad", "dummy", "frames"):
                 out[f"{name}_{key}"] = getattr(d, key)
+            out[f"{name}_delay_ms"] = round(d.delay_ms, 3)
         return out
 
 
@@ -241,6 +254,7 @@ class Stream:
 # --- the session -------------------------------------------------------------------------------
 
 OpenHandler = Callable[[Stream, str, int], Awaitable[None]]
+ControlHandler = Callable[["Session", control.SetMode | control.Ack], None]
 
 
 class Session:
@@ -252,6 +266,9 @@ class Session:
         role: Role,
         counters: Counters,
         on_open: OpenHandler | None = None,
+        policy: Policy | None = None,
+        on_control: ControlHandler | None = None,
+        rng: random.Random | None = None,
     ) -> None:
         if (role is Role.EXIT) != (on_open is not None):
             raise ValueError("the exit needs an OPEN handler; the client must not have one")
@@ -266,14 +283,27 @@ class Session:
             (counters.up, counters.down) if role is Role.CLIENT else (counters.down, counters.up)
         )
         self._on_open = on_open
+        self._on_control = on_control
+        # The defense's randomness is deliberately unseeded: an observer must not predict it.
+        self.shaper = Shaper(
+            self._write_frame,
+            policy or Mode0Passthrough(),
+            rng or random.SystemRandom(),
+            can_send_cover=lambda: writer.transport.get_write_buffer_size() == 0,
+        )
         self.streams: dict[int, Stream] = {}
         self._pending_opens: dict[int, asyncio.Future[int]] = {}
         self._next_id = 1
         self.streams_total = 0
         self.closed = False
 
-    # sending: the only path frames take to the wire
+    # sending: every frame goes through the shaper, which calls _write_frame for each wire frame
     def send_nowait(self, frame: Frame) -> None:
+        if self.closed:
+            raise ConnectionError("tunnel session is closed")
+        self.shaper.send(frame)
+
+    def _write_frame(self, frame: Frame) -> None:
         if self.closed:
             raise ConnectionError("tunnel session is closed")
         data = encode(frame, self._max_frame)
@@ -318,6 +348,7 @@ class Session:
     # receiving
     async def run(self) -> None:
         """Read and dispatch frames until the connection ends, then tear everything down."""
+        cover = asyncio.create_task(self.shaper.run())
         try:
             while True:
                 data = await self._reader.read(_READ_SIZE)
@@ -326,12 +357,15 @@ class Session:
                     break
                 for frame in self._decoder.feed(data):
                     self._rx.add(frame)
+                    if frame.stream_id:
+                        self.shaper.note_activity()
                     self._dispatch(frame)
         except (FrameError, ProtocolError) as exc:
             log.warning("tunnel protocol error, dropping session: %s", exc)
         except (ConnectionError, ssl.SSLError, OSError) as exc:
             log.info("tunnel connection lost: %r", exc)
         finally:
+            cover.cancel()
             self.close()
 
     def _dispatch(self, f: Frame) -> None:
@@ -339,7 +373,13 @@ class Session:
         if t is FrameType.PAD:
             return
         if t is FrameType.CONTROL:
-            log.debug("CONTROL frame ignored in Phase 1 (%d B)", len(f.payload))
+            try:
+                msg = control.decode(f.payload)
+            except control.ControlError as exc:
+                raise ProtocolError(str(exc)) from None
+            if self._on_control is None:
+                raise ProtocolError(f"unexpected CONTROL {msg.op}")
+            self._on_control(self, msg)
             return
         if t is FrameType.OPEN:
             self._handle_open(f)

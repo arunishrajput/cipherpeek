@@ -412,17 +412,26 @@ async def test_control_api(tunnel: Tunnel) -> None:
         assert health.status_code == 200 and health.json()["tunnel"] == "connected"
         status = (await api.get("/status")).json()
         assert status["mode"] == 0 and status["tunnel"]["state"] == "connected"
-        assert status["supported_modes"] == [0]  # the dashboard enables mode buttons from this
+        assert status["supported_modes"] == [0, 1]  # the dashboard enables mode buttons from this
+        assert status["synced"] and status["mode_exit"] == 0 and status["mode_tag"] == "m0"
         assert set((await api.get("/counters")).json()) == set(status["counters"])
         assert (await api.put("/mode", json={"mode": 0})).status_code == 200
-        for mode in (1, 2):
-            assert (await api.put("/mode", json={"mode": mode})).status_code == 409
+        on = await api.put("/mode", json={"mode": 1})
+        assert on.status_code == 200, on.text
+        st = on.json()  # the PUT returns once the exit has acknowledged
+        assert st["mode_client"] == st["mode_exit"] == 1 and st["synced"]
+        assert st["mode_tag"] == f"m1-{st['config_id']}" and len(st["config_id"]) == 8
+        assert (await api.put("/mode", json={"mode": 2})).status_code == 409  # P9
         assert (await api.put("/mode", json={"mode": 3})).status_code == 422
+        assert (await api.get("/status")).json()["mode_tag"] == st["mode_tag"]  # 2 left it as is
     exit_transport = httpx.ASGITransport(app=create_exit_app(tunnel.exit))
     async with httpx.AsyncClient(transport=exit_transport, base_url="http://exit") as api:
         assert (await api.get("/health")).status_code == 200
         stats = (await api.get("/stats")).json()
         assert stats["sessions"]["active"] == 1
+        assert stats["modes"] == [st["mode_tag"]] and stats["mode_switches"] == 2  # 0, then 1
+    await tunnel.client.set_mode(0)
+    assert tunnel.client.synced and tunnel.client.exit_mode == (0, None)
 
 
 async def test_health_is_503_while_disconnected(certs: CertPaths) -> None:
