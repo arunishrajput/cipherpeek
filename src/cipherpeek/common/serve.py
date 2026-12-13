@@ -26,7 +26,9 @@ async def serve_until_signal(
     host: str,
     port: int,
     on_shutdown: Callable[[], Awaitable[None]],
+    until: asyncio.Future[object] | None = None,
 ) -> None:
+    """Serve until SIGINT/SIGTERM, or until `until` completes (e.g. a service's fatal error)."""
     config = uvicorn.Config(
         app, host=host, port=port, log_level="warning", access_log=False, lifespan="off"
     )
@@ -38,10 +40,15 @@ async def serve_until_signal(
 
     serve_task = asyncio.create_task(server.serve())
     stop_task = asyncio.create_task(stop.wait())
+    waiting: set[asyncio.Future[object]] = {serve_task, stop_task}
+    if until is not None:
+        waiting.add(until)
     try:
-        await asyncio.wait({serve_task, stop_task}, return_when=asyncio.FIRST_COMPLETED)
+        await asyncio.wait(waiting, return_when=asyncio.FIRST_COMPLETED)
         if stop.is_set():
             log.info("shutdown signal received")
+        elif until is not None and until.done():
+            log.error("stopping: the service reported a fatal error")
         server.should_exit = True
         await serve_task
     finally:

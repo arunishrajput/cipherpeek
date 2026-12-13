@@ -9,6 +9,7 @@ from pydantic import ValidationError
 
 from cipherpeek.common.config import load_yaml
 from cipherpeek.common.paths import repo_root
+from cipherpeek.observer.config import load_observer_config
 from cipherpeek.tunnel.config import TunnelConfig, load_tunnel_config
 
 CFG = load_tunnel_config()
@@ -58,7 +59,9 @@ def test_published_ports_match_config_and_bind_localhost(compose: dict[str, Any]
         assert all(p.startswith("127.0.0.1:") for p in ports), ports
         return {int(p.split(":")[1]) for p in ports}
 
-    assert published("client") == {CFG.client.socks_port, CFG.client.control_port, 7002}
+    observer_port = load_observer_config().service.port  # the observer shares the client netns
+    assert published("client") == {CFG.client.socks_port, CFG.client.control_port, observer_port}
+    assert published("observer") == set()
     assert published("exit") == {CFG.exit.stats_port}
     assert published("origin") == set()
 

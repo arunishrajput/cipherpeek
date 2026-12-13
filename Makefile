@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint fmt test test-int test-live doctor clean certs up down logs ps rebuild
+.PHONY: help setup lint fmt test test-int test-live doctor clean certs dirs up down logs ps rebuild
 
 COMPOSE = docker compose -f deploy/compose.yaml
 # Include the `test` profile (origin) so down/ps/logs see every service.
@@ -27,17 +27,20 @@ fmt: ## Ruff format + autofix lint
 test: ## Unit + static threat-model tests (what CI runs)
 	uv run pytest
 
-test-int: certs ## Integration tests: starts the stack + test origin, then runs them
+test-int: certs dirs ## Integration tests: starts the stack + test origin, then runs them
 	$(COMPOSE_ALL) up -d --build --wait
 	uv run pytest -m integration $(NO_TESTS_OK)
 
 test-live: ## Live tests (needs internet + real sites)
 	uv run pytest -m live $(NO_TESTS_OK)
 
+dirs: ## Create the gitignored data/ and artifacts/ dirs the observer mounts
+	mkdir -p data artifacts
+
 certs: ## Create the exit TLS cert + pinned fingerprint in certs/ (keeps existing ones)
 	uv run cipherpeek tunnel gen-certs --if-missing
 
-up: certs ## Build (cached) and start client + exit; returns once the tunnel is up
+up: certs dirs ## Build (cached) and start client, exit + observer; returns once all are healthy
 	$(COMPOSE) up -d --build --wait
 
 down: ## Stop and remove the stack's containers and networks
@@ -49,7 +52,7 @@ logs: ## Recent logs of every service (make logs ARGS=-f to follow)
 ps: ## Service status and health
 	$(COMPOSE_ALL) ps
 
-rebuild: certs ## Rebuild the image and recreate the running containers
+rebuild: certs dirs ## Rebuild the image and recreate the running containers
 	$(COMPOSE) build
 	$(COMPOSE) up -d --force-recreate --wait
 

@@ -29,7 +29,8 @@ log = logging.getLogger(__name__)
 TSHARK_FIELDS = ("frame.time_epoch", "ip.src", "tcp.len")
 _IPV4 = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b")
 _STARTED = "Capturing on"
-_NOISE = ("Running as user",)  # tshark/dumpcap warn when run as root inside the container
+# tshark/dumpcap chatter: the root warning inside the container, and dumpcap naming its output.
+_NOISE = ("Running as user", "File: -")
 
 
 def redact(text: str) -> str:

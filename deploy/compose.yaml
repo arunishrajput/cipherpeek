@@ -58,12 +58,36 @@ services:
     ports:
       - "127.0.0.1:1080:1080" # SOCKS5 for the host browser (local hop, not observed)
       - "127.0.0.1:7001:7001" # control API
-      - "127.0.0.1:7002:7002" # reserved: observer API/WS (P2, network_mode: service:client)
+      - "127.0.0.1:7002:7002" # observer API/WS (the observer shares this netns)
     volumes: # the client gets the pinned cert + fingerprint, never the exit's key
       - { type: bind, source: ../certs/exit.crt, target: /certs/exit.crt, read_only: true, bind: { create_host_path: false } }
       - { type: bind, source: ../certs/exit.fingerprint, target: /certs/exit.fingerprint, read_only: true, bind: { create_host_path: false } }
     healthcheck: # /health is 503 until the tunnel is connected
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:7001/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+
+  observer: # the passive attacker: tshark on the tunnelnet iface only (docs/THREAT_MODEL.md §5)
+    <<: *base
+    command: ["cipherpeek", "observer", "serve"]
+    network_mode: service:client # sees the client's interfaces; captures only the tunnel iface
+    depends_on:
+      client:
+        condition: service_healthy
+    cap_add: [NET_RAW, NET_ADMIN] # dumpcap
+    read_only: true # nothing is written except trace files under data/ (and a RAM-only /tmp)
+    tmpfs: [/tmp]
+    restart: on-failure # the process exits non-zero if the capture dies
+    environment:
+      CIPHERPEEK_LOG_LEVEL: INFO
+    volumes:
+      - { type: bind, source: ../data, target: /app/data, bind: { create_host_path: true } }
+      - { type: bind, source: ../artifacts, target: /app/artifacts, read_only: true, bind: { create_host_path: true } }
+    healthcheck: # /health is 503 until dumpcap reports it is capturing
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:7002/health"]
       interval: 5s
       timeout: 3s
       retries: 3

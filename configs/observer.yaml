@@ -13,3 +13,8 @@ capture:
   queue_max_events: 200000     # parsed events waiting for the pipeline; overflow is counted, not blocked
   start_timeout_s: 10          # dumpcap must report "Capturing on" within this
   stop_timeout_s: 5            # wait this long for dumpcap/tshark to exit before killing them
+
+service:
+  host: 0.0.0.0                # inside the client netns; compose publishes it on 127.0.0.1 only
+  port: 7002
+  data_dir: data               # traces land in data/<rel_path> (relative to the repo root)
