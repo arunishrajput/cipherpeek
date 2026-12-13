@@ -5,77 +5,117 @@
 ## 1. What a trace is
 One page load, as seen by the observer on the tunnel link: a sequence of `(t, direction, length)` rows cut by the shared segmenter (`ARCHITECTURE.md` §9). The trace is stored as one Parquet file with exactly those three columns (§7). Labels and metadata live separately in the index.
 
-## 2. Visit lifecycle (one slot)
-1. Wait until the observer reports the tunnel idle ≥ `idle_gap_s` + margin (`GET /idle`). `/idle` counts only packets already parsed, so confirm with a second reading one drain margin later (ARCHITECTURE §10). `idle_gap_s` is 2.5 s (ADR-004).
-2. Arm recording: `POST /record/arm {trace_id, rel_path, timeout_s}`. The path (`traces/<env>/<mode_tag>/<round_id>/<trace_id>.parquet`) contains no site name. The observer records the next kept segment that starts after arming.
-3. Launch a **fresh** Chromium (new temp profile) through SOCKS5.
-4. Navigate to the site URL (timeout); wait for the `load` event; dwell for `dwell_s`.
-5. Read page metadata: HTTP status, whether the final host matches, `page_load_ms` (Navigation Timing), and consent/captcha heuristics (booleans).
-6. Close the browser and delete the profile.
-7. Fetch the segment result (`GET /record/{trace_id}`), then validate (§5).
-8. Append the index line: `status: ok`, or `quarantined` with a reason (the trace file moves to `data/quarantine/`).
+## 2. Visit lifecycle (one slot) — final (P3, `cipherpeek.collector.visit`)
+1. Wait until the observer reports the tunnel idle ≥ `idle_gap_s` + `idle_margin_s` (`GET /idle`). `/idle` counts only packets already parsed, so a second reading `idle_confirm_s` later must confirm the silence (ARCHITECTURE §10). `idle_gap_s` (2.5 s, ADR-004) is read from the observer's `/status` at session start, never copied.
+2. Snapshot the counters: tunnel mode, reconnect count and real/wire bytes (client `/status`), capture queue drops (observer `/status`).
+3. Arm recording: `POST /record/arm {trace_id, rel_path, timeout_s = record_start_timeout_s}`. The trace id is a random UUID; the path (`traces/<env>/<mode_tag>/<round_id>/<trace_id>.parquet`) contains no site name. The observer records the next kept segment that starts after arming.
+4. Launch a **fresh** Chromium (new temp profile) through SOCKS5 with the shared launcher (§3).
+5. Navigate to the site URL (`nav_timeout_s`) and wait for the `load` event.
+6. Read page metadata: HTTP status, whether the final host matches, `page_load_ms` (Navigation Timing), and captcha/consent heuristics (booleans).
+7. **Dwell adaptively** until the observer reports the recording finished (the segmenter's idle gap after the page's last packet, or a cap), at least `dwell_min_s` after `load` and at most `dwell_max_s` after navigation (> `max_trace_s` + `idle_gap_s`). So the browser-close burst never joins a trace, whatever the site's tail (ADR-012). After a navigation error the browser closes at once.
+8. Close the browser and delete the profile.
+9. Fetch the recording result (`GET /record/{trace_id}`, up to `record_finish_timeout_s`) and snapshot the counters again.
+10. Judge the visit (§5). An OK trace stays where the observer wrote it; a rejected one moves to `data/quarantine/…`.
+11. Append the index line: `status: ok`, or `quarantined` with a reason (§7).
 
-## 3. Browser configuration (FR-C1, FR-C2)
-- **Binary:** Playwright-bundled Chromium, the **same binary and mode for collection and demo** (ADR-011). Use `channel="chromium"` (full Chromium, new headless mode), not the separate headless shell. The version is recorded per trace.
-- **State:** a fresh `user_data_dir` per visit (no cache, cookies, history or service workers); `service_workers="block"`; fixed viewport (1366×768), locale `en-US`, timezone `Asia/Kolkata`.
+Stack problems (tunnel down, observer not capturing or not idle, API errors) raise `InfraError`: the attempt is not counted, the runner waits up to `infra_wait_max_s` for the stack to be healthy again, and otherwise stops so the run can be resumed.
+
+## 3. Browser configuration (FR-C1, FR-C2) — final (P3, `cipherpeek.collector.browser`, `configs/collector.yaml`)
+Verified on Chromium 160.0.8195.19 (Playwright 1.66) by the launcher preflight and the leak check (§6).
+- **Binary:** Playwright-bundled Chromium, the **same binary and mode for collection and demo** (ADR-011). `channel="chromium"` (full Chromium, new headless mode), not the separate headless shell. The version is recorded per trace.
+- **One launcher.** `cipherpeek.collector.browser.Launcher` is the only code that starts Chromium; the demo launcher (P5/P6) uses it with `headless=False`.
+- **State:** a fresh `user_data_dir` per visit (no cache, cookies, history or service workers), deleted on close; `service_workers="block"`; viewport 1366×768 at device scale factor 1, locale `en-US`, timezone `Asia/Kolkata`.
+- **User agent:** new headless mode sends `HeadlessChrome/<v>`; headed sends `Chrome/<v>`, and the client hints (`sec-ch-ua*`) are identical in both. The launcher sends the headed UA in **both** modes, derived from the native one by the preflight, so sites serve collection and the demo the same page (ADR-012).
 - **Proxy & DNS:** `--proxy-server=socks5://127.0.0.1:1080` and `--host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"`, so all DNS is remote (at the exit) and the host never resolves site names.
-- **Noise disabled** (starting list, to be verified against the installed Chromium version in P3 and corrected here):
+- **Flags** (Playwright also passes its own defaults, which already include several of these):
 
-| Flag / pref | Why |
+| Flag | Why |
 |---|---|
 | `--disable-quic` | No HTTP/3; QUIC can't go through SOCKS anyway (brief §6.3) |
 | `--disable-background-networking` | Stops background requests (variations, etc.) |
 | `--disable-component-update` | No component updater traffic |
 | `--disable-sync`, `--no-first-run`, `--no-default-browser-check` | No sync, sign-in or first-run pages |
 | `--disable-domain-reliability`, `--no-pings`, `--metrics-recording-only`, `--disable-breakpad` | No telemetry or reporting |
-| `--disable-client-side-phishing-detection`, pref `safebrowsing.enabled=false` | Safe Browsing off |
-| pref `net.network_prediction_options=2`, `--dns-prefetch-disable` | No prefetch or preconnect |
-| `--disable-features=OptimizationHints,MediaRouter,Translate,AutofillServerCommunication,InterestFeedContentSuggestions` | Misc. background services |
+| `--disable-client-side-phishing-detection` | Safe Browsing client-side model off |
+| `--dns-prefetch-disable` | No DNS prefetch |
 | `--disable-default-apps`, `--disable-extensions`, `--mute-audio` | No extensions or default apps |
 
-- **Verification:** the leak check (§6) is the ground truth. If any background connection still appears, add the corresponding flag here.
+- **One merged `--disable-features`.** Chromium honours only the **last** copy of the switch, and Playwright passes its own first. Passing a second list silently re-enabled Playwright's (P3 test: `HttpsUpgrades` came back and `http://` navigations were upgraded). So the launcher passes one list: Playwright 1.66's defaults (incl. `OptimizationHints`, `NetworkTimeServiceQuerying`, `PreconnectToSearch`, `AimEnabled`, `MediaRouter`, `HttpsUpgrades`) followed by ours (`Translate`, `AutofillServerCommunication`, `InterestFeedContentSuggestions`). The preflight reads `chrome://version` and fails if the last copy drops any feature an earlier copy lists, so a Playwright upgrade that grows its list is caught. The P2 probe still had two lists, which explains its 2–4 packets before navigation; with one list, traces start after navigation.
+- **Prefs:** `<profile>/Default/Preferences`: `safebrowsing.enabled=false`, `safebrowsing.enhanced=false`, `net.network_prediction_options=2` (never: no prefetch or preconnect), verified through `chrome://prefs-internals` by the preflight. `<profile>/Local State` (browser-wide prefs): `dns_over_https.mode="off"`.
+- **Why Secure DNS is off.** With the default automatic mode, Chrome upgrades to DNS-over-HTTPS when the system resolver is a known DoH provider. An idle browser then sent DoH probe queries from ~5 s after launch, repeating every few seconds, as **direct** connections (not via the proxy). They failed only because the host-resolver rule blocked resolving the resolver's name. That behaviour depends on the network's DNS settings, so it is switched off. With it off, an idle browser makes no request at all (leak check, §6). Setting the pref in `Default/Preferences` had no effect: it is a Local State pref.
+- **Verification:** the preflight (flags present, feature merge intact, prefs applied, UA derived) runs at the start of every collector session; the leak check (§6) is the ground truth for network behaviour. If a background connection appears, add the corresponding flag here.
 
-## 4. Rounds, slots and labels
-- A **round** is one pass in which every monitored site gets `visits` slots and every unmonitored site gets `unmonitored_visits` slots, in an order shuffled per round (seeded). Rounds are numbered `r01…r05`.
-- Each round is tagged with `env` (network environment, e.g. `home-wifi`, `venue`) and the collection date. Collecting a new round later (site drift) just appends more rounds with new dates.
+## 4. Rounds, slots and labels — final (P3, `cipherpeek.collector.plan`, `.run`)
+- A **round** is one pass in which every monitored site gets `visits` slots and every unmonitored site gets `unmonitored_visits` slots. Rounds are numbered `r01…r05` and run in order. Within a round the slot order is a seeded shuffle (round *r* uses `rounds.seed + r`), so the plan depends only on the site list, the counts and the seed.
+- A slot is `(round_id, site_id, k)`, `k` = the site's visit number in the round. **Resume:** the index is the state. Re-running the same `collect run` command skips slots with an OK attempt and continues the attempt count of the others.
+- **Retries:** a failed attempt goes to the back of its round's queue, so retries are spread out in time, until the slot has used 1 + `max_retries` attempts. `--retry-exhausted` gives exhausted slots a fresh budget on top of their count.
+- **Politeness:** at least `min_site_gap_s` between two visits to the same site; the scheduler takes the next eligible slot meanwhile.
+- **Blocked sites:** a site with `site_block_after` failed attempts in a row is skipped for the rest of the run and reported (the run exits with status 2), so a site that starts blocking isn't hammered.
+- Each round is tagged with `env` (network environment, e.g. `home-wifi`, `venue`) and each line with its collection time. Collecting later rounds (site drift) appends `--first-round 6 …` without disturbing old ones.
 - Labels (`site_id`) come from the collector's slot plan, never from the traffic.
+- The P3 pilot used the tag `pilot-m0` (mode 0), kept apart from `m0`.
 
-## 5. Quality & quarantine (FR-C4)
-| Check | Rule (thresholds in `configs/collector.yaml`) |
+## 5. Quality & quarantine (FR-C4) — final (P3, `cipherpeek.collector.quality`)
+Rules run in this order; the first failing one names the reason. Thresholds live in `configs/collector.yaml: quality`.
+
+| Reason | Rule |
 |---|---|
-| Navigation | timeout or `net::ERR_*` → quarantine `nav_error` |
-| HTTP | status ≥ 400 → `http_error` |
-| Final host | redirected to an unexpected domain → `offsite_redirect` |
-| Captcha / consent wall | keyword/selector heuristics on title/DOM (boolean only) → `captcha` / `consent` |
-| Size | `n_packets < min_packets` or `bytes_in < min_bytes_in` → `too_small` |
-| Cap | `max_trace_s` or `max_packets` hit → flag `cap_hit` (kept or quarantined per config) |
-| Noise | segment started before navigation (traffic from elsewhere) → `noise_start` |
-| Segment missing | no segment within the timeout → `no_segment` |
+| `tunnel_reconnect` | the tunnel reconnected during the visit (the trace would span two connections) |
+| `capture_drop` | the observer's capture queue dropped packets during the visit |
+| `nav_error` | navigation timeout or `net::ERR_*` (only the code is stored) |
+| `http_error` | main document status ≥ 400 |
+| `captcha` | title regexes or bot-challenge selectors (boolean only) |
+| `consent` | a visible consent-management container (if `quarantine_consent`) |
+| `offsite_redirect` | the page ended outside the site's host (subdomains and `final_hosts` allowed) |
+| `close_in_trace` | the trace was still recording when the browser closed |
+| `no_segment` | no kept segment for the page itself (e.g. a page below `min_packets`, a recording timeout) |
+| `noise_start` | the trace started more than `launch_tolerance_s` before the browser launch (traffic from elsewhere) |
+| `cut_before_load` | the segmenter closed the trace before the `load` event (a mid-load gap ≥ `idle_gap_s`) |
+| `too_small` | `n_packets < min_packets` or `bytes_in < min_bytes_in` |
+| `cap_hit` | `max_trace_s` / `max_packets` reached: kept with flag `cap_hit` by default (`cap_hit_policy: keep`, because the live pipeline cuts at the same cap), or quarantined |
 
-Each slot gets up to 2 retries. Quarantine reasons are counted in the dataset report. Sites with high quarantine rates are flagged for replacement.
+Each slot gets up to `max_retries` (2) retries. Quarantine reasons are counted in the dataset report. Sites with high quarantine rates are flagged for replacement; the probe (task 3.2) applies the same rules with no retries.
 
-## 6. Leak verification (FR-C6, brief §6.3)
-`cipherpeek collect leakcheck` runs N visits with `--log-net-log=<tmp>`, then parses the net-logs and asserts that **every** socket connects to `127.0.0.1:1080` (SOCKS). It checks for no direct TCP, no host DNS, and no QUIC/UDP. Output: `results/phase3/leakcheck.json` (counts only). The net-logs contain hostnames, so they stay in a temp dir, are gitignored, and are deleted after parsing.
+## 6. Leak verification (FR-C6, brief §6.3) — final (P3, `cipherpeek.collector.leakcheck`)
+`cipherpeek collect leakcheck` runs the shared launcher with `--log-net-log=<tmp> --net-log-capture-mode=Default`, first on an **idle** browser (no navigation, `leakcheck.idle_s`), then for one visit per site (`load` + `leakcheck.dwell_s`). It parses each net-log and asserts:
+- every TCP connect (`TCP_CONNECT_ATTEMPT`) goes to `127.0.0.1:1080` (SOCKS): no direct sockets;
+- no QUIC session and no UDP datagram sent (`UDP_BYTES_SENT`). UDP `connect()` calls without datagrams (Chromium's IPv6 reachability probe, which only picks a route) are counted separately as `udp_route_probes`;
+- no host DNS: no `HOST_RESOLVER_SYSTEM_TASK` / `HOST_RESOLVER_DNS_TASK`, no `DNS_TRANSACTION` or `DNS_OVER_HTTPS` source. Resolver requests for the mapped `~notfound` name fail before any query and don't count;
+- the idle browser makes no request at all;
+- and, as a parser sanity check, that SOCKS connect jobs and proxy connects were seen.
 
-## 7. Storage layout & index schema
+Requests are tallied by Chromium traffic annotation, named by recomputing Chromium's annotation hash. Page-associated annotations are the page's own loads plus requests Chrome makes for the page to the page's hosts (favicon, OpenSearch description, web app manifest). Any other annotation is listed for review. Output: `results/phase3/leakcheck.json` (counts, annotation names and site labels only). The net-logs contain hostnames, so they stay in a temp dir and are deleted after parsing; `--show-hosts` prints non-page hosts to the terminal for debugging and never writes them.
+
+## 7. Storage layout & index schema — final (P3, `cipherpeek.collector.index`)
 ```
 data/
 ├── traces/<env>/<mode_tag>/<round_id>/<trace_id>.parquet   # columns: t (float64), direction (int8), length (int32)
 ├── quarantine/<env>/<mode_tag>/<round_id>/<trace_id>.parquet
-├── index.jsonl                                             # one JSON object per slot attempt (append-only)
+├── index.jsonl                                             # one JSON object per slot attempt (append-only, fsynced)
+├── probe/phase3/<run_id>/visits.jsonl                      # site-probe attempts (same schema), never part of a dataset
 └── archives/                                               # packed datasets for release upload
 ```
-**Index fields:** `trace_id`, `site_id`, `kind` (monitored|unmonitored|parity|overhead|calib), `mode_tag`, `mode`, `defense_config_id`, `round_id`, `slot`, `attempt`, `env`, `collected_at` (ISO), `status`, `reject_reason`, `n_packets`, `bytes_out`, `bytes_in`, `duration_s`, `cap_hit`, `page_load_ms`, `http_status`, `final_host_ok`, `chromium_version`, `collector_version`, `segmenter_version`, `tunnel_counters` (real/wire up/down during the trace), `shaping_delay_ms`.
-The index is written only by the collector, and the observer never reads it (`THREAT_MODEL.md` §5, item 6). Page metadata is used only for quality checks and TO, **never** as features.
+**Index fields** (`IndexRecord`, strict: unknown fields are rejected):
+- identity: `trace_id` (random UUID hex), `site_id`, `kind` (monitored|unmonitored|parity|overhead|calib), `mode_tag`, `mode`, `defense_config_id`, `round_id`, `slot`, `attempt`, `env`, `collected_at` (ISO, UTC, at navigation);
+- verdict: `status` (ok|quarantined), `reject_reason`, `flags` (e.g. `cap_hit`);
+- trace stats from the observer: `n_packets`, `bytes_out`, `bytes_in`, `duration_s`, `cap_hit`, `end_reason`, `segmenter_version`;
+- page metadata: `page_load_ms`, `load_event_s` (load − navigation), `start_offset_s` (trace start − navigation), `http_status`, `final_host_ok`, `nav_error` (a code, never a message), `captcha`, `consent`;
+- provenance: `chromium_version`, `collector_version` (`1-<hash of the browser/visit/quality config>`);
+- overhead inputs: `tunnel_counters` (up/down real/wire bytes over the visit window, from before arming to after the recording finished), `shaping_delay_ms` (P7+; null in Mode 0), `visit_s`.
+
+The index is written only by the collector, and the observer never reads it (`THREAT_MODEL.md` §5, item 6). No URLs or hostnames are stored. Page metadata is used only for quality checks and TO, **never** as features. Trace files a recording wrote without an index line (an interrupted run) are "orphans": the report counts them, and pack and training ignore them.
 
 ## 8. Mode tags & defense config ids
 - `m0`: Mode 0.
 - `m1-<cfg>` / `m2-<cfg>`: `<cfg>` is the first 8 hex digits of the SHA-256 of the canonical JSON of that mode's parameters (`configs/tunnel.yaml` section). The parameters themselves are written to `data/defense_configs/<cfg>.json`.
 
-## 9. Backup & restore
-- Pack: `cipherpeek data pack --mode-tag <tag>` → `data/archives/cipherpeek-data-<tag>-<env>-<date>.tar.zst` + `.sha256` (traces + the matching index lines + defense configs).
-- Upload: `gh release create data-<tag>-<env>-<date> <archive> <sha256> --notes "<counts summary>"` (private repo).
-- Restore: `gh release download <tag> -D data/archives && cipherpeek data unpack <archive>` (verifies the sha256 and merges index lines without duplicates). Phase 3 tests this once.
+## 9. Backup & restore — final (P3, `cipherpeek.collector.pack`)
+- **Pack:** `uv run cipherpeek data pack --mode-tag m0 --env home-wifi` → `data/archives/cipherpeek-data-<tag>-<env>-<YYYYMMDD>.tar.zst` + `<archive>.sha256` (`shasum -a 256 -c` format). The archive holds exactly the trace files the selected index lines reference (OK under `traces/`, rejected under `quarantine/`), those lines as `index-<tag>-<env>.jsonl`, any defense configs, and `MANIFEST.json`. It is a standard `.tar.zst` (zstd via pyarrow): `tar -tf` lists it.
+- **Upload:** `gh release create data-<tag>-<env>-<YYYYMMDD> <archive> <archive>.sha256 --title "…" --notes "<counts summary>"` (private repo).
+- **Restore:**
+  1. `gh release download data-<tag>-<env>-<YYYYMMDD> -D data/archives`
+  2. `uv run cipherpeek data unpack data/archives/cipherpeek-data-<tag>-<env>-<YYYYMMDD>.tar.zst` (add `--data-dir <dir>` to restore elsewhere). It verifies the sha256, refuses members outside the expected areas, never overwrites a different existing file, and merges index lines without duplicates (by `trace_id`). Re-running it is a no-op.
+  3. `uv run cipherpeek data report --mode-tag <tag>`: the `data_hash` must equal the one in the archived report.
 - Models (`artifacts/models/`) can be packed and released the same way before the demo (`models-<date>`).
 
 ## 10. Drift & re-collection (brief §6.5–6.6)
