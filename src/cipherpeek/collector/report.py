@@ -333,6 +333,8 @@ def write_report(
 ) -> dict[str, Any]:
     report, recs = build_report(data, mode_tag, env, sites, min_ok)
     pngs = figures(report, recs, out_dir, mode_tag)
-    report["figures"] = [str(Path(p).relative_to(root)) for p in pngs]
+    report["figures"] = [
+        str(Path(p).relative_to(root)) if Path(p).is_relative_to(root) else p for p in pngs
+    ]
     write_json(out_dir / f"report_{mode_tag}.json", report)
     return report

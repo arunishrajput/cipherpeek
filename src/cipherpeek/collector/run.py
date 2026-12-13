@@ -35,7 +35,8 @@ from cipherpeek.collector.visit import (
 )
 
 log = logging.getLogger("cipherpeek.collect")
-MODE_TAG_MODES = {"m0": 0}  # m1-<cfg> / m2-<cfg> arrive with their phases (P7, P9)
+# m1-<cfg> / m2-<cfg> arrive with their phases (P7, P9). pilot-m0: the P3 pilot, kept apart.
+MODE_TAG_MODES = {"m0": 0, "pilot-m0": 0}
 
 
 def mode_for_tag(mode_tag: str) -> int:

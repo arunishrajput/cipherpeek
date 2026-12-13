@@ -155,6 +155,7 @@ def report_cmd(
     mode_tag: Annotated[str, typer.Option("--mode-tag", help="dataset tag (m0)")] = "m0",
     env: Annotated[str | None, typer.Option("--env", help="only this env (default all)")] = None,
     min_ok: Annotated[int, typer.Option(help="OK traces each monitored site needs")] = 30,
+    out_dir: Annotated[Path | None, typer.Option(help="default: results/dataset")] = None,
     data: DataDirOpt = None,
     sites: SitesOpt = None,
 ) -> None:
@@ -163,15 +164,8 @@ def report_cmd(
     from cipherpeek.collector.report import write_report
 
     root = repo_root()
-    rep = write_report(
-        data or data_dir(),
-        mode_tag,
-        env,
-        load_sites(sites),
-        min_ok,
-        root / "results" / "dataset",
-        root,
-    )
+    out = (out_dir or root / "results" / "dataset").resolve()
+    rep = write_report(data or data_dir(), mode_tag, env, load_sites(sites), min_ok, out, root)
     c, t = rep["criteria"], rep["totals"]
     typer.echo(
         f"{t['ok']} OK of {t['attempts']} attempts; monitored sites with >= {min_ok}: "
