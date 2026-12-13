@@ -4,9 +4,9 @@
 > Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
 ## Current status
-- **Current phase:** 🟡 **Phase 3 — Collector + Mode 0 dataset** (started 2026-12-13).
-- **Next action:** Phase 3 task 3.1 (site proposal).
-- **Last updated:** 2026-12-13 (Phase 2 session)
+- **Current phase:** none in progress. Phase 3 is ✅ (2026-12-13).
+- **Next action:** start **Phase 4 — Features, models, Exp 1 + Exp 4 (Mode 0)** (`docs/BUILD_PLAN.md` → "Phase 4"). The m0 dataset is in `data/` and backed up as release `data-m0-home-wifi-20261213`.
+- **Last updated:** 2026-12-13 (Phase 3 session)
 
 ## Phase tracker
 | Phase | Title | Status | Tag | Completed |
@@ -14,7 +14,7 @@
 | 0 | Bootstrap & environment | ✅ (CI run deferred) | `phase-00-done` | 2026-12-12 |
 | 1 | Encrypted multiplexed tunnel (Mode 0) | ✅ | `phase-01-done` | 2026-12-13 |
 | 2 | Observer capture, trace schema, segmenter, threat-model tests | ✅ | `phase-02-done` | 2026-12-13 |
-| 3 | Collector + Mode 0 dataset | 🟡 | — | — |
+| 3 | Collector + Mode 0 dataset | ✅ | `phase-03-done` | 2026-12-13 |
 | 4 | Features, models, Exp 1 + Exp 4 (Mode 0) | ⬜ | — | — |
 | 5 | Live inference (Mode 0 vertical slice) | ⬜ | — | — |
 | 6 | SOC dashboard | ⬜ | — | — |
@@ -30,48 +30,73 @@
 ## Pending manual actions (user)
 - [ ] **Fix the GitHub Actions billing hold** (`docs/SETUP.md` §3F). GitHub refuses to start CI jobs on the private repo: "recent account payments have failed or your spending limit needs to be increased". Runs 49006302349 and 49007552551 were never started. Once fixed, tell Claude "billing fixed"; Claude then re-runs CI (`gh run rerun 49007552551` or a new push), confirms it's green with `gh run watch`, and ticks the Phase 0 CI criterion in `docs/BUILD_PLAN.md`. It doesn't block Phase 3: `make lint test` (exactly what CI runs) is green locally. The unit tests open loopback sockets and spawn small Python subprocesses only, so they should run on GitHub's runners too.
 - [x] **Sleep prevention for long runs** (`docs/SETUP.md` §3B): done 2026-12-13 with Raycast's Caffeinate. Verified: `caffeinate -dmi` under Raycast Backend asserts `PreventUserIdleSystemSleep` indefinitely. The AC `sleep` setting itself is still 1, which is fine while Raycast keeps caffeinate on. Long jobs also run under `caffeinate -i`.
-- [ ] **At the start of Phase 3's background run (task 3.9):** charger connected and lid open. The Mac was on battery during the check. Claude checks `pmset -g batt` (AC power) and `pmset -g assertions` (Raycast caffeinate still active) before launching the run.
+- [x] **At the start of Phase 3's background run (task 3.9):** charger connected and lid open. Checked 2026-12-13 before launch: `pmset -g batt` → AC Power; `pmset -g assertions` → Raycast's caffeinate active. Phases 7 and 9 need the same check before their long runs.
+- [ ] **Optional cleanup (any time):** delete the 2-visit smoke run from P3, `data/probe/phase3/20261213T071949Z/` and `data/traces/home-wifi/probe-20261213T071949Z/`. Claude's `rm` was denied by the safety check; it's harmless if left (its own mode tag, never part of a dataset).
 - [ ] **Before demo day (Phase 11):** Docker Desktop → Settings → General → "Start Docker Desktop when you sign in" (currently off).
 
 ## Handoff notes for next session
-- **P3 in progress — full Mode 0 run (task 3.9) in the background** (launched 2026-12-13 ~13:55 IST; AC power + Raycast caffeinate checked with `pmset`).
-  - Command: `caffeinate -i ./scripts/collect_resilient.sh --mode-tag m0 --rounds 5 --visits 6 --unmonitored-visits 2 --env home-wifi > logs/collect-m0.log 2>&1`
-  - 560 slots (12 × 5 × 6 monitored + 20 × 5 × 2 unmonitored), estimated ~2.5–3 h. Log `logs/collect-m0.log`; data `data/traces/home-wifi/m0/r0N/`, `data/index.jsonl`.
-  - **Resume:** re-run the same command; it skips slots that are already OK (the index is the state). Exit 2 = some slots exhausted their 3 attempts or a site was blocked: check the log, then `--retry-exhausted` or replace the site.
-  - **Progress:** `grep -c "\] ok" logs/collect-m0.log`, or `uv run cipherpeek data report --mode-tag m0` (writes results/dataset/, fine to re-run).
-  - Done before it: site list approved by the user (gitlab → bitbucket, nasa → isro); leak check; pilot (`pilot-m0`, 9/9 OK, `results/phase3/pilot/`).
-  - Probe runs: `data/probe/phase3/20261213T072105Z/` (main, 43 × 3) and the code-spares run (5 × 3), summarised in `results/phase3/site_probe.json` / `site_probe_code_spares.json`. Re-summarise: `uv run cipherpeek collect probe --env home-wifi --summarise data/probe/phase3/<run_id>`.
-  - `data/probe/phase3/20261213T071949Z/` + `data/traces/home-wifi/probe-20261213T071949Z/` are a 2-visit smoke run: ignore (the user may delete them).
-- **Repo:** https://github.com/arunishrajput/cipherpeek (private), branch `main`, tags `phase-00-done`, `phase-01-done`, `phase-02-done`. Commits go directly on `main`.
+- **Dataset for P4: m0 / home-wifi** (DATASET.md §7 and "Collected datasets"):
+  - 560 OK traces = 12 monitored × 5 rounds (`r01`–`r05`) × 6 + 20 unmonitored × 5 × 2. Selector: `data/index.jsonl` lines with `mode_tag == "m0"`, `env == "home-wifi"`, `status == "ok"`. The trace file is `data/traces/<env>/<mode_tag>/<round_id>/<trace_id>.parquet` (`cipherpeek.common.tracestore.trace_path`, `read_trace`).
+  - Labels: `site_id` (+ `kind`). Every monitored site has exactly 6 OK traces in every round, so LORO folds are balanced. Open world: 20 unmonitored sites → 5 site-disjoint groups of 4 (EXPERIMENTS §2.3).
+  - `data_hash` `54f5a23c752d9b2e3b263af649eb5766b8b7b77730bacfe2836346e9ab05627c` (`results/dataset/report_m0.json`; recompute with `uv run cipherpeek data report --mode-tag m0`).
+  - **Import boundary:** `features`/`models` may **not** import `cipherpeek.collector` (`tests/threat_model/test_import_boundaries.py`). P4's dataset loader must read `index.jsonl` itself (plain JSON, fields in DATASET §7) or move the reader into `common`. Never weaken the test.
+  - Restore elsewhere: `gh release download data-m0-home-wifi-20261213 -D data/archives && uv run cipherpeek data unpack data/archives/cipherpeek-data-m0-home-wifi-20261213.tar.zst` (DATASET §9; tested).
+  - `configs/sites.yaml` (approved) holds `group_hint` for the Mode 2 look-alike groups (lang, distro, code, reference; P8).
+- **Site notes for P4/P5:**
+  - ubuntu's server stalls intermittently: 26.8 % of its attempts were quarantined, and its OK traces are the longest monitored ones (p50 12.92 s). A judge picking it live may see a slower or split trace (Known issues).
+  - archlinux traces are tiny (56–66 packets).
+  - bbc (unmonitored) is the longest (p50 16.76 s).
+  - One OK trace hit a cap (`flags_on_ok_traces`).
+- **Collector (P3, ARCHITECTURE §11; commands in CLAUDE.md):**
+  - **One browser launcher:** `cipherpeek.collector.browser.Launcher`. The P5/P6 demo launcher must use it (headed: `Launcher(cfg, pw, headless=False)`; call `preflight()` first), or the UA and flags will differ from training.
+  - **Nothing else may use the tunnel during a collection:** no other browser on :1080, no `make test-int`, no probe or leak check.
+  - **Long runs:** `caffeinate -i ./scripts/collect_resilient.sh <collect run args> > logs/collect-<tag>.log 2>&1`. The run is resumable (the index is its state). Exit 2 means slots exhausted or a site blocked: diagnose, then `--retry-exhausted`.
+  - **Diagnosing a slow site** (terminal only): load it with the launcher and print per-request timings. The P3 one-off script lived in the scratchpad and wasn't kept; `--show-hosts` on the leak check is the saved equivalent for non-page requests.
+- **Other data in `data/` (not datasets):**
+  - `pilot-m0` (9 traces, `results/phase3/pilot/`);
+  - `probe-20261213T072105Z` / `data/probe/phase3/20261213T072105Z/` (main probe) and the code-spares probe run;
+  - the 2-visit smoke run (see Pending manual actions);
+  - `data/probe/phase2/` (P2 probe).
+- **Re-running P3 evidence:**
+  - `uv run cipherpeek collect probe --env home-wifi` (~30 min) or `--summarise data/probe/phase3/<run_id>` (instant);
+  - `uv run cipherpeek collect leakcheck` (~6 min, nothing else on the tunnel);
+  - `uv run cipherpeek data report --mode-tag m0`;
+  - `uv run cipherpeek data pack --mode-tag m0 --env home-wifi`.
+- **Repo:** https://github.com/arunishrajput/cipherpeek (private), branch `main`, tags `phase-00-done` … `phase-03-done`, release `data-m0-home-wifi-20261213` (dataset; its git tag is created by the release). Commits go directly on `main`.
 - **Stack:** `make up` builds the image (cached) and starts `client`, `exit` and `observer`. It returns once all three are healthy: the tunnel is up and the observer's capture is running.
   - `make test-int` also starts the `origin` (compose profile `test`); the origin now has the network alias `cpk-marker-h7q2x9.test` (used by the hostname test).
   - The image contains the package **and `configs/`**, so after any code *or config* change, run `make up` again (it rebuilds) before integration or live tests.
   - The observer shares the client's netns: recreate it whenever `client` is recreated (`make up` does).
 - **Certs:** `make certs` → `certs/exit.{crt,key,fingerprint}` (gitignored), mounted read-only as single files.
-- **Observer API for the collector (P3)** (ARCHITECTURE §10; `tests/integration/stackutil.py` has working client helpers to copy):
-  - **Wait for quiet.** `GET /idle` gives seconds since the last *parsed* payload packet. Wait for idle ≥ `idle_gap_s` (2.5) + margin, confirmed by a second reading one drain margin (0.25 s) later. That is `wait_observer_idle()`.
-  - **Arm.** `POST /record/arm {trace_id, rel_path, timeout_s}` with `rel_path = traces/<env>/<mode_tag>/<round_id>/<trace_id>.parquet` (build it with `cipherpeek.common.tracestore.trace_path(...)`). The observer writes the next **kept** segment that **starts after arming**.
-  - **Poll.** `GET /record/{trace_id}` until `done|timeout|error`. The answer carries `n_packets`, `bytes_out/in`, `duration_s`, `cap_hit`, `end_reason`, `started_at` (observer clock), `segmenter_version` (now `1-9fc426e9`) and `skipped_short`.
-  - **Rules.** One recording at a time, trace ids single-use, files never overwritten (409).
-  - **Clocks.** The observer and host clocks agreed within ~0.4 ms during the probe (`/status` → `now`).
-- **P3 inputs from the segmentation probe** (ADR-004 notes):
-  - **Dwell.** `dwell_s` > main-trace end after load (≤ 5.25 s seen) + `idle_gap_s`, so the browser close never joins the trace (it adds 2–24 packets).
-  - **Quality rule.** Consider a `cut_before_load` rule (the segment ended before the page's load event).
-  - **Start before navigation.** The browser launch sends 2–4 packets 0.01–0.06 s *before* `goto()`. The rule "segment started before navigation" must compare against the browser launch time, or allow that tolerance.
-  - **Possible browser noise.** A 7-packet burst ~4.8 s after navigation showed up on wikipedia, python and rust-lang. It is probably browser background traffic, and the P3 leak check should identify it. It is excluded from traces at 2.5 s, but would merge at ≥ 4 s.
-  - **Not yet in the launcher.** The probe used the DATASET §3 *flags* only; the prefs (Safe Browsing off, network prediction off) are P3's launcher work.
+- **Observer API:** ARCHITECTURE §10. `cipherpeek.collector.apis` is the working client: confirmed idle wait, arm/poll recording, counter snapshots.
 - **Re-running the Phase 2 evidence:**
   - `uv run python scripts/segmentation_probe.py` (~8 min, needs internet; restarts the observer so its lag max covers the run). Raw data goes to `data/probe/phase2/<run_id>/`, and `--analyze <dir>` redoes only the analysis. The P2 run is `20261213T060432Z`; `20261213T055752Z` is a 2-visit smoke run, ignore it.
   - `uv run python scripts/capture_latency.py` (~1 min, test stack).
 - **Tests:**
-  - unit + static threat-model (`make test`): 188;
-  - integration (`make test-int`): 16 = P1's 10 + `test_observer.py` (2) + `tests/threat_model/test_capture_filter.py` (3) + `test_hostname_never_observed.py` (1);
+  - unit + static threat-model (`make test`): 263 (P3 added 75 collector tests);
+  - integration (`make test-int`): 16 = P1's 10 + `test_observer.py` (2) + `tests/threat_model/test_capture_filter.py` (3) + `test_hostname_never_observed.py` (1). Not re-run in P3, because no stack code changed;
   - live: 1 (`browser_smoke`).
   - Threat-model integration tests live in `tests/threat_model/` with `pytestmark = integration`; their conftest reuses `tests/integration/stackutil.py`.
-- **Toolchain:** unchanged. No new dependencies (`websockets` sync client, `hypothesis` and `pyarrow` were already locked).
+- **Toolchain:** unchanged. No new dependencies in P3 (zstd for archives comes from pyarrow).
 - Earlier planning decisions still stand: single-Mac topology (ADR-002), Claude proposes sites in P3 for the user to approve, LLM track = stretch S2 self-hosted.
 
 ## Measured results
+- **P3 dataset m0** (`results/dataset/report_m0.json`, label LIVE, git `12d2ab9`, data_hash `54f5a23c…`):
+  - 560/560 slots OK in 587 attempts; collected 2026-12-13 08:22–10:25 UTC (~2 h 3 min); Chromium 160.0.8195.19, collector `2-646d9caa`, segmenter `1-9fc426e9`.
+  - Quarantined 27: late_start 14, cut_before_load 9, nav_error 3, no_segment 1.
+  - Per-site quarantine rate: ubuntu 26.8 %, every other site ≤ 9.1 %.
+  - Criteria: 12/12 monitored sites ≥ 30 OK and in every round; 20/20 unmonitored sites in every round.
+  - Integrity: 0 missing files, 0 row-count mismatches, 0 orphans. 792 813 packets in OK traces.
+  - Per-site medians: packets 60 (archlinux) to 6546 (isro); trace duration 0.70 s (kernel) to 16.76 s (bbc).
+- **P3 leak check** (`results/phase3/leakcheck.json`, LIVE, git `daee475`): **PASS**.
+  - 32/32 visits loaded. 310 TCP connects, all to the SOCKS proxy (306 SOCKS5 handshakes).
+  - 0 direct sockets, 0 QUIC, 0 UDP datagrams (87 UDP route probes, which send nothing), 0 host DNS lookups.
+  - The idle browser made 0 requests in 15 s.
+- **P3 site probe** (`results/phase3/site_probe.json`, run `20261213T072105Z`, 43 candidates × 3):
+  - 117/129 visits OK (no_segment 6, consent 3, http_error 3); 36 keep, 7 replace (gitlab, nasa, sourcehut, stackoverflow, thehindu, hackernews, npr).
+  - No trace started before navigation (`start_offset_s` min 0.0035 s over 123 traces).
+  - `results/phase3/site_probe_code_spares.json`: 15/15.
+- **P3 pilot** (`results/phase3/pilot/report_pilot-m0.json`, tag `pilot-m0`): 9/9 OK, files intact.
 - **P2 segmentation probe** (`results/phase2/segmentation_probe.json`, label LIVE, run `20261213T060432Z`, analysis git `f939a45`). 5 sites × 3 rounds, 15/15 visits loaded, Chromium 160.0.8195.19, live segmenter during the run `1-b294fe4e` (2.0 s). These are environment/segmentation measurements, not attack metrics:
   - Gaps before the load event: n 16 830, p99 0.0295 s, max 1.676 s. Per-visit max gap before load: p50 0.133 s, max 1.676 s.
   - Load event after navigation: p50 1.07 s, max 4.57 s. Last packet after the load event (10 s dwell): p50 4.92 s, max 9.38 s.
@@ -88,6 +113,16 @@
   - Offloads off (`tso gso gro off` on both containers): max frame.len 1514, max tcp.len 1448 in both directions; tshark dropped 0 packets. iperf3 throughput 9.12 Gbit/s (b→a) and 9.04 Gbit/s (a→b), versus 82.39 / 80.25 Gbit/s with default offloads.
 
 ## Known issues / tech debt
+- **ubuntu.com stalls intermittently (P3).**
+  - 11 of the 27 m0 quarantines are ubuntu (nav_error 3, cut_before_load 4, late_start 3, no_segment 1). A terminal-only diagnostic showed one of ubuntu.com's own scripts taking 11.96 s in one load: the server, not the tunnel.
+  - Live (P5/P11), a judge's ubuntu visit may produce a split or slow trace.
+  - If it gets worse, replace it with linuxmint (probe 3/3 OK). That needs the user's approval and 30 fresh traces.
+- **Two retried slots fall outside their round's time block.** ubuntu r03#2 and r05#3 used up their attempts and were collected at 10:23/10:25 UTC with `--retry-exhausted`. Every other round is a contiguous 23–25 min block.
+- **All 5 m0 rounds come from one afternoon on one network.** LORO folds therefore measure within-session variation, not day-to-day drift. Drift is handled by later rounds/env tags (DATASET §10) and P11 calibration.
+- **archlinux traces are tiny** (56–66 packets vs the observer's 50-packet floor). Only 1 of its 31 attempts was quarantined (late_start).
+- **The launcher depends on Playwright's default feature list** (ADR-012). The preflight fails loudly if a Playwright upgrade grows that list: copy the new names into `configs/collector.yaml`.
+- **The probe's recommendation rule changed mid-session** (cap hits → replace). `site_probe.json` was re-summarised from the saved lines (`--summarise`), and that run's `meta.json` was derived from the first summary of the same run.
+- **One unnamed traffic annotation** (`annotation#68163855`, 2 requests to an ad-network host on bbc) appeared in one earlier leak-check run. It went through SOCKS (not a leak) and didn't recur in the final run.
 - **Extra kept segments after a load (P5).** A site with irregular post-load activity can produce a second kept segment after the main trace (1 of 15 probe visits: github r3, 59 packets). Armed recording records only the first, so training data is unaffected. The live pipeline (P5) must decide whether to predict on such follow-ups, e.g. by a minimum size or a cool-down.
 - **`/idle` lags the wire by the pipeline delay** (< 2 ms when quiet, more under bulk load). Callers needing real silence take two readings (see handoff). `pipeline_lag_s.max` in `/status` is cumulative since the observer started.
 - **The observer depends on the client's netns.** If `client` is recreated without the observer, the observer loses its interfaces. `make up` recreates both; Compose `restart: on-failure` only covers a dying capture.
@@ -100,6 +135,46 @@
 - The spike takes about 3–4 minutes, mostly tshark draining a ~4 M-packet backlog at full iperf3 rate. That's fine for a one-off check.
 
 ## Session log
+### 2026-12-13 — Phase 3: Collector + Mode 0 dataset (✅)
+- **User decisions:**
+  - env tag `home-wifi`; the Mac may run long jobs;
+  - **site list approved** from probe evidence, with gitlab → bitbucket (trace-cap hits) and nasa → isro (packet-cap hits, autoplay media).
+- **Decisions (ADR-012):**
+  - **One merged `--disable-features`.** Chromium keeps only the last copy; a second list re-enabled Playwright's suppressions, which also explains P2's pre-navigation packets.
+  - **Secure DNS off** in Local State: its DoH probes tried direct sockets from an idle browser.
+  - **Headed UA in both modes.**
+  - **Adaptive dwell** until the observer's recording finishes.
+  - **New quality rules:** `close_in_trace`, `noise_start` (vs launch), `late_start` (found by the probe: a discarded fragment cut off the load's start; collector schema 2), `cut_before_load`, `tunnel_reconnect`, `capture_drop`.
+  - **Cap-hit traces are kept and flagged.**
+  - **The probe recommends replacing sites that hit a cap.**
+  - **Pilot kept apart** as `pilot-m0`.
+  - **No parallel lanes** (3.12 skipped: one lane took ~2 h).
+- **Built:** the `cipherpeek.collector` package and its CLI (`collect probe|run|leakcheck`, `data report|pack|unpack`):
+  - `config` (`configs/collector.yaml`, `configs/sites.yaml`), `browser` (shared launcher + preflight), `apis`, `visit`, `quality`, `index`, `plan`, `run`, `probe`, `leakcheck`, `report` (4 PNGs, dataviz reference palette), `pack` (pyarrow zstd);
+  - `common/provenance.py`; `scripts/collect_resilient.sh`;
+  - 75 unit tests.
+- **Evidence:**
+  - `make lint test` → 263 passed; `uv run pytest -m live` → 1 passed.
+  - Probe: 117/129, then 15/15 for the code spares.
+  - Leak check **PASS** (0 non-proxy connections; idle browser 0 requests).
+  - Pilot 9/9.
+  - Full run 560/560 OK in 587 attempts (~2 h). `data report` → criteria met: True, integrity clean.
+  - `data pack` → 3.3 MB archive, `shasum -c` OK. `gh release create data-m0-home-wifi-20261213` (2 assets).
+  - **Restore tested:** `gh release download` into a temp dir, `data unpack --data-dir`, then `data report` → identical `data_hash` and totals; a second unpack was a no-op.
+  - No hostnames or URLs in any `results/` file; no forbidden files tracked.
+- **Found along the way:**
+  - httpx logged every API poll at INFO, so it's now silenced.
+  - The leak check first keyed SOCKS on a source type Chromium 160 doesn't use; it now counts `SOCKS5_CONNECT` events.
+  - Annotation `109891200` is `reporting` (page-requested reports), classified as page-associated.
+  - `git_sha()` treated an untracked results file as dirty; untracked files are now ignored.
+  - The heatmap was clipped with 1 round, so it now has a minimum width.
+  - The ubuntu stall was diagnosed as the site's server.
+- **Docs:**
+  - DATASET §2–§7, §9 and §12 final, plus the "Collected datasets" table;
+  - ARCHITECTURE §11; ADR-012;
+  - SETUP Phase 3 notes; the CLAUDE.md command table;
+  - BUILD_PLAN boxes (3.12 marked skipped).
+
 ### 2026-12-12 — Planning session (no phase)
 - Read the brief, checked the machine's toolchain, and got answers to 4 setup questions from the user (topology, sites, LLM track, repo visibility).
 - Verified the two citations the brief flagged.
