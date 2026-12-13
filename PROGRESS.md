@@ -4,9 +4,9 @@
 > Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
 ## Current status
-- **Current phase:** none in progress. Phase 3 is ✅ (2026-12-13).
-- **Next action:** start **Phase 4 — Features, models, Exp 1 + Exp 4 (Mode 0)** (`docs/BUILD_PLAN.md` → "Phase 4"). The m0 dataset is in `data/` and backed up as release `data-m0-home-wifi-20261213`.
-- **Last updated:** 2026-12-13 (Phase 3 session)
+- **Current phase:** 🟡 Phase 4 — Features, models, Exp 1 + Exp 4 (Mode 0), started 2026-12-13.
+- **Next action:** continue Phase 4 from its first unchecked task in `docs/BUILD_PLAN.md`.
+- **Last updated:** 2026-12-13 (Phase 4 session)
 
 ## Phase tracker
 | Phase | Title | Status | Tag | Completed |
@@ -15,7 +15,7 @@
 | 1 | Encrypted multiplexed tunnel (Mode 0) | ✅ | `phase-01-done` | 2026-12-13 |
 | 2 | Observer capture, trace schema, segmenter, threat-model tests | ✅ | `phase-02-done` | 2026-12-13 |
 | 3 | Collector + Mode 0 dataset | ✅ | `phase-03-done` | 2026-12-13 |
-| 4 | Features, models, Exp 1 + Exp 4 (Mode 0) | ⬜ | — | — |
+| 4 | Features, models, Exp 1 + Exp 4 (Mode 0) | 🟡 | — | — |
 | 5 | Live inference (Mode 0 vertical slice) | ⬜ | — | — |
 | 6 | SOC dashboard | ⬜ | — | — |
 | 7 | Shaping engine + Mode 1 + live switching + Exp 2 | ⬜ | — | — |
