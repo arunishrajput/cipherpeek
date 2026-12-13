@@ -69,7 +69,7 @@ def test_unmonitored_groups_partition_the_sites() -> None:
         cv.unmonitored_groups(sites[:3], 5, seed=0)
 
 
-def check_open_world(folds: list[cv.Fold], rounds, kinds, sites) -> None:  # noqa: ANN001
+def check_open_world(folds: list[cv.Fold], rounds, kinds, sites) -> None:
     for f in folds:
         test_round = f.name.split("+")[0]
         mon_test = f.test[kinds[f.test] == "monitored"]

@@ -111,3 +111,19 @@ def make_dataset(
         bad = record(site_id="s00", status="quarantined", reject_reason="too_small", env=env)
         fh.write(bad.model_dump_json() + "\n")
     return recs
+
+
+def small_models_config(n_jobs: int = 1, n_iter: int = 2):
+    """configs/models.yaml with a tiny search, for fast tests."""
+    from cipherpeek.models.config import ModelsConfig, load_models_config
+
+    base = load_models_config().model_dump()
+    base["search"].update(n_iter=n_iter, n_jobs=n_jobs)
+    base["algos"] = {
+        "rf": {"fixed": {"n_jobs": 1}, "space": {"n_estimators": [10, 20], "max_depth": [None, 4]}},
+        "xgb": {
+            "fixed": {"n_jobs": 1, "tree_method": "hist"},
+            "space": {"n_estimators": [10, 20], "max_depth": [2, 3]},
+        },
+    }
+    return ModelsConfig.model_validate(base)

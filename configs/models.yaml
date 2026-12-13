@@ -14,7 +14,7 @@ seeds:
 
 search:                        # the "strongest tuned attacker" (EXPERIMENTS §5): seeded random search,
                                #   scored on inner folds of the training rounds only
-  n_iter: 8                    # configurations per (algo, variant), sampled without replacement
+  n_iter: 12                   # configurations per (algo, variant), sampled without replacement
   n_jobs: -1                   # parallel fits (processes). Each fit is single-threaded (n_jobs: 1 below),
                                #   so results don't depend on this value
   closed_world_metric: top1    # mean top-1 accuracy over the inner LORO folds
