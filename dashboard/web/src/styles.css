@@ -61,7 +61,7 @@ select {
 }
 
 code {
-  font-family: var(--mono);
+  font-family: ui-monospace, Menlo, monospace; /* a local system face: B612 Mono's dot reads as a gap */
   font-size: 0.85em;
   color: var(--mute);
 }
@@ -415,9 +415,7 @@ select {
 }
 
 .wave-replay-tag {
-  position: absolute;
-  right: 0.75rem;
-  bottom: 1.9rem;
+  margin-left: auto;
   font: 700 0.75rem var(--mono);
   color: var(--replay);
   letter-spacing: 0.1em;

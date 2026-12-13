@@ -18,6 +18,10 @@ const HIDDEN = [
   { field: "Payload", why: "encrypted; the capture never even copies it (snaplen 96)" },
 ];
 
+function rel(dt: number): string {
+  return `${dt < 0 ? "−" : "+"}${Math.abs(dt).toFixed(3)} s`; // before the load started: negative
+}
+
 interface Props {
   rows: number;
   segStart: number | null; // start of the open (or last) page load, in the stream's clock
@@ -59,7 +63,7 @@ export function ObserverSees({ rows, segStart }: Props) {
             const out = e[1] > 0;
             return (
               <tr key={i}>
-                <td>+{(e[0] - base).toFixed(3)} s</td>
+                <td>{rel(e[0] - base)}</td>
                 <td className={out ? "dir-out" : "dir-in"}>{out ? "▲ out" : "▼ in"}</td>
                 <td className="num">{e[2]} B</td>
               </tr>

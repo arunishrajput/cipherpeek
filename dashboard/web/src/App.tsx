@@ -13,6 +13,14 @@ import type { StateResponse } from "./lib/types";
 
 const STATE_RETRY_MS = 2000;
 
+/** Packets of the open segment the dashboard has already received (the status lags ~0.5 s). */
+function countSince(t0: number): number {
+  const pk = store.packets;
+  let n = 0;
+  for (let i = pk.length - 1; i >= 0 && pk[i][0] >= t0; i--) n++;
+  return n;
+}
+
 export function App() {
   const s = useConsole();
   const [cfg, setCfg] = useState<StateResponse | null>(null);
@@ -36,10 +44,12 @@ export function App() {
   const replaying = (obs?.source ?? s.source) === "replay";
   const observerUp = s.observerLink.connected && !!obs;
   const focus = s.segs.find((x) => x.seg_id === s.focusSeg) ?? null;
-  const open = s.openSeg !== null ? { seg_id: s.openSeg, packets: obs?.segmenter.current_packets ?? 0 } : null;
+  const openStart = s.segs.find((x) => x.seg_id === s.openSeg)?.start_t;
+  const seen = openStart !== undefined && Number.isFinite(openStart) ? countSince(openStart) : 0;
+  const open = s.openSeg !== null ? { seg_id: s.openSeg, packets: Math.max(obs?.segmenter.current_packets ?? 0, seen) } : null;
   const recent = [...s.segs].reverse().filter((x) => x.final && x.seg_id !== s.focusSeg);
   const openSeg = s.segs.find((x) => x.seg_id === s.openSeg);
-  const segStart = openSeg?.start_t ?? focus?.start_t ?? null;
+  const segStart = [openSeg?.start_t, focus?.start_t].find((t) => t !== undefined && Number.isFinite(t)) ?? null;
   const ui = cfg?.ui ?? { waveform_window_s: 30, observer_rows: 7, replay_speeds: [1] };
 
   return (

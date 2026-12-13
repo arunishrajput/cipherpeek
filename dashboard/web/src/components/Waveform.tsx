@@ -75,7 +75,7 @@ export function Waveform({ windowS, segs, openSeg, source, connected }: Props) {
 
       // page loads the segmenter cut (kept) or is still reading (open)
       for (const s of ss) {
-        if (!s.start_t || (s.kept === false && s.end_t !== undefined)) continue;
+        if (!Number.isFinite(s.start_t) || (s.kept === false && s.end_t !== undefined)) continue;
         const x0 = X(s.start_t);
         const x1 = s.end_t !== undefined ? X(s.end_t) : s.seg_id === open ? w : x0;
         if (x1 < 0 || x0 > w) continue;
@@ -147,7 +147,7 @@ export function Waveform({ windowS, segs, openSeg, source, connected }: Props) {
       let row = 0;
       for (const s of ss) {
         const pred = s.final ?? s.early;
-        if (!pred || !s.start_t) continue;
+        if (!pred || !Number.isFinite(s.start_t)) continue;
         const x = Math.max(X(s.start_t), 0);
         if (x > w) continue;
         const isFinal = !!s.final;
@@ -187,6 +187,7 @@ export function Waveform({ windowS, segs, openSeg, source, connected }: Props) {
       <header className="wave-head">
         <h2>Encrypted packets on the tunnel link</h2>
         <span className="sub">last {windowS} s · bar height = packet length (full bar = {MAX_LEN} B) · shaded = one page load</span>
+        {source === "replay" && <span className="wave-replay-tag">REPLAY · virtual time</span>}
       </header>
       <canvas ref={canvasRef} className="wave-canvas" role="img"
         aria-label="Packets on the tunnel link over the last seconds: outgoing above the line, incoming below, height is packet size" />
@@ -201,7 +202,6 @@ export function Waveform({ windowS, segs, openSeg, source, connected }: Props) {
           <span>No packets reach the console. It reconnects on its own; check the health bar.</span>
         </div>
       )}
-      {connected && source === "replay" && <div className="wave-replay-tag">REPLAY · virtual time</div>}
     </section>
   );
 }

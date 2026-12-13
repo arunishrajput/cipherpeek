@@ -138,7 +138,7 @@ export class ConsoleStore {
     const segs = this.state.segs.slice();
     const i = segs.findIndex((s) => s.seg_id === seg_id);
     if (i >= 0) segs[i] = { ...segs[i], ...patch };
-    else segs.push({ seg_id, start_t: 0, ...patch });
+    else segs.push({ seg_id, start_t: Number.NaN, ...patch }); // replay time can start at 0.0
     segs.sort((a, b) => a.seg_id - b.seg_id);
     return segs.slice(-KEEP_SEGS);
   }
