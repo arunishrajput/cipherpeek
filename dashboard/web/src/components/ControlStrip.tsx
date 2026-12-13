@@ -8,7 +8,7 @@ import type { ModelPair, Status } from "../lib/types";
 
 const MODES = [
   { mode: 0, name: "Off", later: "" },
-  { mode: 1, name: "Padding", later: "Mode 1 (naive padding) is built in Phase 7" },
+  { mode: 1, name: "Padding", later: "Mode 1 (naive padding) is not available on this tunnel" },
   { mode: 2, name: "Morphing", later: "Mode 2 (morphing) is built in Phase 9" },
 ];
 
@@ -74,17 +74,18 @@ export function ControlStrip({ status, model, replaySpeeds, onError }: Props) {
 
   const loaded = (tag: string, attacker: string) =>
     models.filter((m) => m.mode_tag === tag && m.attacker === attacker && m.loaded);
-  const awareTag = `m${mode ?? 0}`;
+  const awareTag = client?.mode_tag ?? `m${mode ?? 0}`;
   const awareWhy =
     mode === 0
       ? "In Mode 0 the baseline attacker is already trained on this traffic"
-      : `No defense-aware model for Mode ${mode} is loaded yet`;
+      : `No defense-aware model for ${awareTag} is loaded yet`;
+  const syncing = client !== null && !client.synced;
   const algos = model ? loaded(model.mode_tag, model.attacker).map((m) => m.algo) : [];
 
   return (
     <div className="controls" aria-label="Controls">
       <Seg
-        label="Tunnel mode"
+        label={syncing ? "Tunnel mode · exit syncing…" : "Tunnel mode"}
         value={mode}
         options={MODES.map((m) => ({
           value: m.mode,

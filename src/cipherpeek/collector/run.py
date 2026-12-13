@@ -11,7 +11,9 @@ waits for the stack to be healthy again, or stops so the run can be resumed late
 
 import contextlib
 import datetime as dt
+import json
 import logging
+import re
 import time
 from collections import Counter, deque
 from collections.abc import Callable, Iterator, Sequence
@@ -21,7 +23,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 from cipherpeek.collector import index
-from cipherpeek.collector.apis import Apis, InfraError
+from cipherpeek.collector.apis import Apis, InfraError, ModeMismatch
 from cipherpeek.collector.browser import Launcher
 from cipherpeek.collector.config import CollectorConfig, Site, SitesConfig, collector_version
 from cipherpeek.collector.plan import Slot, pending, plan, round_id, round_number, slot_states
@@ -35,15 +37,64 @@ from cipherpeek.collector.visit import (
 )
 
 log = logging.getLogger("cipherpeek.collect")
-# m1-<cfg> / m2-<cfg> arrive with their phases (P7, P9). pilot-m0: the P3 pilot, kept apart.
-# parity-m0: the P5 headed-vs-headless parity check (ADR-011), kind `parity`, never trained on.
-MODE_TAG_MODES = {"m0": 0, "pilot-m0": 0, "parity-m0": 0}
+# DATASET §8. pilot-m0: the P3 pilot, kept apart. parity-m0: the P5 headed-vs-headless parity
+# check (ADR-011), kind `parity`, never trained on. m1-<cfg>: Mode 1 with the parameter set whose
+# config id is <cfg> (P7); a pilot-m1-<cfg> run is kept apart the same way. m2-<cfg> arrives in P9.
+M0_TAGS = frozenset({"m0", "pilot-m0", "parity-m0"})
+_DEFENDED_TAG = re.compile(r"(?:pilot-)?m(1)-([0-9a-f]{8})")
+
+
+def parse_mode_tag(mode_tag: str) -> tuple[int, str | None]:
+    """(mode, config id) the tunnel must be in to collect `mode_tag`."""
+    if mode_tag in M0_TAGS:
+        return 0, None
+    if m := _DEFENDED_TAG.fullmatch(mode_tag):
+        return int(m[1]), m[2]
+    raise ValueError(f"unsupported mode tag {mode_tag!r} (m0, pilot-m0, parity-m0, m1-<cfg>)")
 
 
 def mode_for_tag(mode_tag: str) -> int:
-    if mode_tag in MODE_TAG_MODES:
-        return MODE_TAG_MODES[mode_tag]
-    raise ValueError(f"unsupported mode tag {mode_tag!r} (Phase 3 collects m0)")
+    return parse_mode_tag(mode_tag)[0]
+
+
+class TagMismatch(ValueError):
+    """The tunnel's parameters for the tag's mode are not the ones the tag names."""
+
+
+def ensure_mode(apis: Apis, mode: int, config_id: str | None) -> dict:
+    """Put both tunnel ends into `mode` (live) unless they already are; check the config id."""
+    st = apis.client_status()
+    if not (st["mode"] == mode and st["synced"]):
+        st = apis.set_mode(mode)
+        log.info("tunnel switched to mode %d (%s)", st["mode"], st["mode_tag"])
+    if st["config_id"] != config_id:
+        raise TagMismatch(
+            f"the tunnel's mode {mode} config id is {st['config_id']}, the tag asks for "
+            f"{config_id}: collect as m{mode}-{st['config_id']}, or rebuild the stack (make up)"
+        )
+    return st
+
+
+def write_defense_config(data: Path, mode: int, config_id: str) -> Path:
+    """data/defense_configs/<id>.json (DATASET §8), from this checkout's configs/tunnel.yaml,
+    which must hash to the same id as the running tunnel's."""
+    from cipherpeek.tunnel.config import load_tunnel_config
+    from cipherpeek.tunnel.policies import build
+
+    policy = build(load_tunnel_config())[mode]
+    if policy.config_id != config_id:
+        raise TagMismatch(
+            f"configs/tunnel.yaml here hashes to {policy.config_id} for mode {mode}, not "
+            f"{config_id}: the image and the checkout disagree (make up rebuilds the image)"
+        )
+    path = data / "defense_configs" / f"{config_id}.json"
+    doc = {"mode": mode, "config_id": config_id, "params": policy.params}
+    text = json.dumps(doc, indent=2, sort_keys=True) + "\n"
+    if path.exists() and path.read_text(encoding="utf-8") != text:
+        raise TagMismatch(f"{path} exists with different content")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
 
 
 @dataclass
@@ -56,6 +107,7 @@ class Session:
     clock_offset_s: float
     data: Path
     collector_version: str
+    target: tuple[int, str | None] = (0, None)  # (mode, config id) of the run's mode tag
 
     @property
     def chromium_version(self) -> str:
@@ -158,6 +210,8 @@ def execute(
             log.warning("stack problem (%s); waiting up to %.0fs", exc, cfg.visit.infra_wait_max_s)
             queue.appendleft(slot)
             s.apis.wait_healthy(cfg.visit.infra_wait_max_s, 1.0)  # raises: the run stops
+            if isinstance(exc, ModeMismatch):  # e.g. the tunnel restarted in Mode 0
+                ensure_mode(s.apis, *s.target)
             continue
         verdict = judge(outcome.observation(s.seg.idle_gap_s), q, cfg.visit.launch_tolerance_s)
         place_trace(s.data, outcome, verdict.ok)
@@ -275,7 +329,7 @@ def index_record(
         kind=kind or slot.kind,  # type: ignore[arg-type]  (IndexRecord validates it)
         mode_tag=mode_tag,
         mode=mode,
-        defense_config_id=None,
+        defense_config_id=s.target[1] if s.target[0] == mode else None,
         round_id=slot.round_id,
         slot=slot.slot,
         attempt=attempt,
@@ -303,7 +357,7 @@ def index_record(
         collector_version=s.collector_version,
         segmenter_version=rec.get("segmenter_version") or s.seg.version,
         tunnel_counters=o.tunnel_counters,
-        shaping_delay_ms=None,
+        shaping_delay_ms=o.shaping_delay_ms,
         visit_s=round(o.t_done - o.t_launch, 3),
         headless=None if s.launcher is None else s.launcher.headless,
     )
@@ -320,8 +374,13 @@ def collect_run(
     visit: Callable[..., VisitOutcome] = run_visit,
     kind: str | None = None,
 ) -> RunSummary:
-    """`kind` labels every line of this run (e.g. `parity`) instead of each site's own kind."""
-    mode = mode_for_tag(mode_tag)
+    """`kind` labels every line of this run (e.g. `parity`) instead of each site's own kind.
+    The tunnel is switched into the tag's mode first (and back into it after a restart)."""
+    mode, config_id = parse_mode_tag(mode_tag)
+    s.target = (mode, config_id)
+    if config_id is not None:
+        write_defense_config(s.data, mode, config_id)
+    ensure_mode(s.apis, mode, config_id)
     ipath = index.index_path(s.data)
     states = slot_states(index.read(ipath), env, mode_tag)
     budget = 1 + s.cfg.quality.max_retries

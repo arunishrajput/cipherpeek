@@ -1,4 +1,5 @@
-"""Thin HTTP clients for the observer (:7002) and tunnel client (:7001) APIs (ARCHITECTURE §10).
+"""Thin HTTP clients for the observer (:7002), tunnel client (:7001) and exit stats (:7003) APIs
+(ARCHITECTURE §6.4–§6.5, §10).
 
 The collector talks to the observer only through these calls: wait for quiet, arm a recording
 with an opaque trace id and a label-free path, read the result. No label ever crosses (THREAT_MODEL
@@ -13,7 +14,10 @@ import httpx
 from cipherpeek.collector.config import Endpoints
 
 FINAL_STATES = ("done", "timeout", "error")
-TUNNEL_COUNTERS = ("up_real", "up_wire", "down_real", "down_wire")
+TUNNEL_COUNTERS = (
+    *(f"{d}_{k}" for d in ("up", "down") for k in ("real", "wire")),
+    *(f"{d}_{k}" for d in ("up", "down") for k in ("pad", "dummy")),  # P7: padding, PAD frames
+)
 
 
 class InfraError(RuntimeError):
@@ -24,10 +28,15 @@ class ArmConflict(InfraError):
     pass
 
 
+class ModeMismatch(InfraError):
+    """The tunnel is not (or not yet) in the run's mode, e.g. after a restart: re-apply it."""
+
+
 class Apis:
     def __init__(self, endpoints: Endpoints) -> None:
         self.observer = endpoints.observer_api.rstrip("/")
         self.client = endpoints.client_api.rstrip("/")
+        self.exit = endpoints.exit_api.rstrip("/")
         self.http = httpx.Client(timeout=endpoints.http_timeout_s)
 
     def close(self) -> None:
@@ -137,13 +146,35 @@ class Apis:
     def client_status(self) -> dict[str, Any]:
         return self._get(f"{self.client}/status")
 
+    def set_mode(self, mode: int) -> dict[str, Any]:
+        """Switch both tunnel ends (returns once the exit has acknowledged)."""
+        try:
+            r = self.http.put(f"{self.client}/mode", json={"mode": mode})
+        except httpx.HTTPError as exc:
+            raise InfraError(f"PUT /mode: {exc}") from exc
+        if r.status_code != 200:
+            raise InfraError(f"PUT /mode: HTTP {r.status_code} {r.text[:200]}")
+        return r.json()
+
+    def exit_stats(self) -> dict[str, Any]:
+        return self._get(f"{self.exit}/stats")
+
+
+def shaping_delay_ms(client_counters: dict[str, Any], exit_counters: dict[str, Any]) -> float:
+    """The delay both ends' shapers have added so far: each holds back only what it sends."""
+    return float(client_counters["up_delay_ms"]) + float(exit_counters["down_delay_ms"])
+
 
 def snapshot(apis: Apis) -> dict[str, Any]:
     """Counters read before and after a visit: tunnel bytes, reconnects, capture drops."""
     c = apis.client_status()
     o = apis.observer_status()
+    e = apis.exit_stats()
     return {
         "mode": c["mode"],
+        "mode_tag": c["mode_tag"],
+        "synced": c["synced"],
+        "delay_ms": shaping_delay_ms(c["counters"], e["counters"]),
         "connects": c["tunnel"]["connects"],
         "counters": {k: c["counters"][k] for k in TUNNEL_COUNTERS},
         "queue_drops": o["capture"]["queue_drops"],

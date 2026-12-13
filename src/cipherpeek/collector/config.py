@@ -22,6 +22,7 @@ class Endpoints(StrictModel):
     socks_proxy: str
     client_api: str
     observer_api: str
+    exit_api: str
     http_timeout_s: PositiveFloat
 
 

@@ -91,6 +91,26 @@ def outcome(site_id: str, round_id: str, ok: bool = True, mode_tag: str = "m0") 
     )
 
 
+class FakeApis:
+    """The tunnel client's mode API only (collect_run switches the tunnel into the tag's mode)."""
+
+    def __init__(self, policies: dict | None = None) -> None:
+        from cipherpeek.tunnel.config import load_tunnel_config
+        from cipherpeek.tunnel.policies import build
+
+        self.policies = policies or build(load_tunnel_config())
+        self.mode, self.puts = 0, []
+
+    def client_status(self) -> dict[str, Any]:
+        p = self.policies[self.mode]
+        return {"mode": self.mode, "config_id": p.config_id, "mode_tag": p.mode_tag, "synced": True}
+
+    def set_mode(self, mode: int) -> dict[str, Any]:
+        self.puts.append(mode)
+        self.mode = mode
+        return self.client_status()
+
+
 def session(sites: SitesConfig, data: Path, min_site_gap_s: float = 0.0) -> Session:
     cfg = load_collector_config()
     cfg = cfg.model_copy(
@@ -100,7 +120,7 @@ def session(sites: SitesConfig, data: Path, min_site_gap_s: float = 0.0) -> Sess
         cfg=cfg,
         sites=sites,
         launcher=None,  # type: ignore[arg-type]  # the fake visit never launches
-        apis=None,  # type: ignore[arg-type]
+        apis=FakeApis(),  # type: ignore[arg-type]
         seg=Segmenter("1-test", 2.5),
         clock_offset_s=0.0,
         data=data,

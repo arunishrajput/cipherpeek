@@ -6,6 +6,7 @@ endpoints:                       # tests/unit/test_collector_config.py keeps the
   socks_proxy: socks5://127.0.0.1:1080   # tunnel.yaml client.socks_port
   client_api: http://127.0.0.1:7001      # tunnel.yaml client.control_port
   observer_api: http://127.0.0.1:7002    # observer.yaml service.port
+  exit_api: http://127.0.0.1:7003        # tunnel.yaml exit.stats_port (shaping delay, P7)
   http_timeout_s: 5
 
 browser:                         # the ONE launcher shared by collection and the demo (ADR-011)

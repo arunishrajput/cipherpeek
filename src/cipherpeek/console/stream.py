@@ -152,6 +152,27 @@ def bo_live(before: Mapping[str, int], after: Mapping[str, int]) -> float | None
     return (wire - raw) / raw
 
 
+SHAPING_DELAY = "shaping_delay_ms"
+
+
+def with_shaping_delay(
+    client_counters: Mapping[str, Any], exit_counters: Mapping[str, Any] | None
+) -> dict[str, Any]:
+    """The client's counters plus the delay both shapers have added so far (each end holds back
+    only what it sends: client up + exit down). Left out when the exit can't be read."""
+    out = dict(client_counters)
+    if exit_counters is not None and "up_delay_ms" in out and "down_delay_ms" in exit_counters:
+        out[SHAPING_DELAY] = float(out["up_delay_ms"]) + float(exit_counters["down_delay_ms"])
+    return out
+
+
+def delay_live(before: Mapping[str, Any] | None, after: Mapping[str, Any] | None) -> float | None:
+    """Shaping delay added between two readings of `with_shaping_delay` (None if unknown)."""
+    if not before or not after or SHAPING_DELAY not in before or SHAPING_DELAY not in after:
+        return None
+    return round(float(after[SHAPING_DELAY]) - float(before[SHAPING_DELAY]), 3)
+
+
 def to_live(page_load_ms: float | None, baseline_ms: float | None) -> float | None:
     """(this visit's page load − the site's median m0 page load) / that median."""
     if page_load_ms is None or baseline_ms is None or baseline_ms <= 0:
@@ -183,11 +204,12 @@ def load_page_load_baseline(path: Path, rel: str) -> PageLoadBaseline | None:
 ATTACKERS = ("baseline", "aware")
 
 
-def attacker_mode_tag(attacker: str, mode: int) -> str:
+def attacker_mode_tag(attacker: str, mode_tag: str) -> str:
     """The dataset a model was trained on: the baseline attacker always uses Mode 0 traffic; the
-    defense-aware attacker retrained on the current mode's traffic (THREAT_MODEL §7)."""
+    defense-aware attacker retrained on traffic of exactly the tunnel's current mode and parameter
+    set (`mode_tag`, e.g. m1-<config_id>; EXPERIMENTS §5, THREAT_MODEL §7)."""
     if attacker == "baseline":
         return "m0"
     if attacker == "aware":
-        return f"m{mode}"
+        return mode_tag
     raise ValueError(f"attacker must be one of {ATTACKERS}, got {attacker!r}")

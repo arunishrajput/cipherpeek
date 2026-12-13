@@ -106,6 +106,9 @@ export interface Status {
   health: Record<string, Health>;
   client: {
     mode: number;
+    mode_tag: string; // m0, m1-<config_id>: what a defense-aware model must be trained on
+    mode_exit: number | null;
+    synced: boolean; // the exit acknowledged the client's mode
     supported_modes: number[];
     tunnel: string;
     connects: number;

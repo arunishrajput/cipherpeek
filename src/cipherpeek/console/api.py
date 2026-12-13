@@ -126,17 +126,34 @@ def create_console_app(
             raise HTTPException(409, str(exc)) from exc
         return {"visit_id": req.visit_id, "site_id": req.site_id, "kind": req.kind}
 
+    def active_model() -> dict[str, Any] | None:
+        models = (hub.components["models"].data or {}).get("models", [])
+        return next((m for m in models if m.get("active")), None)
+
     @app.post("/api/mode")
     async def mode(body: ModeBody) -> dict[str, Any]:
+        """Switch the tunnel live. A defense-aware attacker follows the mode: it moves to the
+        model retrained on the new mode, or to the baseline (Mode 0, or none loaded)."""
         st = await forward(control.set_mode(body.mode))
-        return {"mode": st.get("mode")}
+        out: dict[str, Any] = {"mode": st.get("mode"), "mode_tag": st.get("mode_tag")}
+        active = active_model()
+        if active and active.get("attacker") == "aware" and st.get("mode_tag"):
+            algo, tag = active.get("algo"), st["mode_tag"]
+            try:
+                if body.mode == 0:
+                    raise ControlError(404, "Mode 0 has no separate defense-aware model")
+                out["model"] = await control.set_model(tag, "aware", algo)
+            except ControlError:
+                out["model"] = await forward(control.set_model("m0", "baseline", algo))
+        return out
 
     @app.post("/api/attacker")
     async def attacker(body: AttackerBody) -> dict[str, Any]:
         client = hub.components["client"].data
         if body.attacker == "aware" and client is None:
             raise HTTPException(503, "the tunnel client is unreachable, so the mode is unknown")
-        tag = attacker_mode_tag(body.attacker, int(client["mode"]) if client else 0)
+        mode_tag = (client.get("mode_tag") or f"m{client['mode']}") if client else "m0"
+        tag = attacker_mode_tag(body.attacker, mode_tag)
         return await forward(control.set_model(tag, body.attacker, body.algo))
 
     @app.post("/api/source")

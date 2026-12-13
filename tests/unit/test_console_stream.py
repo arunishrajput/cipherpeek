@@ -17,8 +17,10 @@ from cipherpeek.console.stream import (
     TruthBinder,
     attacker_mode_tag,
     bo_live,
+    delay_live,
     thin,
     to_live,
+    with_shaping_delay,
 )
 
 CFG = load_console_config()
@@ -129,10 +131,21 @@ def test_to_live() -> None:
 
 
 def test_attacker_mode_tag() -> None:
-    assert attacker_mode_tag("baseline", 2) == "m0"
-    assert attacker_mode_tag("aware", 1) == "m1"
+    assert attacker_mode_tag("baseline", "m1-0123abcd") == "m0"
+    # defense-aware = retrained on exactly this mode and parameter set (EXPERIMENTS §5)
+    assert attacker_mode_tag("aware", "m1-0123abcd") == "m1-0123abcd"
     with pytest.raises(ValueError):
-        attacker_mode_tag("oracle", 0)
+        attacker_mode_tag("oracle", "m0")
+
+
+def test_shaping_delay_sums_both_ends_and_is_unknown_without_the_exit() -> None:
+    c = {"up_real": 1, "up_delay_ms": 2.5, "down_delay_ms": 0.0}
+    before = with_shaping_delay(c, {"down_delay_ms": 1.0})
+    assert before["shaping_delay_ms"] == 3.5 and before["up_real"] == 1
+    after = with_shaping_delay({**c, "up_delay_ms": 4.0}, {"down_delay_ms": 3.0})
+    assert delay_live(before, after) == 3.5
+    assert delay_live(before, with_shaping_delay(c, None)) is None
+    assert delay_live(None, after) is None
 
 
 # --- hub -------------------------------------------------------------------------------------
@@ -197,6 +210,7 @@ async def test_visit_truth_follows_its_segment_start_and_bo_to_are_computed() ->
     after = {"up_real": 300, "up_wire": 300, "down_real": 5000, "down_wire": 5000}
     hub.set_component("client", {**hub.components["client"].data, "counters": after}, None)
     assert hub.gauges()["bo"] == {**hub.gauges()["bo"], "value": 0.0, "live": True}
+    assert hub.gauges()["to"]["shaping_delay_ms"] is None  # no exit reading: unknown, not 0
     hub.on_visit_event({**v, "stage": "done", "counters_after": after, "page_load_ms": 1250.0})
     g = hub.gauges()
     assert g["bo"]["value"] == 0.0 and g["bo"]["live"] is False

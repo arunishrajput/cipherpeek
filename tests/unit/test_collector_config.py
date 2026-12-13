@@ -30,6 +30,7 @@ def test_endpoints_match_tunnel_and_observer_configs() -> None:
     assert socks.port == tunnel.client.socks_port
     assert urlsplit(CFG.endpoints.client_api).port == tunnel.client.control_port
     assert urlsplit(CFG.endpoints.observer_api).port == observer.service.port
+    assert urlsplit(CFG.endpoints.exit_api).port == tunnel.exit.stats_port
 
 
 def test_idle_confirmation_matches_the_observer_drain_margin() -> None:

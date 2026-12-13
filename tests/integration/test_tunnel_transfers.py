@@ -85,12 +85,17 @@ def test_client_holds_exactly_one_tunnel_connection() -> None:
 
 
 def test_counters_grow_and_mode0_adds_nothing(origin: ModuleType) -> None:
-    before = client_status()["counters"]
+    st = client_status()
+    assert st["mode"] == 0 and st["synced"]
+    before = st["counters"]
     with socks_client() as http:
         http.get(f"{ORIGIN}/files/1m.bin").raise_for_status()
     after = client_status()["counters"]
     assert after["down_real"] - before["down_real"] >= MIB
     assert after["up_frames"] > before["up_frames"]
+    # Counters are cumulative since the client started, and other tests may have run Mode 1, so
+    # compare this Mode 0 window only: no padding, no dummies, wire == real.
+    delta = {k: after[k] - before[k] for k in after}
     for d in ("up", "down"):
-        assert after[f"{d}_wire"] == after[f"{d}_real"]  # Mode 0: no padding, no dummies
-        assert after[f"{d}_pad"] == after[f"{d}_dummy"] == 0
+        assert delta[f"{d}_wire"] == delta[f"{d}_real"]
+        assert delta[f"{d}_pad"] == delta[f"{d}_dummy"] == 0

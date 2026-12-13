@@ -1,5 +1,6 @@
 """The scheduler and `collect run` with a fake visit: retries, budgets, blocking, resume, index."""
 
+import json
 from collections import Counter
 from pathlib import Path
 
@@ -137,8 +138,37 @@ def test_collect_run_writes_the_index_and_resumes(tmp_path: Path) -> None:
 
 
 def test_unsupported_mode_tags_are_refused(tmp_path: Path) -> None:
-    with pytest.raises(ValueError):
-        run.collect_run(session(site_cfg(), tmp_path), "home-wifi", "m9", [1], 1, 1)
+    for tag in ("m9", "m1", "m1-XYZ", "m2-0123abcd", "pilot-m1"):
+        with pytest.raises(ValueError):
+            run.collect_run(session(site_cfg(), tmp_path), "home-wifi", tag, [1], 1, 1)
+
+
+def test_mode_tags_name_the_mode_and_config() -> None:
+    assert run.parse_mode_tag("m0") == run.parse_mode_tag("parity-m0") == (0, None)
+    assert run.parse_mode_tag("m1-0123abcd") == run.parse_mode_tag("pilot-m1-0123abcd")
+    assert run.parse_mode_tag("m1-0123abcd") == (1, "0123abcd")
+
+
+def test_a_mode1_run_switches_the_tunnel_and_labels_every_line(tmp_path: Path) -> None:
+    s = session(site_cfg(), tmp_path)
+    tag = s.apis.policies[1].mode_tag
+    cfg_id = tag.split("-", 1)[1]
+    run.collect_run(s, "home-wifi", tag, [1], 1, 0, visit=FakeVisit({}))
+    assert s.apis.puts == [1]  # switched once, live
+    recs = index.read(index.index_path(tmp_path))
+    assert recs and all(r.mode == 1 and r.mode_tag == tag for r in recs)
+    assert all(r.defense_config_id == cfg_id for r in recs)
+    doc = json.loads((tmp_path / "defense_configs" / f"{cfg_id}.json").read_text())
+    assert doc["config_id"] == cfg_id and doc["mode"] == 1 and doc["params"]["buckets"]
+    run.collect_run(s, "home-wifi", tag, [1], 1, 0, visit=FakeVisit({}))  # resume: same file ok
+    assert s.apis.puts == [1]
+
+
+def test_a_tag_whose_config_differs_from_the_tunnel_is_refused(tmp_path: Path) -> None:
+    s = session(site_cfg(), tmp_path)
+    with pytest.raises(run.TagMismatch):
+        run.collect_run(s, "home-wifi", "m1-00000000", [1], 1, 0, visit=FakeVisit({}))
+    assert not index.index_path(tmp_path).exists()
 
 
 def test_parity_runs_label_every_line_and_record_the_browser_mode(tmp_path: Path) -> None:

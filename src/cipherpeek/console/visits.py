@@ -129,8 +129,17 @@ class DemoSession:
     def __init__(self, s: Any) -> None:
         self.s = s
 
-    def client_counters(self) -> dict[str, int]:
-        return dict(self.s.apis.client_status()["counters"])
+    def client_counters(self) -> dict[str, Any]:
+        """The client's counters + both ends' shaping delay so far (console.stream)."""
+        from cipherpeek.collector.apis import InfraError
+        from cipherpeek.console.stream import with_shaping_delay
+
+        counters = self.s.apis.client_status()["counters"]
+        try:
+            exit_counters = self.s.apis.exit_stats()["counters"]
+        except InfraError:
+            exit_counters = None  # the gauge shows "—" for the delay, the visit goes on
+        return with_shaping_delay(counters, exit_counters)
 
     def visit(
         self, url: str, site_id: str, progress: Callable[[str, dict[str, Any]], None]

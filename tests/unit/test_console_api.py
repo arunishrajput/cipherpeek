@@ -119,20 +119,23 @@ def test_playlists_lists_safe_names(tmp_path: Path) -> None:
 class FakeStack:
     """The client and observer control APIs, recording every request."""
 
-    def __init__(self) -> None:
+    def __init__(self, modes: dict[int, str] | None = None, aware: set[str] | None = None) -> None:
         self.requests: list[tuple[str, str, dict]] = []
-        self.mode = 0
+        self.modes = modes or {0: "m0"}  # mode -> the client's mode tag
+        self.aware = aware or set()  # mode tags with a loaded defense-aware model
 
     def __call__(self, req: httpx.Request) -> httpx.Response:
         body = json.loads(req.content) if req.content else {}
         self.requests.append((req.method, str(req.url), body))
         path = req.url.path
         if path == "/mode":
-            if body["mode"] != 0:
+            if body["mode"] not in self.modes:
                 return httpx.Response(409, json={"detail": "mode 1 is not available yet"})
-            return httpx.Response(200, json={"mode": 0})
+            return httpx.Response(
+                200, json={"mode": body["mode"], "mode_tag": self.modes[body["mode"]]}
+            )
         if path == "/model":
-            if body["attacker"] != "baseline":
+            if body["attacker"] != "baseline" and body["mode_tag"] not in self.aware:
                 return httpx.Response(404, json={"detail": "no such model"})
             return httpx.Response(200, json={**body, "algo": body.get("algo", "rf")})
         if path == "/source":
@@ -183,7 +186,7 @@ def test_visit_checks(app_env) -> None:
 
 def test_mode_attacker_source_are_forwarded(app_env) -> None:
     client, hub, stack, _ = app_env
-    assert client.post("/api/mode", json={"mode": 0}).json() == {"mode": 0}
+    assert client.post("/api/mode", json={"mode": 0}).json() == {"mode": 0, "mode_tag": "m0"}
     r = client.post("/api/mode", json={"mode": 1})
     assert r.status_code == 409 and "not available" in r.json()["detail"]
     assert client.post("/api/mode", json={"mode": 3}).status_code == 422
@@ -213,6 +216,36 @@ def test_mode_attacker_source_are_forwarded(app_env) -> None:
         "loop": False,
         "speed": 2.0,
     }
+
+
+def test_a_defense_aware_attacker_follows_the_mode(tmp_path: Path) -> None:
+    tag = "m1-0123abcd"
+    stack = FakeStack(modes={0: "m0", 1: tag}, aware={tag})
+    http = httpx.AsyncClient(transport=httpx.MockTransport(stack))
+    hub = Hub(CFG, lambda _t: None, None)
+    app = create_console_app(CFG, hub, Control(CFG.endpoints, http), FakeWorker(), SITES, tmp_path)
+    client = TestClient(app)
+    hub.set_component(
+        "client",
+        {
+            "mode": 1,
+            "mode_tag": tag,
+            "tunnel": {"state": "connected", "connects": 1},
+            "streams": {"active": 0},
+            "counters": {},
+        },
+        None,
+    )
+    r = client.post("/api/attacker", json={"attacker": "aware"})
+    assert r.status_code == 200 and r.json()["mode_tag"] == tag  # the exact mode + config
+    active = {"mode_tag": tag, "attacker": "aware", "algo": "xgb", "loaded": True, "active": True}
+    hub.set_component("models", {"models": [active]}, None)
+    out = client.post("/api/mode", json={"mode": 0}).json()
+    assert out["model"] == {"mode_tag": "m0", "attacker": "baseline", "algo": "xgb"}
+    out = client.post("/api/mode", json={"mode": 1}).json()  # (models still say aware is active)
+    assert out["model"] == {"mode_tag": tag, "attacker": "aware", "algo": "xgb"}
+    hub.set_component("models", {"models": [{**active, "attacker": "baseline"}]}, None)
+    assert "model" not in client.post("/api/mode", json={"mode": 0}).json()  # baseline stays
 
 
 def test_component_down_is_503(tmp_path: Path) -> None:

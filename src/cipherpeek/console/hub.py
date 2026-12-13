@@ -26,7 +26,9 @@ from cipherpeek.console.stream import (
     Truth,
     TruthBinder,
     bo_live,
+    delay_live,
     to_live,
+    with_shaping_delay,
 )
 
 COMPONENTS = ("client", "exit", "observer", "models")
@@ -198,8 +200,12 @@ class Hub:
         site = v.get("site_id")
         before, after = v.get("counters_before"), v.get("counters_after")
         if before is not None and after is None and self.visit_busy():
-            client = self.components["client"].data
-            after = client["counters"] if client else None
+            client, exit_ = self.components["client"].data, self.components["exit"].data
+            after = (
+                with_shaping_delay(client["counters"], exit_["counters"] if exit_ else None)
+                if client
+                else None
+            )
         bo = bo_live(before, after) if before is not None and after is not None else None
         base = self.baseline.median(site) if self.baseline else None
         to = to_live(v.get("page_load_ms"), base) if v.get("stage") == "done" else None
@@ -217,8 +223,8 @@ class Hub:
                 "page_load_ms": v.get("page_load_ms"),
                 "baseline_ms": base,
                 "source": self.baseline.path if self.baseline else None,
-                "shaping_delay_ms": None,
-            },  # reported by the tunnel ends from Phase 7 on
+                "shaping_delay_ms": delay_live(before, after),  # client up + exit down
+            },
         }
 
     # --- outgoing state ---------------------------------------------------------------------
@@ -308,6 +314,9 @@ def _slim_client(d: dict[str, Any] | None) -> dict[str, Any] | None:
         return None
     return {
         "mode": d["mode"],
+        "mode_tag": d.get("mode_tag", f"m{d['mode']}"),
+        "mode_exit": d.get("mode_exit"),
+        "synced": d.get("synced", True),
         "supported_modes": d.get("supported_modes", [d["mode"]]),
         "tunnel": d["tunnel"]["state"],
         "connects": d["tunnel"]["connects"],

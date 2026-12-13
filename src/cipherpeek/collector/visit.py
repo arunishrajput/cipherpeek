@@ -24,7 +24,7 @@ from cipherpeek.collector.apis import (
     FINAL_STATES,
     Apis,
     ArmConflict,
-    InfraError,
+    ModeMismatch,
     counter_delta,
     snapshot,
 )
@@ -114,6 +114,7 @@ class VisitOutcome:
     reconnected: bool
     capture_drops: int
     clock_offset_s: float  # observer = host + offset
+    shaping_delay_ms: float | None = None  # both ends' shaping delay over the visit (P7+)
 
     def observation(self, idle_gap_s: float) -> Observation:
         rec = self.record
@@ -161,8 +162,11 @@ def run_visit(
         seg.idle_gap_s + v.idle_margin_s, v.idle_confirm_s, v.idle_wait_max_s, v.poll_interval_s
     )
     before = snapshot(apis)
-    if before["mode"] != expected_mode:
-        raise InfraError(f"tunnel is in mode {before['mode']}, expected {expected_mode}")
+    if before["mode"] != expected_mode or not before["synced"]:
+        raise ModeMismatch(
+            f"tunnel is in mode {before['mode']} (synced {before['synced']}), "
+            f"expected {expected_mode}"
+        )
     try:
         apis.arm(tp.trace_id, str(tp.rel_path), v.record_start_timeout_s)
     except ArmConflict:
@@ -227,6 +231,7 @@ def run_visit(
         reconnected=after["connects"] != before["connects"],
         capture_drops=after["queue_drops"] - before["queue_drops"],
         clock_offset_s=clock_offset_s,
+        shaping_delay_ms=round(after["delay_ms"] - before["delay_ms"], 3),
     )
 
 
