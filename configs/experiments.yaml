@@ -1,0 +1,23 @@
+# Experiment definitions (docs/EXPERIMENTS.md). `cipherpeek eval <exp>` reads its section.
+# Search spaces, seeds and early_n live in configs/models.yaml.
+
+exp1:                            # closed world, Mode 0 (EXPERIMENTS "Exp 1")
+  selector: {env: home-wifi, mode_tag: m0, kinds: [monitored]}
+  algos: [rf, xgb]
+  variants:                      # each is its own nested LORO (search on inner folds only)
+    full: {}
+    no_timing: {groups_off: [timing]}    # robustness to network drift: no feature reads t
+    early: {early: true}                 # features of truncate(trace, early_n)
+  importance_top_k: 20           # features drawn in feature_importance_<algo>.png (the JSON has all)
+
+exp4:                            # open world, Mode 0 (EXPERIMENTS "Exp 4")
+  selector: {env: home-wifi, mode_tag: m0, kinds: [monitored, unmonitored]}
+  algos: [rf, xgb]
+  variants:
+    full: {}
+    early: {early: true}
+  tpr_target: 0.9                # FPR @ this TPR (EXPERIMENTS §3.2)
+
+latency:                         # task 4.9: feature extraction + predict per trace, warm
+  selector: {env: home-wifi, mode_tag: m0, kinds: [monitored, unmonitored]}
+  warmup: 20                     # traces run (untimed) before timing starts
