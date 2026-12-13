@@ -4,7 +4,7 @@
 > Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
 ## Current status
-- **Current phase:** none in progress. Phase 4 is ✅ (2026-12-13).
+- **Current phase:** 5 — Live inference (Mode 0 vertical slice), 🟡 started 2026-12-13.
 - **Next action:** start **Phase 5 — Live inference (Mode 0 vertical slice)** (`docs/BUILD_PLAN.md` → "Phase 5"). The m0 models are registered and mapped in `configs/live.yaml`.
 - **Last updated:** 2026-12-13 (Phase 4 session)
 
@@ -16,7 +16,7 @@
 | 2 | Observer capture, trace schema, segmenter, threat-model tests | ✅ | `phase-02-done` | 2026-12-13 |
 | 3 | Collector + Mode 0 dataset | ✅ | `phase-03-done` | 2026-12-13 |
 | 4 | Features, models, Exp 1 + Exp 4 (Mode 0) | ✅ | `phase-04-done` | 2026-12-13 |
-| 5 | Live inference (Mode 0 vertical slice) | ⬜ | — | — |
+| 5 | Live inference (Mode 0 vertical slice) | 🟡 | — | — |
 | 6 | SOC dashboard | ⬜ | — | — |
 | 7 | Shaping engine + Mode 1 + live switching + Exp 2 | ⬜ | — | — |
 | 8 | Mode 2 design + offline simulator + templates | ⬜ | — | — |
