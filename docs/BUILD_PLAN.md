@@ -267,8 +267,8 @@ Repo on GitHub · `pyproject.toml`, `uv.lock`, `Makefile`, `scripts/doctor.sh`, 
 **Read first:** `ARCHITECTURE.md` §9–§11, §13 · `DECISIONS.md` ADR-011 · `EXPERIMENTS.md` §3.5 (live metrics).
 
 ### Tasks
-- [ ] **5.1 Inference pipeline** in the observer: an early prediction at `n_early` packets and a final one at segment end. Top-3 + unknown rule (ARCHITECTURE §10), with `latency_ms` measured per inference and included in each WS message.
-- [ ] **5.2 Model hot-swap:** preload every model in `configs/live.yaml`; `POST /model`, `GET /models`; swapping takes effect for the next segment.
+- [x] **5.1 Inference pipeline** in the observer: an early prediction at `n_early` packets and a final one at segment end. Top-3 + unknown rule (ARCHITECTURE §10), with `latency_ms` measured per inference and included in each WS message.
+- [x] **5.2 Model hot-swap:** preload every model in `configs/live.yaml`; `POST /model`, `GET /models`; swapping takes effect for the next segment.
 - [ ] **5.3 Sources:** `LiveSource` (capture) and `ReplaySource` (traces chosen by index filter or playlist file; real-time or sped-up; loop), through the same pipeline. Every message carries `source: live|replay`. `POST /source`.
 - [ ] **5.4 Host-only replay:** `uv run cipherpeek observer serve --source replay` works with Docker stopped (fallback ladder).
 - [ ] **5.5 Demo launcher** (`cipherpeek demo visit <site_id|url>`): the shared browser launcher, **headed**, fresh profile. Waits for observer idle, records `page_load_ms`, and closes after the dwell.

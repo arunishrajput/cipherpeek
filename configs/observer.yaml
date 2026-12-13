@@ -33,3 +33,21 @@ service:
   ws_client_queue_max: 1000    # messages buffered per WebSocket client; beyond this they are dropped
   record_timeout_max_s: 300    # upper bound for POST /record/arm timeout_s
   record_history_max: 1000     # recordings remembered for GET /record/{trace_id}
+
+inference:                     # live predictions (ARCHITECTURE §10, task 5.1). The models themselves are
+                               #   listed in configs/live.yaml (written by `cipherpeek train`); their
+                               #   threshold τ and the early model's n come from each model's meta.json.
+  default_model:               # the pair active at start-up; POST /model swaps it at run time
+    mode_tag: m0
+    attacker: baseline
+    algo: rf                   # P5 choice (ADR-014): RF and XGB both fit the latency budget
+                               #   (results/perf/inference_latency.json); RF has the lower FPR at τ in
+                               #   Exp 4, most of all for the early model (results/exp4/metrics.json)
+
+replay:                        # ReplaySource (ARCHITECTURE §10, task 5.3): label-free playlists of
+                               #   stored trace files, played through the same pipeline
+  gap_s: 4.0                   # silence inserted before each replayed trace; must exceed the
+                               #   segmenter's idle_gap_s, so every trace is cut as its own segment
+  speed: 1.0                   # default playback speed (1 = real time; 2 = twice as fast)
+  max_speed: 1000              # upper bound for a requested speed
+  playlist_dir: data/playlists # where `cipherpeek demo playlist` writes playlists (gitignored)

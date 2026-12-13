@@ -230,6 +230,7 @@ async def test_websocket_stream(tmp_path: Path) -> None:
                 "type": "hello",
                 "source": "live",
                 "segmenter_version": svc.segmenter.version,
+                "model": None,
             }
             while svc.broadcaster.n_clients == 0:
                 await asyncio.sleep(0.01)

@@ -111,14 +111,16 @@ class State(Enum):
 
 
 class Segmenter:
-    def __init__(self, cfg: SegmenterConfig) -> None:
+    def __init__(self, cfg: SegmenterConfig, first_id: int = 0) -> None:
+        """`first_id` numbers the first segment (the service keeps ids unique across a source
+        switch, which starts a fresh machine); it doesn't affect any cut."""
         self.cfg = cfg
         self.version = segmenter_version(cfg)
         self.state = State.IDLE
         self._last_t: float | None = None
         self._start_t = 0.0
         self._events: list[PacketEvent] = []
-        self._next_id = 0
+        self._next_id = first_id
         self.kept = 0
         self.discarded = 0
         self.cap_hits = 0
@@ -173,6 +175,19 @@ class Segmenter:
     @property
     def current_start_t(self) -> float | None:
         return self._start_t if self.state is State.IN_SEGMENT else None
+
+    @property
+    def current_seg_id(self) -> int | None:
+        return self._next_id - 1 if self.state is State.IN_SEGMENT else None
+
+    @property
+    def next_id(self) -> int:
+        return self._next_id
+
+    def current_events(self) -> tuple[PacketEvent, ...]:
+        """The open segment's packets so far (a copy; empty when no segment is open). The live
+        early prediction reads its first n packets from here."""
+        return tuple(self._events) if self.state is State.IN_SEGMENT else ()
 
     def _expired(self, t: float) -> str | None:
         assert self._last_t is not None

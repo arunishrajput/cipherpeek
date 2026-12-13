@@ -23,24 +23,58 @@ def main() -> None:
     """The passive observer (sees only time, direction and length of tunnel packets)."""
 
 
-@app.command()
-def serve(config: ConfigOpt = None, log_level: LogOpt = None) -> None:
-    """Capture the tunnel link and serve the observer API/WS (runs in the observer container)."""
-    from cipherpeek.observer.api import create_observer_app
-    from cipherpeek.observer.service import ObserverService
+LOCALHOST = "127.0.0.1"
 
+
+@app.command()
+def serve(
+    source: Annotated[
+        str,
+        typer.Option(
+            help="live: capture the tunnel (the observer container). replay: no capture at all, "
+            "play stored traces (the host-only fallback, works with Docker stopped)"
+        ),
+    ] = "live",
+    playlist: Annotated[
+        Path | None,
+        typer.Option(help="replay: a playlist file (cipherpeek demo playlist) to start playing"),
+    ] = None,
+    speed: Annotated[float | None, typer.Option(help="replay speed (default replay.speed)")] = None,
+    loop: Annotated[bool, typer.Option(help="replay: start over at the end")] = False,
+    models: Annotated[bool, typer.Option(help="load the configs/live.yaml models")] = True,
+    host: Annotated[
+        str | None,
+        typer.Option(help=f"bind address (default: service.host live, {LOCALHOST} for replay)"),
+    ] = None,
+    config: ConfigOpt = None,
+    log_level: LogOpt = None,
+) -> None:
+    """Serve the observer API/WS: live capture of the tunnel link, or replay of stored traces."""
+    from cipherpeek.observer.api import create_observer_app
+    from cipherpeek.observer.inference import load_bank
+    from cipherpeek.observer.replay import load_playlist
+    from cipherpeek.observer.service import SOURCE_LIVE, SOURCES, ObserverService
+
+    if source not in SOURCES:
+        raise typer.BadParameter(f"--source must be one of {SOURCES}")
+    if playlist is not None and source != "replay":
+        raise typer.BadParameter("--playlist needs --source replay")
     setup_logging(log_level)
     cfg = load_observer_config(config)
+    bind = host or (cfg.service.host if source == SOURCE_LIVE else LOCALHOST)
     failed = False
 
     async def run() -> None:
         nonlocal failed
-        service = ObserverService(cfg)
+        bank = load_bank(cfg) if models else None
+        service = ObserverService(cfg, capture=source == SOURCE_LIVE, bank=bank)
         await service.start()
+        if playlist is not None:
+            await service.set_source(
+                "replay", service.make_replay(load_playlist(playlist), speed, loop)
+            )
         api = create_observer_app(service)
-        await serve_until_signal(
-            api, cfg.service.host, cfg.service.port, service.close, until=service.fatal
-        )
+        await serve_until_signal(api, bind, cfg.service.port, service.close, until=service.fatal)
         failed = service.fatal.done()
         if failed:
             reason = service.fatal.exception() or service.fatal.result()

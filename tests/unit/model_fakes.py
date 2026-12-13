@@ -82,6 +82,7 @@ def make_dataset(
     unmon_visits: int = 2,
     seed: int = 0,
     env: str = "test-env",
+    segmenter_version: str = SEG,
 ) -> list[IndexRecord]:
     """Write a dataset into `data`; returns the OK records (plus one quarantined line on disk)."""
     rng = np.random.default_rng(seed)
@@ -104,6 +105,7 @@ def make_dataset(
                         n_packets=len(tr),
                         bytes_out=int(tr["length"][tr["direction"] == 1].sum()),
                         bytes_in=int(tr["length"][tr["direction"] == -1].sum()),
+                        segmenter_version=segmenter_version,
                     )
                     write_trace(index.trace_file(data, rec), tr)
                     fh.write(rec.model_dump_json() + "\n")
