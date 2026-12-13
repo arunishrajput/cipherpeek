@@ -4,16 +4,16 @@
 > Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
 ## Current status
-- **Current phase:** none in progress. Phase 1 is ✅ (2026-12-13).
-- **Next action:** start **Phase 2 — Observer capture, trace schema, segmenter, threat-model tests** (`docs/BUILD_PLAN.md` → "Phase 2").
-- **Last updated:** 2026-12-13 (Phase 1 session)
+- **Current phase:** 🟡 Phase 2 — Observer capture, trace schema, segmenter, threat-model tests (started 2026-12-13).
+- **Next action:** continue Phase 2 from its first unchecked task in `docs/BUILD_PLAN.md`.
+- **Last updated:** 2026-12-13 (Phase 2 session)
 
 ## Phase tracker
 | Phase | Title | Status | Tag | Completed |
 |---|---|---|---|---|
 | 0 | Bootstrap & environment | ✅ (CI run deferred) | `phase-00-done` | 2026-12-12 |
 | 1 | Encrypted multiplexed tunnel (Mode 0) | ✅ | `phase-01-done` | 2026-12-13 |
-| 2 | Observer capture, trace schema, segmenter, threat-model tests | ⬜ | — | — |
+| 2 | Observer capture, trace schema, segmenter, threat-model tests | 🟡 | — | — |
 | 3 | Collector + Mode 0 dataset | ⬜ | — | — |
 | 4 | Features, models, Exp 1 + Exp 4 (Mode 0) | ⬜ | — | — |
 | 5 | Live inference (Mode 0 vertical slice) | ⬜ | — | — |
