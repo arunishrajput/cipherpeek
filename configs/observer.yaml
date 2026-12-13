@@ -9,10 +9,10 @@ capture:
   exit_ip: 10.77.0.20          # BPF: tcp and host <exit_ip> and port <tunnel_port>
   tunnel_port: 8443
   snaplen: 96                  # bytes per packet copied into the capture process: headers only
-  kernel_buffer_mib: 32        # dumpcap -B: absorbs bursts while the parser catches up
+  kernel_buffer_mib: 32        # tcpdump -B: absorbs bursts while the parser catches up
   queue_max_events: 200000     # parsed events waiting for the pipeline; overflow is counted, not blocked
-  start_timeout_s: 10          # dumpcap must report "Capturing on" within this
-  stop_timeout_s: 5            # wait this long for dumpcap/tshark to exit before killing them
+  start_timeout_s: 10          # tcpdump must report "listening on" within this
+  stop_timeout_s: 5            # wait this long for tcpdump/tshark to exit before killing them
 
 segmenter:                     # ADR-004. Changing any value changes segmenter_version(), invalidating models
   idle_gap_s: 2.0              # silence that ends one page load and arms the next (P2 initial default)

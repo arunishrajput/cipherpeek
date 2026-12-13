@@ -1,5 +1,5 @@
 """Task 2.2: capture iface detection, the tshark line parser and the async source (with fake
-dumpcap/tshark processes, so no capture privileges are needed)."""
+tcpdump/tshark processes, so no capture privileges are needed)."""
 
 import asyncio
 import sys
@@ -15,8 +15,8 @@ from cipherpeek.capture.tshark import (
     CaptureStats,
     LineParser,
     TsharkSource,
-    dumpcap_argv,
     redact,
+    tcpdump_argv,
     tshark_argv,
 )
 from cipherpeek.common.config import load_yaml
@@ -47,12 +47,14 @@ def test_iface_for_subnet_requires_exact_match() -> None:
 
 
 def test_commands_match_architecture() -> None:
-    d = dumpcap_argv(CFG, "eth1")
-    assert d[0] == "dumpcap"
+    d = tcpdump_argv(CFG, "eth1")
+    assert d[0] == "tcpdump"
     assert d[d.index("-i") + 1] == "eth1"
     assert d[d.index("-s") + 1] == "96"
-    assert d[d.index("-f") + 1] == f"tcp and host {EXIT} and port {CFG.tunnel_port}"
-    assert d[-2:] == ["-w", "-"]  # stream to the pipe: no capture file on disk
+    assert d[d.index("-B") + 1] == str(CFG.kernel_buffer_mib * 1024)
+    assert "--immediate-mode" in d and "-U" in d  # no block timeout, no output buffering
+    assert d[d.index("-w") + 1] == "-"  # stream to the pipe: no capture file on disk
+    assert d[-1] == f"tcp and host {EXIT} and port {CFG.tunnel_port}"
     t = tshark_argv()
     assert t[:3] == ["tshark", "-r", "-"]
     assert [t[i + 1] for i, a in enumerate(t) if a == "-e"] == list(TSHARK_FIELDS)
@@ -119,14 +121,18 @@ def test_redact_strips_ipv4() -> None:
 # --- the async source with fake processes ------------------------------------------------------
 
 
-def fake_dumpcap(lines: list[str], *, start: bool = True, linger_s: float = 30.0) -> list[str]:
-    """A 'dumpcap' that announces the capture on stderr, prints `lines` on stdout, then waits."""
+def fake_tcpdump(lines: list[str], *, start: bool = True, linger_s: float = 30.0) -> list[str]:
+    """A 'tcpdump' that announces the capture on stderr, prints `lines` on stdout, then waits."""
     body = "".join(lines)
     script = (
         "import sys, time, signal\n"
         "signal.signal(signal.SIGINT, lambda *a: sys.exit(0))\n"
         f"print({'Running as user root'!r}, file=sys.stderr, flush=True)\n"
-        + (f"print({'Capturing on fake0'!r}, file=sys.stderr, flush=True)\n" if start else "")
+        + (
+            f"print({'tcpdump: listening on fake0'!r}, file=sys.stderr, flush=True)\n"
+            if start
+            else ""
+        )
         + (
             f"print({'bad filter host ' + EXIT!r}, file=sys.stderr, flush=True)\nsys.exit(2)\n"
             if not start
@@ -158,7 +164,7 @@ async def collect(src: TsharkSource, n: int) -> list[PacketEvent]:
 async def test_source_streams_events_and_closes_cleanly() -> None:
     lines = [f"{i}.5,{CLIENT if i % 2 else EXIT},{100 + i}\n" for i in range(1, 11)]
     lines.insert(3, f"3.9,{EXIT},0\n")
-    src = TsharkSource(CFG, iface="fake0", argv=(fake_dumpcap(lines), CAT))
+    src = TsharkSource(CFG, iface="fake0", argv=(fake_tcpdump(lines), CAT))
     await src.start()
     assert src.capturing
     events = await asyncio.wait_for(collect(src, 10), 5)
@@ -169,7 +175,7 @@ async def test_source_streams_events_and_closes_cleanly() -> None:
 
 
 async def test_source_reports_unexpected_end() -> None:
-    src = TsharkSource(CFG, iface="fake0", argv=(fake_dumpcap([], linger_s=0), CAT))
+    src = TsharkSource(CFG, iface="fake0", argv=(fake_tcpdump([], linger_s=0), CAT))
     await src.start()
     assert await asyncio.wait_for(collect(src, 1), 5) == []  # iterator ends
     assert src.failed and not src.capturing
@@ -177,7 +183,7 @@ async def test_source_reports_unexpected_end() -> None:
 
 
 async def test_source_start_failure_is_redacted() -> None:
-    src = TsharkSource(CFG, iface="fake0", argv=(fake_dumpcap([], start=False), CAT))
+    src = TsharkSource(CFG, iface="fake0", argv=(fake_tcpdump([], start=False), CAT))
     with pytest.raises(CaptureError) as info:
         await src.start()
     assert "bad filter host <ip>" in str(info.value)
@@ -187,7 +193,7 @@ async def test_source_start_failure_is_redacted() -> None:
 async def test_source_counts_queue_overflow() -> None:
     cfg = CFG.model_copy(update={"queue_max_events": 3})
     lines = [f"{i}.0,{EXIT},10\n" for i in range(1, 9)]
-    src = TsharkSource(cfg, iface="fake0", argv=(fake_dumpcap(lines), CAT))
+    src = TsharkSource(cfg, iface="fake0", argv=(fake_tcpdump(lines), CAT))
     await src.start()
     for _ in range(100):  # nobody consumes until the parser has seen all 8 lines
         if src.stats.packets_in == 8:

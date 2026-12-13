@@ -61,6 +61,10 @@ class ObserverService:
         self.fatal: asyncio.Future[object] = asyncio.get_running_loop().create_future()
         self._tasks: list[asyncio.Task[None]] = []
         self.events_consumed = 0
+        # Capture-to-pipeline lag (wall clock at consume minus kernel capture time) of the most
+        # recent event, and the largest seen. tick_lag_s must stay above it (ADR-004).
+        self.lag_s_last: float | None = None
+        self.lag_s_max = 0.0
 
     async def start(self) -> None:
         await self.source.start()
@@ -84,8 +88,11 @@ class ObserverService:
         if self.source.failed:
             self._fail("capture ended")
 
-    def on_event(self, event: PacketEvent) -> None:
+    def on_event(self, event: PacketEvent, now: float | None = None) -> None:
         self.events_consumed += 1
+        lag = (time.time() if now is None else now) - event.t
+        self.lag_s_last = lag
+        self.lag_s_max = max(self.lag_s_max, lag)
         notices = self.segmenter.feed(event)
         # feed() reports closes/starts that happen *before* this packet, and possibly (always last)
         # a max_packets close *after* it. Keep that order on the WebSocket.
@@ -175,6 +182,7 @@ class ObserverService:
             "idle_s": self.idle_s(now),
             "capture": self.source.stats.as_dict(),
             "events_consumed": self.events_consumed,
+            "pipeline_lag_s": {"last": self.lag_s_last, "max": self.lag_s_max},
             "segmenter": {**self.segmenter.stats(), **self.cfg.segmenter.model_dump()},
             "recording": active.as_dict() if active else None,
             "ws": {"clients": self.broadcaster.n_clients, "dropped": self.broadcaster.dropped},

@@ -1,13 +1,17 @@
-"""Live capture of the tunnel link: dumpcap | tshark -> PacketEvent (ARCHITECTURE §7, ADR-003/005).
+"""Live capture of the tunnel link: tcpdump | tshark -> PacketEvent (ARCHITECTURE §7, ADR-003/005).
 
-    dumpcap -q -i <tunnel iface> -s 96 -B <MiB> -f "tcp and host <exit> and port <port>" -w -
+    tcpdump -i <tunnel iface> -s 96 -B <KiB> --immediate-mode -U -n -w - \
+        "tcp and host <exit> and port <port>"
       | tshark -r - -l -n -Q -T fields -E separator=, -E occurrence=f \
           -e frame.time_epoch -e ip.src -e tcp.len
 
-dumpcap streams pcapng into tshark over a pipe, so no capture file is ever written (tshark's own
-live capture would leave a temp pcapng in /tmp, ADR-003 P0 note). Each output line is projected
-straight to `PacketEvent(t, direction, length)` by `LineParser`. The source IP is compared with the
-tunnel endpoints there and then dropped; zero-payload segments are counted and dropped (ADR-005).
+tcpdump streams pcap into tshark over a pipe, so no capture file is ever written (tshark's own
+live capture would leave a temp pcapng in /tmp, ADR-003 P0 note). `--immediate-mode -U` hands each
+packet over as soon as it is captured; dumpcap (no immediate mode in 4.0) delivered packets in
+libpcap blocks up to 250 ms late, which is too close to the segmenter's tick lag (ADR-003, P2).
+Each output line is projected straight to `PacketEvent(t, direction, length)` by `LineParser`. The
+source IP is compared with the tunnel endpoints there and then dropped; zero-payload segments are
+counted and dropped (ADR-005).
 """
 
 import asyncio
@@ -28,9 +32,8 @@ log = logging.getLogger(__name__)
 
 TSHARK_FIELDS = ("frame.time_epoch", "ip.src", "tcp.len")
 _IPV4 = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b")
-_STARTED = "Capturing on"
-# tshark/dumpcap chatter: the root warning inside the container, and dumpcap naming its output.
-_NOISE = ("Running as user", "File: -")
+_STARTED = "tcpdump: listening on"
+_NOISE = ("Running as user",)  # tshark warns when run as root inside the container
 
 
 def redact(text: str) -> str:
@@ -38,20 +41,21 @@ def redact(text: str) -> str:
     return _IPV4.sub("<ip>", text)
 
 
-def dumpcap_argv(cfg: CaptureConfig, iface: str) -> list[str]:
+def tcpdump_argv(cfg: CaptureConfig, iface: str) -> list[str]:
     return [
-        "dumpcap",
-        "-q",
+        "tcpdump",
         "-i",
         iface,
         "-s",
         str(cfg.snaplen),
         "-B",
-        str(cfg.kernel_buffer_mib),
-        "-f",
-        cfg.bpf,
+        str(cfg.kernel_buffer_mib * 1024),  # KiB
+        "--immediate-mode",  # no libpcap block timeout: each packet is delivered at once
+        "-U",  # ... and written to the pipe at once
+        "-n",
         "-w",
         "-",
+        cfg.bpf,
     ]
 
 
@@ -149,7 +153,7 @@ class TsharkSource:
         cfg: CaptureConfig,
         *,
         iface: str | None = None,
-        argv: tuple[Sequence[str], Sequence[str]] | None = None,  # tests: fake dumpcap/tshark
+        argv: tuple[Sequence[str], Sequence[str]] | None = None,  # tests: fake tcpdump/tshark
     ) -> None:
         self.cfg = cfg
         self.iface = iface
@@ -167,16 +171,16 @@ class TsharkSource:
     async def start(self) -> None:
         if self.iface is None:
             self.iface = detect_tunnel_iface(self.cfg.tunnel_subnet)
-        dump_argv, shark_argv = self._argv or (dumpcap_argv(self.cfg, self.iface), tshark_argv())
+        dump_argv, shark_argv = self._argv or (tcpdump_argv(self.cfg, self.iface), tshark_argv())
         rfd, wfd = os.pipe()
         try:
-            dumpcap = await asyncio.create_subprocess_exec(
+            capturer = await asyncio.create_subprocess_exec(
                 *dump_argv,
                 stdin=asyncio.subprocess.DEVNULL,
                 stdout=wfd,
                 stderr=asyncio.subprocess.PIPE,
             )
-            self._procs.append(dumpcap)
+            self._procs.append(capturer)
             tshark = await asyncio.create_subprocess_exec(
                 *shark_argv,
                 stdin=rfd,
@@ -191,9 +195,9 @@ class TsharkSource:
             os.close(rfd)
             os.close(wfd)
 
-        assert dumpcap.stderr and tshark.stdout and tshark.stderr
+        assert capturer.stderr and tshark.stdout and tshark.stderr
         try:
-            await asyncio.wait_for(self._wait_started(dumpcap.stderr), self.cfg.start_timeout_s)
+            await asyncio.wait_for(self._wait_started(capturer.stderr), self.cfg.start_timeout_s)
         except (TimeoutError, CaptureError) as exc:
             await self.close()
             raise CaptureError(f"capture did not start on {self.iface}: {exc}") from exc
@@ -202,7 +206,7 @@ class TsharkSource:
         log.info("capturing on %s (snaplen %d)", self.iface, self.cfg.snaplen)
         self._tasks = [
             asyncio.create_task(self._read_events(tshark.stdout)),
-            asyncio.create_task(self._drain_stderr("dumpcap", dumpcap.stderr)),
+            asyncio.create_task(self._drain_stderr("tcpdump", capturer.stderr)),
             asyncio.create_task(self._drain_stderr("tshark", tshark.stderr)),
         ]
 
@@ -214,7 +218,7 @@ class TsharkSource:
                 return
             if line and not line.startswith(_NOISE):
                 seen.append(redact(line))
-        raise CaptureError("; ".join(seen) or "dumpcap exited")
+        raise CaptureError("; ".join(seen) or "tcpdump exited")
 
     async def _read_events(self, stdout: asyncio.StreamReader) -> None:
         parse, queue, stats = self._parse, self._queue, self.stats
@@ -236,7 +240,7 @@ class TsharkSource:
         while raw := await stderr.readline():
             line = raw.decode(errors="replace").strip()
             if line and not line.startswith(_NOISE):
-                # dumpcap's final "Packets received/dropped" summary lands here on shutdown.
+                # tcpdump's final "N packets captured/received/dropped" summary lands here.
                 log.info("%s: %s", name, redact(line))
 
     async def events(self) -> AsyncIterator[PacketEvent]:
@@ -247,7 +251,7 @@ class TsharkSource:
         return self.events()
 
     async def close(self) -> None:
-        """Stop dumpcap (tshark then drains its pipe and exits) and wait for both."""
+        """Stop tcpdump (tshark then drains its pipe and exits) and wait for both."""
         self._closing = True
         if self._procs and self._procs[0].returncode is None:
             with contextlib.suppress(ProcessLookupError):
