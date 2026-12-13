@@ -83,9 +83,9 @@ Each slot gets up to `max_retries` (2) retries. Quarantine reasons are counted i
 - no QUIC session and no UDP datagram sent (`UDP_BYTES_SENT`). UDP `connect()` calls without datagrams (Chromium's IPv6 reachability probe, which only picks a route) are counted separately as `udp_route_probes`;
 - no host DNS: no `HOST_RESOLVER_SYSTEM_TASK` / `HOST_RESOLVER_DNS_TASK`, no `DNS_TRANSACTION` or `DNS_OVER_HTTPS` source. Resolver requests for the mapped `~notfound` name fail before any query and don't count;
 - the idle browser makes no request at all;
-- and, as a parser sanity check, that SOCKS connect jobs and proxy connects were seen.
+- and, as a parser sanity check, that SOCKS5 handshakes (`SOCKS5_CONNECT` events on `SOCKET` sources in Chromium 160) and proxy connects were seen.
 
-Requests are tallied by Chromium traffic annotation, named by recomputing Chromium's annotation hash. Page-associated annotations are the page's own loads plus requests Chrome makes for the page to the page's hosts (favicon, OpenSearch description, web app manifest). Any other annotation is listed for review. Output: `results/phase3/leakcheck.json` (counts, annotation names and site labels only). The net-logs contain hostnames, so they stay in a temp dir and are deleted after parsing; `--show-hosts` prints non-page hosts to the terminal for debugging and never writes them.
+Requests are tallied by Chromium traffic annotation, named by recomputing Chromium's annotation hash. Page-associated annotations are the page's own loads plus requests Chrome makes because the page asks for them: favicon, OpenSearch description, web app manifest, and `reporting` (Reporting API / CSP reports to endpoints the page names; seen on 2 sites in P3). Any other annotation is listed for review. Output: `results/phase3/leakcheck.json` (counts, annotation names and site labels only). The net-logs contain hostnames, so they stay in a temp dir and are deleted after parsing; `--show-hosts` prints non-page hosts to the terminal for debugging and never writes them.
 
 ## 7. Storage layout & index schema — final (P3, `cipherpeek.collector.index`)
 ```
