@@ -98,6 +98,14 @@ GitHub refuses to start Actions jobs on private repos while the account has a fa
 - **`pipeline_lag_s.max` in `/status` is cumulative since the observer started.** A bulk transfer (e.g. the 50 MB integration download) raises it; restart the observer before a measurement that needs a clean max (the segmentation probe does).
 - **Files the background probe writes under `logs/` can read as empty from a sandboxed shell** while the job holds them open. The results JSON is the output that matters.
 
+### Phase 3 notes (2026-12-13)
+- **Chromium keeps only the last `--disable-features` switch**, and Playwright passes its own first. Never add a second copy: put extra features in `configs/collector.yaml: browser.disable_features`, which already merges Playwright 1.66's list. If a Playwright upgrade changes its list, the collector's preflight fails with the missing names; copy them into that list.
+- **Secure DNS must stay off** (`browser.local_state: dns_over_https.mode: "off"`, a *Local State* pref; in `Default/Preferences` it has no effect). Otherwise Chrome may auto-upgrade to DoH on networks whose DNS server is a known DoH provider, and its probe queries try direct connections.
+- **Headless Chromium says `HeadlessChrome` in its user agent.** The launcher sends the headed UA in both modes. Any demo browser must go through `cipherpeek.collector.browser.Launcher`.
+- **Collection is slow by design.** Each visit waits for a quiet tunnel, then keeps the page open until its trace has ended (≥ 2.5 s of silence). Probe visits took ~14 s on average. Long runs go in the background under `caffeinate -i` via `scripts/collect_resilient.sh`, with AC power connected (`pmset -g batt`).
+- **Nothing else may use the tunnel during a collection** (another browser through `127.0.0.1:1080`, `make test-int`, a probe or a leak check): the extra traffic would land in traces. `noise_start`/`late_start` catch some of it, not all.
+- **`data/` deletions need the user.** The collector never deletes data; quarantined traces are moved, not removed.
+
 ## 5. Fresh-machine quickstart (finalized in Phase 11)
 ```bash
 # prerequisites: Docker Desktop running, gh logged in

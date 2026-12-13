@@ -137,4 +137,19 @@ The index is written only by the collector, and the observer never reads it (`TH
 6. Recognisable to judges, because they pick from the monitored list.
 7. Unmonitored sites follow the same criteria and are disjoint from the monitored list.
 
-The final list, with a one-line reason per site, is recorded in `configs/sites.yaml` and summarised here after user approval (P3).
+### Approved list (user approval 2026-12-13, P3)
+The full list with a one-line reason per site is `configs/sites.yaml`. Evidence: `results/phase3/site_probe.json` (43 candidates × 3 visits through the tunnel with the real visit procedure and quality rules) and `site_probe_code_spares.json` (5 × 3).
+
+| Monitored group (look-alikes) | Sites |
+|---|---|
+| lang | python, rust, go |
+| distro | debian, ubuntu, archlinux |
+| code | github, codeberg, bitbucket |
+| reference | wikipedia, archive, arxiv |
+
+Unmonitored (20): torproject, eff, signal, mozilla, apache, letsencrypt, owasp (org) · nodejs, ruby, fedora, kernel, mdn, w3c, postgresql (dev, incl. hard negatives for the lang/distro groups) · bbc, isro, who (news/agency) · duckduckgo, openstreetmap, xkcd (web).
+
+- **Changed after the probe:** gitlab → bitbucket (gitlab hit the 30 s trace cap on 2/3 visits); nasa → isro (nasa hit the 20 000-packet cap on 3/3, ~26 MB per load, i.e. autoplay media).
+- **Spares that failed the probe:** sourcehut and hackernews (below the observer's 50-packet floor), stackoverflow (HTTP error: bot challenge), npr (consent wall), thehindu (trace cap 1/3).
+- **Watch:** archlinux is very light (probe 59–64 packets against the observer's 50-packet floor). If a visit falls under the floor, it is quarantined as `no_segment` and retried.
+
