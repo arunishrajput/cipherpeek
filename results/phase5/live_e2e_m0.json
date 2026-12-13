@@ -1,0 +1,784 @@
+{
+  "provenance": {
+    "experiment": "live_e2e",
+    "label": "LIVE",
+    "created_at": "2026-12-13T13:20:50+00:00",
+    "git_sha": "39db18ff9f1911be23981903e1de10ad439bd03c",
+    "env": "home-wifi",
+    "tunnel_mode": 0,
+    "chromium_version": "160.0.8195.19",
+    "browser": "headed (the demo launcher)",
+    "versions": {
+      "feature": "1-76cb6a8f",
+      "segmenter": "1-9fc426e9",
+      "cipherpeek": "0.1.0",
+      "sklearn": "1.10.0",
+      "xgboost": "3.4.1",
+      "numpy": "2.5.5"
+    },
+    "model": {
+      "mode_tag": "m0",
+      "attacker": "baseline",
+      "algo": "rf",
+      "early": {
+        "model_id": "m0-baseline-rf-early-0c0f0c43",
+        "threshold": 0.4782638888888889
+      },
+      "final": {
+        "model_id": "m0-baseline-rf-final-e9f480e2",
+        "threshold": 0.6359058441558442
+      }
+    },
+    "observer_runtime": {
+      "system": "Linux",
+      "machine": "aarch64",
+      "python": "3.12.16",
+      "cpu_count": 12
+    }
+  },
+  "question": "Does the live pipeline name each monitored site from the encrypted tunnel alone, loaded once in the headed demo browser? (small n: counts, not a headline)",
+  "scoring": "correct = not unknown and top-1 is the true site (the open-world rule at \u03c4); top1_match ignores \u03c4",
+  "summary": {
+    "early": {
+      "n": 12,
+      "correct": 9,
+      "wrong_site": 0,
+      "unknown": 3,
+      "missing": 0,
+      "top1_match": 11,
+      "in_top3": 11
+    },
+    "final": {
+      "n": 12,
+      "correct": 11,
+      "wrong_site": 0,
+      "unknown": 1,
+      "missing": 0,
+      "top1_match": 11,
+      "in_top3": 12
+    }
+  },
+  "extra_kept_segments": 0,
+  "visits": [
+    {
+      "site_id": "python",
+      "nav_error": null,
+      "http_status": 200,
+      "page_load_ms": 1362.199999988079,
+      "load_event_s": 1.3647572994232178,
+      "segment_closed_before_close": true,
+      "segment": {
+        "n_packets": 543,
+        "bytes_out": 26171,
+        "bytes_in": 622682,
+        "duration_s": 2.718842029571533,
+        "end_reason": "gap",
+        "cap_hit": false
+      },
+      "early": {
+        "top3": [
+          "python",
+          "github",
+          "rust"
+        ],
+        "p": [
+          0.9106,
+          0.0094,
+          0.0055
+        ],
+        "p_unmonitored": 0.0583,
+        "unknown": false,
+        "correct": true,
+        "top1_match": true,
+        "in_top3": true,
+        "n_packets": 50,
+        "latency_ms": 15.152,
+        "cutoff_lag_ms": null,
+        "model_id": "m0-baseline-rf-early-0c0f0c43"
+      },
+      "final": {
+        "top3": [
+          "python",
+          "arxiv",
+          "codeberg"
+        ],
+        "p": [
+          0.8354,
+          0.0509,
+          0.0077
+        ],
+        "p_unmonitored": 0.0855,
+        "unknown": false,
+        "correct": true,
+        "top1_match": true,
+        "in_top3": true,
+        "n_packets": 543,
+        "latency_ms": 29.183,
+        "cutoff_lag_ms": 354.836,
+        "model_id": "m0-baseline-rf-final-e9f480e2"
+      },
+      "extra_kept_segments": 0,
+      "discarded_segments": 0
+    },
+    {
+      "site_id": "rust",
+      "nav_error": null,
+      "http_status": 200,
+      "page_load_ms": 4080.4000000059605,
+      "load_event_s": 4.086518049240112,
+      "segment_closed_before_close": true,
+      "segment": {
+        "n_packets": 139,
+        "bytes_out": 7766,
+        "bytes_in": 151307,
+        "duration_s": 0.46387600898742676,
+        "end_reason": "gap",
+        "cap_hit": false
+      },
+      "early": {
+        "top3": [
+          "go",
+          "arxiv",
+          "wikipedia"
+        ],
+        "p": [
+          0.1783,
+          0.0866,
+          0.0654
+        ],
+        "p_unmonitored": 0.5432,
+        "unknown": true,
+        "correct": false,
+        "top1_match": false,
+        "in_top3": false,
+        "n_packets": 50,
+        "latency_ms": 16.837,
+        "cutoff_lag_ms": null,
+        "model_id": "m0-baseline-rf-early-0c0f0c43"
+      },
+      "final": {
+        "top3": [
+          "go",
+          "rust",
+          "python"
+        ],
+        "p": [
+          0.1631,
+          0.151,
+          0.1013
+        ],
+        "p_unmonitored": 0.4839,
+        "unknown": true,
+        "correct": false,
+        "top1_match": false,
+        "in_top3": true,
+        "n_packets": 139,
+        "latency_ms": 27.79,
+        "cutoff_lag_ms": 321.095,
+        "model_id": "m0-baseline-rf-final-e9f480e2"
+      },
+      "extra_kept_segments": 0,
+      "discarded_segments": 1
+    },
+    {
+      "site_id": "go",
+      "nav_error": null,
+      "http_status": 200,
+      "page_load_ms": 4962,
+      "load_event_s": 4.965471029281616,
+      "segment_closed_before_close": true,
+      "segment": {
+        "n_packets": 788,
+        "bytes_out": 28614,
+        "bytes_in": 872995,
+        "duration_s": 5.931646108627319,
+        "end_reason": "gap",
+        "cap_hit": false
+      },
+      "early": {
+        "top3": [
+          "go",
+          "debian",
+          "codeberg"
+        ],
+        "p": [
+          0.9846,
+          0.0039,
+          0.0008
+        ],
+        "p_unmonitored": 0.0085,
+        "unknown": false,
+        "correct": true,
+        "top1_match": true,
+        "in_top3": true,
+        "n_packets": 50,
+        "latency_ms": 24.148,
+        "cutoff_lag_ms": null,
+        "model_id": "m0-baseline-rf-early-0c0f0c43"
+      },
+      "final": {
+        "top3": [
+          "go",
+          "python",
+          "ubuntu"
+        ],
+        "p": [
+          0.9639,
+          0.0079,
+          0.0022
+        ],
+        "p_unmonitored": 0.0168,
+        "unknown": false,
+        "correct": true,
+        "top1_match": true,
+        "in_top3": true,
+        "n_packets": 788,
+        "latency_ms": 25.943,
+        "cutoff_lag_ms": 296.233,
+        "model_id": "m0-baseline-rf-final-e9f480e2"
+      },
+      "extra_kept_segments": 0,
+      "discarded_segments": 0
+    },
+    {
+      "site_id": "debian",
+      "nav_error": null,
+      "http_status": 200,
+      "page_load_ms": 4353.5,
+      "load_event_s": 4.35651707649231,
+      "segment_closed_before_close": true,
+      "segment": {
+        "n_packets": 1648,
+        "bytes_out": 5297,
+        "bytes_in": 2175793,
+        "duration_s": 4.755227088928223,
+        "end_reason": "gap",
+        "cap_hit": false
+      },
+      "early": {
+        "top3": [
+          "debian",
+          "codeberg",
+          "archlinux"
+        ],
+        "p": [
+          0.3726,
+          0.1485,
+          0.0667
+        ],
+        "p_unmonitored": 0.3319,
+        "unknown": true,
+        "correct": false,
+        "top1_match": true,
+        "in_top3": true,
+        "n_packets": 50,
+        "latency_ms": 27.166,
+        "cutoff_lag_ms": null,
+        "model_id": "m0-baseline-rf-early-0c0f0c43"
+      },
+      "final": {
+        "top3": [
+          "debian",
+          "codeberg",
+          "archive"
+        ],
+        "p": [
+          0.9773,
+          0.0029,
+          0.0
+        ],
+        "p_unmonitored": 0.0198,
+        "unknown": false,
+        "correct": true,
+        "top1_match": true,
+        "in_top3": true,
+        "n_packets": 1648,
+        "latency_ms": 28.883,
+        "cutoff_lag_ms": 327.865,
+        "model_id": "m0-baseline-rf-final-e9f480e2"
+      },
+      "extra_kept_segments": 0,
+      "discarded_segments": 0
+    },
+    {
+      "site_id": "ubuntu",
+      "nav_error": null,
+      "http_status": 200,
+      "page_load_ms": 6677.0999999940395,
+      "load_event_s": 6.683136224746704,
+      "segment_closed_before_close": true,
+      "segment": {
+        "n_packets": 1615,
+        "bytes_out": 56299,
+        "bytes_in": 1907825,
+        "duration_s": 13.235509157180786,
+        "end_reason": "gap",
+        "cap_hit": false
+      },
+      "early": {
+        "top3": [
+          "ubuntu",
+          "debian",
+          "wikipedia"
+        ],
+        "p": [
+          0.7935,
+          0.0415,
+          0.0303
+        ],
+        "p_unmonitored": 0.0676,
+        "unknown": false,
+        "correct": true,
+        "top1_match": true,
+        "in_top3": true,
+        "n_packets": 50,
+        "latency_ms": 24.654,
+        "cutoff_lag_ms": null,
+        "model_id": "m0-baseline-rf-early-0c0f0c43"
+      },
+      "final": {
+        "top3": [
+          "ubuntu",
+          "go",
+          "debian"
+        ],
+        "p": [
+          0.6847,
+          0.0255,
+          0.0183
+        ],
+        "p_unmonitored": 0.2278,
+        "unknown": false,
+        "correct": true,
+        "top1_match": true,
+        "in_top3": true,
+        "n_packets": 1615,
+        "latency_ms": 28.924,
+        "cutoff_lag_ms": 299.665,
+        "model_id": "m0-baseline-rf-final-e9f480e2"
+      },
+      "extra_kept_segments": 0,
+      "discarded_segments": 0
+    },
+    {
+      "site_id": "archlinux",
+      "nav_error": null,
+      "http_status": 200,
+      "page_load_ms": 3600.7000000029802,
+      "load_event_s": 3.6104178428649902,
+      "segment_closed_before_close": true,
+      "segment": {
+        "n_packets": 59,
+        "bytes_out": 4070,
+        "bytes_in": 55646,
+        "duration_s": 4.342900037765503,
+        "end_reason": "gap",
+        "cap_hit": false
+      },
+      "early": {
+        "top3": [
+          "archlinux",
+          "codeberg",
+          "ubuntu"
+        ],
+        "p": [
+          0.9075,
+          0.0293,
+          0.0064
+        ],
+        "p_unmonitored": 0.0399,
+        "unknown": false,
+        "correct": true,
+        "top1_match": true,
+        "in_top3": true,
+        "n_packets": 50,
+        "latency_ms": 18.323,
+        "cutoff_lag_ms": null,
+        "model_id": "m0-baseline-rf-early-0c0f0c43"
+      },
+      "final": {
+        "top3": [
+          "archlinux",
+          "rust",
+          "archive"
+        ],
+        "p": [
+          0.9958,
+          0.0017,
+          0.0
+        ],
+        "p_unmonitored": 0.0025,
+        "unknown": false,
+        "correct": true,
+        "top1_match": true,
+        "in_top3": true,
+        "n_packets": 59,
+        "latency_ms": 28.164,
+        "cutoff_lag_ms": 273.677,
+        "model_id": "m0-baseline-rf-final-e9f480e2"
+      },
+      "extra_kept_segments": 0,
+      "discarded_segments": 0
+    },
+    {
+      "site_id": "github",
+      "nav_error": null,
+      "http_status": 200,
+      "page_load_ms": 3329.0999999940395,
+      "load_event_s": 3.335574150085449,
+      "segment_closed_before_close": true,
+      "segment": {
+        "n_packets": 3023,
+        "bytes_out": 55271,
+        "bytes_in": 3872490,
+        "duration_s": 4.456748008728027,
+        "end_reason": "gap",
+        "cap_hit": false
+      },
+      "early": {
+        "top3": [
+          "github",
+          "ubuntu",
+          "bitbucket"
+        ],
+        "p": [
+          0.9101,
+          0.038,
+          0.0125
+        ],
+        "p_unmonitored": 0.0245,
+        "unknown": false,
+        "correct": true,
+        "top1_match": true,
+        "in_top3": true,
+        "n_packets": 50,
+        "latency_ms": 16.103,
+        "cutoff_lag_ms": null,
+        "model_id": "m0-baseline-rf-early-0c0f0c43"
+      },
+      "final": {
+        "top3": [
+          "github",
+          "bitbucket",
+          "debian"
+        ],
+        "p": [
+          0.9382,
+          0.0074,
+          0.0074
+        ],
+        "p_unmonitored": 0.0377,
+        "unknown": false,
+        "correct": true,
+        "top1_match": true,
+        "in_top3": true,
+        "n_packets": 3023,
+        "latency_ms": 25.883,
+        "cutoff_lag_ms": 276.633,
+        "model_id": "m0-baseline-rf-final-e9f480e2"
+      },
+      "extra_kept_segments": 0,
+      "discarded_segments": 0
+    },
+    {
+      "site_id": "codeberg",
+      "nav_error": null,
+      "http_status": 200,
+      "page_load_ms": 3532.800000011921,
+      "load_event_s": 3.5390217304229736,
+      "segment_closed_before_close": true,
+      "segment": {
+        "n_packets": 503,
+        "bytes_out": 7203,
+        "bytes_in": 641907,
+        "duration_s": 4.160866975784302,
+        "end_reason": "gap",
+        "cap_hit": false
+      },
+      "early": {
+        "top3": [
+          "codeberg",
+          "ubuntu",
+          "archive"
+        ],
+        "p": [
+          0.3842,
+          0.099,
+          0.0864
+        ],
+        "p_unmonitored": 0.3457,
+        "unknown": true,
+        "correct": false,
+        "top1_match": true,
+        "in_top3": true,
+        "n_packets": 50,
+        "latency_ms": 27.922,
+        "cutoff_lag_ms": null,
+        "model_id": "m0-baseline-rf-early-0c0f0c43"
+      },
+      "final": {
+        "top3": [
+          "codeberg",
+          "python",
+          "arxiv"
+        ],
+        "p": [
+          0.8638,
+          0.0221,
+          0.0025
+        ],
+        "p_unmonitored": 0.1065,
+        "unknown": false,
+        "correct": true,
+        "top1_match": true,
+        "in_top3": true,
+        "n_packets": 503,
+        "latency_ms": 29.432,
+        "cutoff_lag_ms": 356.993,
+        "model_id": "m0-baseline-rf-final-e9f480e2"
+      },
+      "extra_kept_segments": 0,
+      "discarded_segments": 0
+    },
+    {
+      "site_id": "bitbucket",
+      "nav_error": null,
+      "http_status": 200,
+      "page_load_ms": 6830.29999999702,
+      "load_event_s": 6.832874059677124,
+      "segment_closed_before_close": true,
+      "segment": {
+        "n_packets": 5271,
+        "bytes_out": 340246,
+        "bytes_in": 6172451,
+        "duration_s": 8.573933839797974,
+        "end_reason": "gap",
+        "cap_hit": false
+      },
+      "early": {
+        "top3": [
+          "bitbucket",
+          "codeberg",
+          "wikipedia"
+        ],
+        "p": [
+          0.9863,
+          0.0013,
+          0.0008
+        ],
+        "p_unmonitored": 0.0115,
+        "unknown": false,
+        "correct": true,
+        "top1_match": true,
+        "in_top3": true,
+        "n_packets": 50,
+        "latency_ms": 22.939,
+        "cutoff_lag_ms": null,
+        "model_id": "m0-baseline-rf-early-0c0f0c43"
+      },
+      "final": {
+        "top3": [
+          "bitbucket",
+          "github",
+          "archive"
+        ],
+        "p": [
+          0.9608,
+          0.0194,
+          0.0039
+        ],
+        "p_unmonitored": 0.0129,
+        "unknown": false,
+        "correct": true,
+        "top1_match": true,
+        "in_top3": true,
+        "n_packets": 5271,
+        "latency_ms": 106.106,
+        "cutoff_lag_ms": 251.135,
+        "model_id": "m0-baseline-rf-final-e9f480e2"
+      },
+      "extra_kept_segments": 0,
+      "discarded_segments": 0
+    },
+    {
+      "site_id": "wikipedia",
+      "nav_error": null,
+      "http_status": 200,
+      "page_load_ms": 624.2000000029802,
+      "load_event_s": 0.6263468265533447,
+      "segment_closed_before_close": true,
+      "segment": {
+        "n_packets": 78,
+        "bytes_out": 3796,
+        "bytes_in": 87767,
+        "duration_s": 0.7053759098052979,
+        "end_reason": "gap",
+        "cap_hit": false
+      },
+      "early": {
+        "top3": [
+          "wikipedia",
+          "ubuntu",
+          "github"
+        ],
+        "p": [
+          0.9222,
+          0.0215,
+          0.0061
+        ],
+        "p_unmonitored": 0.0374,
+        "unknown": false,
+        "correct": true,
+        "top1_match": true,
+        "in_top3": true,
+        "n_packets": 50,
+        "latency_ms": 22.197,
+        "cutoff_lag_ms": null,
+        "model_id": "m0-baseline-rf-early-0c0f0c43"
+      },
+      "final": {
+        "top3": [
+          "wikipedia",
+          "rust",
+          "bitbucket"
+        ],
+        "p": [
+          0.9925,
+          0.002,
+          0.001
+        ],
+        "p_unmonitored": 0.0037,
+        "unknown": false,
+        "correct": true,
+        "top1_match": true,
+        "in_top3": true,
+        "n_packets": 78,
+        "latency_ms": 29.31,
+        "cutoff_lag_ms": 338.622,
+        "model_id": "m0-baseline-rf-final-e9f480e2"
+      },
+      "extra_kept_segments": 0,
+      "discarded_segments": 0
+    },
+    {
+      "site_id": "archive",
+      "nav_error": null,
+      "http_status": 200,
+      "page_load_ms": 2591.3999999910593,
+      "load_event_s": 2.5989129543304443,
+      "segment_closed_before_close": true,
+      "segment": {
+        "n_packets": 1092,
+        "bytes_out": 99247,
+        "bytes_in": 1216076,
+        "duration_s": 8.481981992721558,
+        "end_reason": "gap",
+        "cap_hit": false
+      },
+      "early": {
+        "top3": [
+          "archive",
+          "github",
+          "archlinux"
+        ],
+        "p": [
+          0.9868,
+          0.0076,
+          0.0019
+        ],
+        "p_unmonitored": 0.0019,
+        "unknown": false,
+        "correct": true,
+        "top1_match": true,
+        "in_top3": true,
+        "n_packets": 50,
+        "latency_ms": 27.677,
+        "cutoff_lag_ms": null,
+        "model_id": "m0-baseline-rf-early-0c0f0c43"
+      },
+      "final": {
+        "top3": [
+          "archive",
+          "ubuntu",
+          "go"
+        ],
+        "p": [
+          0.9933,
+          0.0018,
+          0.0003
+        ],
+        "p_unmonitored": 0.0046,
+        "unknown": false,
+        "correct": true,
+        "top1_match": true,
+        "in_top3": true,
+        "n_packets": 1092,
+        "latency_ms": 29.112,
+        "cutoff_lag_ms": 342.692,
+        "model_id": "m0-baseline-rf-final-e9f480e2"
+      },
+      "extra_kept_segments": 0,
+      "discarded_segments": 0
+    },
+    {
+      "site_id": "arxiv",
+      "nav_error": null,
+      "http_status": 200,
+      "page_load_ms": 1215.2999999970198,
+      "load_event_s": 1.2204020023345947,
+      "segment_closed_before_close": true,
+      "segment": {
+        "n_packets": 463,
+        "bytes_out": 16885,
+        "bytes_in": 550652,
+        "duration_s": 1.369724988937378,
+        "end_reason": "gap",
+        "cap_hit": false
+      },
+      "early": {
+        "top3": [
+          "arxiv",
+          "python",
+          "github"
+        ],
+        "p": [
+          0.6348,
+          0.1218,
+          0.0198
+        ],
+        "p_unmonitored": 0.1743,
+        "unknown": false,
+        "correct": true,
+        "top1_match": true,
+        "in_top3": true,
+        "n_packets": 50,
+        "latency_ms": 20.385,
+        "cutoff_lag_ms": null,
+        "model_id": "m0-baseline-rf-early-0c0f0c43"
+      },
+      "final": {
+        "top3": [
+          "arxiv",
+          "codeberg",
+          "python"
+        ],
+        "p": [
+          0.8626,
+          0.0221,
+          0.0034
+        ],
+        "p_unmonitored": 0.1082,
+        "unknown": false,
+        "correct": true,
+        "top1_match": true,
+        "in_top3": true,
+        "n_packets": 463,
+        "latency_ms": 27.06,
+        "cutoff_lag_ms": 301.61,
+        "model_id": "m0-baseline-rf-final-e9f480e2"
+      },
+      "extra_kept_segments": 0,
+      "discarded_segments": 0
+    }
+  ]
+}
