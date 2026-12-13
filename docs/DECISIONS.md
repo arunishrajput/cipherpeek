@@ -135,4 +135,6 @@
 - **Evidence:**
   - `results/phase3/site_probe.json`, run `20261213T072105Z` (43 candidates × 3). 117/129 visits passed. No trace started before navigation: `start_offset_s` min 0.0035 s over 123 recorded traces (P2: 2–4 packets 0.01–0.06 s *before* `goto`). One w3c trace started 2.58 s after navigation (its first fragment was discarded as short), which led to the `late_start` rule (collector schema 2).
   - `results/phase3/site_probe_code_spares.json` (5 × 3), 15/15.
+  - `results/phase3/leakcheck.json` (git `daee475`, 32 approved sites + an idle browser): **PASS**. 310 TCP connects, all to the SOCKS proxy (306 SOCKS5 handshakes); 0 direct sockets, 0 QUIC sessions, 0 UDP datagrams (87 UDP route probes, which send nothing), 0 host DNS lookups; the idle browser made 0 requests; 32/32 visits loaded. An earlier run of the same check (before the Secure DNS and parser fixes were final) also had 0 non-proxy connects and showed only page-requested `reporting` (2 sites) and one ad-script request on bbc as non-page annotations.
+  - Pilot `results/phase3/pilot/report_pilot-m0.json` (3 sites × 3 visits, tag `pilot-m0`): 9/9 OK, files intact, traces start 0.0045–0.019 s after navigation, no skipped fragments.
   - Unit tests `tests/unit/test_collector_*.py`.
