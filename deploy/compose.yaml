@@ -98,7 +98,11 @@ services:
     <<: *base
     profiles: [test]
     command: ["python", "/origin/server.py"]
-    networks: [egressnet]
+    networks:
+      egressnet:
+        # tests/threat_model/test_hostname_never_observed.py: a distinctive name for the origin,
+        # requested through the tunnel and then searched for in every observer output.
+        aliases: [cpk-marker-h7q2x9.test]
     volumes:
       - { type: bind, source: ../tests/integration/origin, target: /origin, read_only: true }
     healthcheck:
