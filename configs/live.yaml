@@ -1,0 +1,17 @@
+# Live model mapping (ARCHITECTURE §13), written by `cipherpeek train`; P5's observer reads it.
+# Each entry maps (mode_tag, attacker, algo) to a registered final model and early-prefix model
+# (artifacts/models/<id>/). The open-world threshold and the early model's n come from each
+# model's meta.json (threshold_source: model_meta), so they can't drift from what was trained.
+# Models load only if their FEATURE_VERSION and segmenter version match the running code.
+threshold_source: model_meta
+models:
+- mode_tag: m0
+  attacker: baseline
+  algo: rf
+  final: m0-baseline-rf-final-e9f480e2
+  early: m0-baseline-rf-early-0c0f0c43
+- mode_tag: m0
+  attacker: baseline
+  algo: xgb
+  final: m0-baseline-xgb-final-dc757ea8
+  early: m0-baseline-xgb-early-ccce2f5c
