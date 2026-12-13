@@ -28,3 +28,13 @@ def resolve(path: str | Path) -> Path:
 def data_dir() -> Path:
     """`data/` (gitignored): traces, quarantine, the collector's index."""
     return repo_root() / "data"
+
+
+def artifacts_dir() -> Path:
+    """`artifacts/` (gitignored): feature caches and the model registry."""
+    return repo_root() / "artifacts"
+
+
+def results_dir() -> Path:
+    """`results/` (committed): metrics JSON and figures, each with a provenance block."""
+    return repo_root() / "results"

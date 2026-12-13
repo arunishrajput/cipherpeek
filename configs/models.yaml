@@ -1,0 +1,42 @@
+# Attacker models: algorithms, search spaces, seeds and the early-prefix model (ARCHITECTURE §12–§13,
+# EXPERIMENTS §2, §5). The feature set itself is fixed in code and versioned
+# (cipherpeek.features.tabular: FEATURE_VERSION); this file only chooses how models use it.
+
+early_n: 50                    # packets fed to the early-prefix model: features of truncate(trace, early_n).
+                               #   = the segmenter's min_packets (configs/observer.yaml), so every kept
+                               #   trace reaches it. Recorded in the early model's meta.json; live reads it
+                               #   from there, so training and live can never disagree.
+
+seeds:
+  cv: 0                        # unmonitored sites -> disjoint open-world groups (EXPERIMENTS §2.3)
+  search: 0                    # which configurations the random search samples
+  model: 0                     # random_state of every fitted model
+
+search:                        # the "strongest tuned attacker" (EXPERIMENTS §5): seeded random search,
+                               #   scored on inner folds of the training rounds only
+  n_iter: 8                    # configurations per (algo, variant), sampled without replacement
+  n_jobs: -1                   # parallel fits (processes). Each fit is single-threaded (n_jobs: 1 below),
+                               #   so results don't depend on this value
+  closed_world_metric: top1    # mean top-1 accuracy over the inner LORO folds
+  open_world_metric: auprc     # AUPRC over the pooled inner validation folds (EXPERIMENTS §3.2)
+
+algos:
+  rf:                          # scikit-learn RandomForestClassifier
+    fixed:
+      n_jobs: 1
+    space:
+      n_estimators: [300, 600]
+      max_features: [sqrt, 0.2, 0.4]
+      min_samples_leaf: [1, 2, 4]
+      max_depth: [null, 20]
+  xgb:                         # xgboost XGBClassifier (multi:softprob)
+    fixed:
+      n_jobs: 1
+      tree_method: hist
+    space:
+      n_estimators: [200, 400]
+      max_depth: [3, 5, 7]
+      learning_rate: [0.05, 0.1, 0.2]
+      subsample: [0.8, 1.0]
+      colsample_bytree: [0.5, 0.8]
+      min_child_weight: [1, 3]
