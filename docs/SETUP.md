@@ -46,6 +46,7 @@
 
 ### B. Keep the Mac awake during long collection runs (Phases 3, 7, 9)
 1. **System Settings → Battery → Options…** → turn **on** "Prevent automatic sleeping on power adapter when the display is off".
+   *Accepted alternative (in use since 2026-12-13):* Raycast's **Caffeinate** (indefinite). It runs `caffeinate -dmi` under Raycast Backend. It only works while Raycast keeps it on, so turn it back on after a restart or after quitting Raycast. Claude verifies with `pmset -g assertions`, which should list `PreventUserIdleSystemSleep` from that caffeinate process.
 2. Keep the charger connected and the lid **open** (closing the lid sleeps the Mac unless an external display is attached).
 3. Claude wraps long jobs in `caffeinate -i` as extra protection. Don't quit Docker Desktop while a run is in progress.
 
