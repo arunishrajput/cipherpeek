@@ -129,7 +129,9 @@ The index is written only by the collector (`cipherpeek.collector.index`); train
 |---|---|---|---|---|
 | `m0` / `home-wifi` | 2026-12-13, 08:22–10:25 UTC (r01 08:22, r02 08:46, r03 09:10, r04 09:34, r05 09:58; two exhausted ubuntu slots of r03/r05 were retried at 10:23/10:25) | 560 OK traces (12 × 5 × 6 + 20 × 5 × 2), 587 attempts, 26 quarantined files | `data-m0-home-wifi-20261213` (3.3 MB `.tar.zst` + `.sha256`; restore tested) | `54f5a23c752d9b2e3b263af649eb5766b8b7b77730bacfe2836346e9ab05627c` |
 
-Details: `results/dataset/report_m0.json` + PNGs. Other tags in `data/` are not datasets: `pilot-m0` (the P3 pilot), `probe-<run_id>` (site probes) and `parity-m0` (the P5 parity check, `results/phase5/parity_check.json`).
+| `m1-62992b9a` / `home-wifi` | 2026-12-13, 17:40–19:24 UTC (r01 17:40, r02 18:02, r03 18:22, r04 18:43, r05 19:04), Mode 1 (ADR-016) | 460 OK traces (12 × 5 × 6 + 20 × 5 × 1), 472 attempts (cut_before_load 8, nav_error 3, late_start 1) | `data-m1-62992b9a-home-wifi-20261213` (2.6 MB `.tar.zst` + `.sha256`, includes `defense_configs/62992b9a.json`; restore tested: same data_hash) | `2f4b377a7860bcf7696bd1d90b3873041a389835b35057a4989b4a2ccc546e06` |
+
+Details: `results/dataset/report_m0.json`, `results/dataset/report_m1-62992b9a.json` + PNGs. The m1 rounds were collected about 7 h after the m0 rounds, on the same network: time overheads computed across the two mix in drift (EXPERIMENTS §3.4). Other tags in `data/` are not datasets: `pilot-m0` (the P3 pilot), `probe-<run_id>` (site probes) and `parity-m0` (the P5 parity check, `results/phase5/parity_check.json`).
 
 ## 10. Drift & re-collection (brief §6.5–6.6)
 - Rounds carry dates and an `env`, so new rounds can be added without disturbing old ones. Evaluations select by env and date range.
