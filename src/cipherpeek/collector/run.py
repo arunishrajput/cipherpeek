@@ -286,6 +286,7 @@ def index_record(
         page_load_ms=o.page_load_ms,
         load_event_s=None if o.t_load is None else round(o.t_load - o.t_nav, 4),
         start_offset_s=None if start_host is None else round(start_host - o.t_nav, 4),
+        skipped_short=int(rec.get("skipped_short") or 0),
         http_status=o.http_status,
         final_host_ok=o.final_host_ok,
         nav_error=o.nav_error,

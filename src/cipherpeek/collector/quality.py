@@ -12,6 +12,8 @@ Rules run in a fixed order and the first failing one names the reason:
   close_in_trace    the trace was still recording when the browser closed (close traffic joined)
   no_segment        no kept segment was recorded for the page itself
   noise_start       the trace started before the browser was launched (traffic from elsewhere)
+  late_start        a fragment of the page load was discarded as a short segment before the trace
+                    began (its start is missing: a mid-load gap >= idle_gap_s early in the load)
   cut_before_load   the segmenter closed the trace before the page's load event (long mid-load gap)
   too_small         fewer than min_packets packets or min_bytes_in downstream bytes
   cap_hit           max_trace_s / max_packets reached (only if cap_hit_policy is quarantine;
@@ -33,6 +35,7 @@ REASONS = (
     "close_in_trace",
     "no_segment",
     "noise_start",
+    "late_start",
     "cut_before_load",
     "too_small",
     "cap_hit",
@@ -57,6 +60,7 @@ class Observation:
     cap_hit: bool
     start_after_launch_s: float | None  # trace start - browser launch
     end_after_load_s: float | None  # trace's last packet - load event
+    skipped_short: int  # short segments the recorder discarded while armed (before the trace)
     idle_gap_s: float  # the segmenter's idle gap (from the observer)
     reconnected: bool
     capture_drops: int
@@ -99,6 +103,9 @@ def judge(o: Observation, q: QualityConfig, launch_tolerance_s: float) -> Verdic
         return bad("no_segment")
     if o.start_after_launch_s is not None and o.start_after_launch_s < -launch_tolerance_s:
         return bad("noise_start")
+    # No traffic precedes navigation, so a discarded fragment while armed was the page's own start.
+    if o.skipped_short > 0:
+        return bad("late_start")
     # The segmenter closes a trace idle_gap_s after its last packet; closing before the load
     # event means the page went quiet that long mid-load and its end is in a later segment.
     if o.end_after_load_s is not None and o.end_after_load_s + o.idle_gap_s < -launch_tolerance_s:

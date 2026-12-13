@@ -70,6 +70,7 @@ Rules run in this order; the first failing one names the reason. Thresholds live
 | `close_in_trace` | the trace was still recording when the browser closed |
 | `no_segment` | no kept segment for the page itself (e.g. a page below `min_packets`, a recording timeout) |
 | `noise_start` | the trace started more than `launch_tolerance_s` before the browser launch (traffic from elsewhere) |
+| `late_start` | the recorder discarded a short fragment before the trace began (`skipped_short > 0`). No traffic precedes navigation, so that fragment was the page's own start: a gap ≥ `idle_gap_s` early in the load cut it off (probe: 1 of 3 w3c visits started 2.58 s after navigation) |
 | `cut_before_load` | the segmenter closed the trace before the `load` event (a mid-load gap ≥ `idle_gap_s`) |
 | `too_small` | `n_packets < min_packets` or `bytes_in < min_bytes_in` |
 | `cap_hit` | `max_trace_s` / `max_packets` reached: kept with flag `cap_hit` by default (`cap_hit_policy: keep`, because the live pipeline cuts at the same cap), or quarantined |
@@ -99,7 +100,7 @@ data/
 - identity: `trace_id` (random UUID hex), `site_id`, `kind` (monitored|unmonitored|parity|overhead|calib), `mode_tag`, `mode`, `defense_config_id`, `round_id`, `slot`, `attempt`, `env`, `collected_at` (ISO, UTC, at navigation);
 - verdict: `status` (ok|quarantined), `reject_reason`, `flags` (e.g. `cap_hit`);
 - trace stats from the observer: `n_packets`, `bytes_out`, `bytes_in`, `duration_s`, `cap_hit`, `end_reason`, `segmenter_version`;
-- page metadata: `page_load_ms`, `load_event_s` (load − navigation), `start_offset_s` (trace start − navigation), `http_status`, `final_host_ok`, `nav_error` (a code, never a message), `captcha`, `consent`;
+- page metadata: `page_load_ms`, `load_event_s` (load − navigation), `start_offset_s` (trace start − navigation), `skipped_short` (short fragments discarded before the trace; schema 2), `http_status`, `final_host_ok`, `nav_error` (a code, never a message), `captcha`, `consent`;
 - provenance: `chromium_version`, `collector_version` (`1-<hash of the browser/visit/quality config>`);
 - overhead inputs: `tunnel_counters` (up/down real/wire bytes over the visit window, from before arming to after the recording finished), `shaping_delay_ms` (P7+; null in Mode 0), `visit_s`.
 

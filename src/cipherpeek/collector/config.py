@@ -12,7 +12,8 @@ from pydantic import Field, NonNegativeFloat, PositiveFloat, PositiveInt, field_
 
 from cipherpeek.common.config import StrictModel, load_yaml
 
-COLLECTOR_SCHEMA = 1  # bump when the visit procedure changes in a way the config doesn't capture
+# Bump when the visit procedure changes in a way the config doesn't capture (2: late_start, P3).
+COLLECTOR_SCHEMA = 2
 SITE_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")  # a label, never a hostname (no dots)
 Kind = Literal["monitored", "unmonitored"]
 

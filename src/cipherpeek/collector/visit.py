@@ -135,6 +135,7 @@ class VisitOutcome:
             end_after_load_s=(
                 None if end_host is None or self.t_load is None else end_host - self.t_load
             ),
+            skipped_short=int(rec.get("skipped_short") or 0),
             idle_gap_s=idle_gap_s,
             reconnected=self.reconnected,
             capture_drops=self.capture_drops,

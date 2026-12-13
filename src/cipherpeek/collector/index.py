@@ -45,6 +45,7 @@ class IndexRecord(BaseModel):
     page_load_ms: float | None
     load_event_s: float | None  # load event - navigation (host clock)
     start_offset_s: float | None  # trace start - navigation (negative: before navigation)
+    skipped_short: int | None = None  # short fragments discarded before the trace (P3 schema 2)
     http_status: int | None
     final_host_ok: bool | None
     nav_error: str | None  # a code (net::ERR_*, timeout), never a message or URL

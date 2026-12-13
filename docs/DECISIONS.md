@@ -112,3 +112,27 @@
 - **Status:** Proposed (parity checked in P5).
 - **Context:** Judges need a visible (headed) browser, while collection is automated. Playwright's default headless mode uses a separate "headless shell" binary whose traffic can differ.
 - **Decision:** Use full Chromium (`channel="chromium"`) for both: new headless mode for collection, headed for the demo, with identical flags and prefs through one shared launcher. P5 measures headed-vs-collection parity on held-out visits. If parity is poor, either collect headed or fine-tune (a new ADR).
+
+## ADR-012 — Collection visit & browser noise configuration (P3)
+- **Status:** Accepted (P3, 2026-12-13).
+- **Context:** DATASET §2–§3 planned a fixed dwell after `load` and a list of noise-disabling flags. Testing the real Chromium 160 / Playwright 1.66 in P3 showed:
+  1. Chromium honours only the **last** `--disable-features` switch, and Playwright passes its own list first. A second list silently re-enabled Playwright's suppressions, which cover startup noise (`NetworkTimeServiceQuerying`, `PreconnectToSearch`, `AimEnabled`, `OptimizationHints`). Proof: `HttpsUpgrades`, in Playwright's list only, came back and `http://` navigations were upgraded. The P2 probe passed two lists; that explains its 2–4 packets before navigation.
+  2. With Secure DNS in its default automatic mode, an idle browser (no navigation) sent DNS-over-HTTPS probe queries from ~5 s after launch, repeating every few seconds, as **direct** connections that bypass the proxy. They failed only because the host-resolver rule blocked resolving the DoH server's name. This happens because Chrome auto-upgrades when the system resolver is a known DoH provider, so it depends on the network. The pref is a *Local State* pref: setting it in `Default/Preferences` had no effect.
+  3. New headless mode sends the UA `HeadlessChrome/<v>`, headed sends `Chrome/<v>`; the client hints are identical. The demo browser is headed (ADR-011), so sites could serve the two different pages.
+  4. Trace length varies a lot by site (probe: mean 0.6 s to 26 s; some sites run into the 30 s cap). Any fixed dwell is either too short for slow sites (the browser close joins the trace) or wastes time on fast ones.
+- **Decision:**
+  - The single launcher (`cipherpeek.collector.browser`) passes **one merged `--disable-features`**: Playwright's defaults, then ours. A preflight at every session start reads `chrome://version` and fails if the last copy drops any feature an earlier copy lists. It also checks that every configured flag is present and that the prefs are applied (`chrome://prefs-internals`).
+  - **Secure DNS off** via Local State `dns_over_https.mode = "off"`.
+  - **Headed UA in both modes:** derived from the native UA by the preflight (`HeadlessChrome/` → `Chrome/`).
+  - **Adaptive dwell:** the browser stays open after `load` until the observer reports the armed recording finished (idle gap after the page's last packet, or a cap). Bounds: at least `dwell_min_s` after `load`, at most `dwell_max_s` (> `max_trace_s` + `idle_gap_s`) after navigation. A browser closed while the trace is still recording gets `close_in_trace`.
+  - **Quality rules** (DATASET §5) add `close_in_trace`, `noise_start` (measured against the browser *launch* time, with a tolerance), `late_start` (a fragment of the load was discarded before the trace began), `cut_before_load` (the segmenter closed the trace ≥ `idle_gap_s` before `load`), `tunnel_reconnect` and `capture_drop`. Cap-hit traces are kept with the flag `cap_hit`, because the live pipeline cuts at the same cap.
+  - **Site approval from evidence:** a probe (the real visit + quality rules, 3 visits per candidate, no retries). It recommends replacing a site that fails any visit or hits a cap (persistent streaming or autoplay media).
+- **Consequences:**
+  - A Playwright upgrade that changes its default feature list fails the preflight loudly; copy the new list into `configs/collector.yaml`.
+  - The demo must launch through the same launcher, or its UA and flags would differ from training.
+  - A visit takes about trace duration + `idle_gap_s` + ~4 s; the full m0 run is several hours.
+  - The probe adds a few minutes per candidate set but replaced two sites before any data was collected (gitlab, nasa).
+- **Evidence:**
+  - `results/phase3/site_probe.json`, run `20261213T072105Z` (43 candidates × 3). 117/129 visits passed. No trace started before navigation: `start_offset_s` min 0.0035 s over 123 recorded traces (P2: 2–4 packets 0.01–0.06 s *before* `goto`). One w3c trace started 2.58 s after navigation (its first fragment was discarded as short), which led to the `late_start` rule (collector schema 2).
+  - `results/phase3/site_probe_code_spares.json` (5 × 3), 15/15.
+  - Unit tests `tests/unit/test_collector_*.py`.
