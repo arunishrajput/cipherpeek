@@ -124,6 +124,24 @@ Let S(s) be the anonymity set of the true site s, with |S| = K.
 - **Data:** `m0` and `m1-<cfg>`, monitored.
 - **Procedure:** (a) **baseline zero-shot**: m0-trained models (fit on all m0 rounds) evaluated on all m1 traces; (b) **defense-aware**: LORO on m1; (c) feature-importance comparison m0 vs m1 (which features carry the signal after padding); (d) BO/TO of Mode 1 (§3.4).
 - **Outputs:** `results/exp2/metrics.json`, `accuracy_drop_rebound.png`, `importance_shift.png`, `overhead_m1.json`.
+- **As built (P7, `cipherpeek eval exp2`, `configs/experiments.yaml` → `exp2`):**
+  - data: `m0` and `m1-62992b9a` (ADR-016), monitored, home-wifi; the two selections must contain the same sites;
+  - per algorithm (RF, XGB), three closed-world numbers:
+    - `m0_loro`: nested LORO on m0, the "no defense" reference; the same seeded procedure as Exp 1 `full`, repeated so Exp 2 stands alone;
+    - `zero_shot`: the configuration searched on m0's LORO folds, refit on every m0 round, applied unchanged to every Mode 1 trace. Mean ± std over the 5 Mode 1 rounds, plus pooled and a confusion matrix;
+    - `aware`: nested LORO on Mode 1, with Exp 1's shuffled-label control;
+  - `drop_top1 = m0_loro − zero_shot` and `rebound_top1 = aware − zero_shot` (top-1 means);
+  - importance shift: feature-group shares of the m0 vs Mode 1 LORO models (`feature_importance_<algo>.json`, `importance_shift.png`);
+  - overhead (`overhead_m1.json`): per site, the relative change of the median over OK traces, m1 vs m0:
+    - `bo_total` / `bo_up` / `bo_down`: observer trace bytes;
+    - `packets_change`;
+    - `to_page_load`: Navigation Timing;
+    - `to_wire`: trace duration;
+    - `framing_bo_m1`: median per visit of the live gauge's (wire − real) / real from the client's counters;
+    - `shaping_delay_ms`;
+    - mean and median over sites.
+  - The two datasets come from different sessions, so TO here mixes the defense's cost with drift (the file says so). The fair TO is the `overhead` dataset (P9).
+- **Packet sizes (task 7.6, `cipherpeek eval size-hist`):** per direction, the share of Mode 1 packets whose length is a bucket + 22 B, next to Mode 0 → `results/phase7/mode1_size_hist.{json,png}`.
 - **Phase:** P7.
 
 ## Exp 3 — Does morphing hold against a retrained attacker, and at what cost? (Mode 2)
