@@ -138,3 +138,76 @@ def leakcheck_cmd(
     typer.echo(f"wrote {out}: {res['verdict']} {res['violations'] or ''}")
     if res["verdict"] != "PASS":
         raise typer.Exit(1)
+
+
+@data_app.callback(no_args_is_help=True)
+def data_main() -> None:
+    """Dataset report, packing for backup, and restore."""
+
+
+DataDirOpt = Annotated[
+    Path | None, typer.Option("--data-dir", help="data directory (default: <repo>/data)")
+]
+
+
+@data_app.command("report")
+def report_cmd(
+    mode_tag: Annotated[str, typer.Option("--mode-tag", help="dataset tag (m0)")] = "m0",
+    env: Annotated[str | None, typer.Option("--env", help="only this env (default all)")] = None,
+    min_ok: Annotated[int, typer.Option(help="OK traces each monitored site needs")] = 30,
+    data: DataDirOpt = None,
+    sites: SitesOpt = None,
+) -> None:
+    """results/dataset/report_<tag>.json + PNGs from the index and trace files."""
+    from cipherpeek.collector.config import load_sites
+    from cipherpeek.collector.report import write_report
+
+    root = repo_root()
+    rep = write_report(
+        data or data_dir(),
+        mode_tag,
+        env,
+        load_sites(sites),
+        min_ok,
+        root / "results" / "dataset",
+        root,
+    )
+    c, t = rep["criteria"], rep["totals"]
+    typer.echo(
+        f"{t['ok']} OK of {t['attempts']} attempts; monitored sites with >= {min_ok}: "
+        f"{c['monitored_sites_meeting_min_ok']}/{c['monitored_sites']}, in every round: "
+        f"{c['monitored_sites_in_every_round']}/{c['monitored_sites']}; unmonitored with traces: "
+        f"{c['unmonitored_sites_with_traces']}/{c['unmonitored_sites']}; criteria met: {c['met']}"
+    )
+
+
+@data_app.command("pack")
+def pack_cmd(
+    env: EnvOpt,
+    mode_tag: Annotated[str, typer.Option("--mode-tag", help="dataset tag (m0)")] = "m0",
+    data: DataDirOpt = None,
+) -> None:
+    """data/archives/cipherpeek-data-<tag>-<env>-<date>.tar.zst + .sha256 for a release asset."""
+    from cipherpeek.collector.pack import pack
+
+    d = data or data_dir()
+    res = pack(d, mode_tag, env, d / "archives")
+    typer.echo(
+        f"{res['archive']} ({res['archive_bytes']} bytes, {res['files']} files, "
+        f"{res['index_lines']} index lines)\nsha256 {res['sha256']}"
+    )
+
+
+@data_app.command("unpack")
+def unpack_cmd(
+    archive: Annotated[Path, typer.Argument(help="a .tar.zst made by `data pack`")],
+    data: DataDirOpt = None,
+) -> None:
+    """Verify the sha256, extract, and merge index lines (no duplicates)."""
+    from cipherpeek.collector.pack import unpack
+
+    res = unpack(archive, data or data_dir())
+    typer.echo(
+        f"sha256 ok; {res['files_written']} files written, {res['files_identical']} already "
+        f"present; {res['index_lines_merged']} of {res['index_lines']} index lines merged"
+    )
