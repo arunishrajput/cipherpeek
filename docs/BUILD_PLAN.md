@@ -157,7 +157,7 @@ Repo on GitHub · `pyproject.toml`, `uv.lock`, `Makefile`, `scripts/doctor.sh`, 
 **Read first:** `THREAT_MODEL.md` (all) · `ARCHITECTURE.md` §7–§10, §17 (import rules) · `DECISIONS.md` ADR-003, ADR-004, ADR-005.
 
 ### Tasks
-- [ ] **2.1 Schema** (`cipherpeek.common.schema`): frozen, slotted `PacketEvent(t: float, direction: int, length: int)`; `TRACE_COLUMNS = ("t", "direction", "length")` and dtypes.
+- [x] **2.1 Schema** (`cipherpeek.common.schema`): frozen, slotted `PacketEvent(t: float, direction: int, length: int)`; `TRACE_COLUMNS = ("t", "direction", "length")` and dtypes.
 - [ ] **2.2 Capture** (`cipherpeek.capture`): `TsharkSource` spawns tshark exactly as in ARCHITECTURE §7. It auto-detects the tunnel iface by subnet, parses lines into direction (IPs dropped inside the parser) and drops zero-length segments. Output is an async iterator of `PacketEvent`, fed through a bounded queue with a drop counter. Unit tests use canned tshark output lines.
 - [ ] **2.3 Observer container:** an `observer` service (`network_mode: service:client`, `cap_add: [NET_RAW, NET_ADMIN]`, `./data` rw, `./artifacts` ro, port 7002 declared on `client`) running `cipherpeek observer serve`.
 - [ ] **2.4 Segmenter** (`cipherpeek.observer.segmenter`): a streaming state machine (`feed(event)`, `tick(now)`, `SEGMENTER_VERSION`, config from `configs/observer.yaml`) plus `segment_batch(events)`, which runs the same machine. Unit tests cover gaps, caps, `min_packets` discard and determinism. A **hypothesis property test** checks batch == stream.
