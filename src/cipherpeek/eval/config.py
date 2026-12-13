@@ -88,12 +88,17 @@ class LiveE2EConfig(StrictModel):
     wait_final_s: float
 
 
+class BaselinesConfig(StrictModel):
+    page_load: SelectorConfig
+
+
 class ExperimentsConfig(StrictModel):
     exp1: Exp1Config
     exp4: Exp4Config
     latency: LatencyConfig
     parity: ParityConfig
     live_e2e: LiveE2EConfig
+    baselines: BaselinesConfig
 
 
 def load_experiments_config(path: str | Path = "experiments") -> ExperimentsConfig:

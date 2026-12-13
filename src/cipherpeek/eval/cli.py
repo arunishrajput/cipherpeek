@@ -1,4 +1,5 @@
-"""`cipherpeek eval exp1|exp4|latency|parity|live-e2e`: regenerate results/ (live-e2e browses)."""
+"""`cipherpeek eval exp1|exp4|latency|parity|live-e2e|baselines`: regenerate results/
+(live-e2e browses)."""
 
 import logging
 from typing import Annotated
@@ -113,3 +114,16 @@ def live_e2e_command(
                 f"{st['max']:.1f} ms (n={st['n']}; target < {lat['target_ms']:g} ms)"
             )
     typer.echo(f"wrote {report['file']} + {report['latency_file']}")
+
+
+@eval_app.command("baselines")
+def baselines_command() -> None:
+    """Median m0 page-load time per site (the dashboard's live TO reference)."""
+    from cipherpeek.eval import baselines
+
+    report = baselines.run(load_experiments_config().baselines.page_load)
+    sites = report["sites"]
+    typer.echo(
+        f"wrote results/{'/'.join(baselines.OUT)}: {len(sites)} sites, "
+        f"{report['provenance']['n_traces']} traces"
+    )

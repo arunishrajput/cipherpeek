@@ -1,0 +1,109 @@
+# CipherPeek console configuration (docs/ARCHITECTURE.md §14): the host-side dashboard backend.
+# Every value here is a configured default or a tunable, never a measured result. The results view
+# below lists WHERE values live (file + JSON pointer); the numbers themselves are always read from
+# results/ at request time (CLAUDE.md rule 2).
+
+service:
+  host: 127.0.0.1                # host-local only; open the dashboard in a normal browser tab
+  port: 8080
+  dist_dir: dashboard/web/dist   # the built UI (`make web`); the console serves it at /
+  playlist_dir: data/playlists   # replay playlists offered in the source control
+                                 #   (= observer.yaml replay.playlist_dir; a unit test keeps them in sync)
+
+endpoints:                       # tests/unit/test_console_config.py keeps these in sync with
+  client_api: http://127.0.0.1:7001          # collector.yaml endpoints.client_api
+  exit_api: http://127.0.0.1:7003            # tunnel.yaml exit.stats_port
+  observer_api: http://127.0.0.1:7002        # collector.yaml endpoints.observer_api
+  observer_ws: ws://127.0.0.1:7002/ws/events
+  http_timeout_s: 2
+
+stream:                          # the ONE UI WebSocket (/ws)
+  ui_batch_interval_s: 0.05      # packet batches reach the UI at most this often (~20 Hz)
+  ui_batch_max_events: 2000      # more events than this in one batch are thinned for display
+                                 #   (evenly spaced; the message says how many were left out)
+  status_interval_s: 0.5         # client/exit/observer status + gauges to the UI (~2 Hz)
+  ui_client_queue_max: 500       # messages buffered per UI client; beyond this they are dropped
+  history_s: 30                  # packets kept for a UI that connects (or reloads) mid-session
+  history_segments: 20           # recent segments + predictions + truths kept for the same
+  reconnect_min_s: 0.5           # observer WS reconnect backoff
+  reconnect_max_s: 5
+
+ui:                              # read by the dashboard from /api/state
+  waveform_window_s: 30          # rolling waveform width
+  observer_rows: 9               # live sample rows in "What the observer sees"
+  replay_speeds: [1, 2, 4]       # offered in the source control
+
+gauges:
+  # Live TO baseline (EXPERIMENTS §3.4): median m0 page-load time per site, written by
+  # `cipherpeek eval baselines`. Missing file or site -> the TO gauge shows "—".
+  page_load_baseline: results/baselines/page_load_m0.json
+
+results:                         # the results view (FR-UI6): each card names its source file
+  cards:
+  - id: exp1
+    title: Exp 1 · closed world, Mode 0
+    json: results/exp1/metrics.json
+    images: [results/exp1/confusion_rf.png, results/exp1/feature_importance_rf.png]
+    values:
+    - {label: RF top-1 (full trace), pointer: /results/rf/full/mean/top1, plus_minus: /results/rf/full/std/top1, format: fixed3}
+    - {label: RF top-1 (first 50 packets), pointer: /results/rf/early/mean/top1, plus_minus: /results/rf/early/std/top1, format: fixed3}
+    - {label: RF top-1 without timing features, pointer: /results/rf/no_timing/mean/top1, plus_minus: /results/rf/no_timing/std/top1, format: fixed3}
+    - {label: XGB top-1 (full trace), pointer: /results/xgb/full/mean/top1, plus_minus: /results/xgb/full/std/top1, format: fixed3}
+    - {label: Shuffled-label control (RF), pointer: /controls/shuffled_labels/rf/mean/top1, format: fixed3}
+    - {label: Chance (1 of 12), pointer: /controls/shuffled_labels/chance_top1, format: fixed3}
+  - id: exp4
+    title: Exp 4 · open world, Mode 0
+    json: results/exp4/metrics.json
+    images: [results/exp4/pr_curve_rf.png]
+    values:
+    - {label: RF AUPRC (pooled), pointer: /results/rf/full/pooled/auprc, format: fixed3}
+    - {label: RF TPR at τ, pointer: /results/rf/full/mean/tpr, plus_minus: /results/rf/full/std/tpr, format: fixed3}
+    - {label: RF FPR at τ, pointer: /results/rf/full/mean/fpr, plus_minus: /results/rf/full/std/fpr, format: fixed3}
+    - {label: RF precision at τ, pointer: /results/rf/full/mean/precision, plus_minus: /results/rf/full/std/precision, format: fixed3}
+    - {label: XGB AUPRC (pooled), pointer: /results/xgb/full/pooled/auprc, format: fixed3}
+  - id: live_e2e
+    title: Live end to end · 12 headed visits
+    json: results/phase5/live_e2e_m0.json
+    images: []
+    values:
+    - {label: Final verdict correct, pointer: /summary/final/correct, of: /summary/final/n, format: count}
+    - {label: Final verdict unknown, pointer: /summary/final/unknown, of: /summary/final/n, format: count}
+    - {label: Final verdict wrong site, pointer: /summary/final/wrong_site, of: /summary/final/n, format: count}
+    - {label: Truth in the top 3 (final), pointer: /summary/final/in_top3, of: /summary/final/n, format: count}
+    - {label: Early guess correct, pointer: /summary/early/correct, of: /summary/early/n, format: count}
+  - id: live_latency
+    title: Live inference latency
+    json: results/perf/live_latency.json
+    images: []
+    values:
+    - {label: Final p50, pointer: /stages/final/p50, format: ms}
+    - {label: Final p95, pointer: /stages/final/p95, format: ms}
+    - {label: Early p95, pointer: /stages/early/p95, format: ms}
+    - {label: Target (NFR-1), pointer: /target_ms, format: ms}
+    - {label: Cutoff lag p50 (by design), pointer: /cutoff_lag_ms/p50, format: ms}
+  - id: parity
+    title: Headed vs headless parity
+    json: results/phase5/parity_check.json
+    images: []
+    values:
+    - {label: RF final correct (headed), pointer: /results/rf~1final/headed/correct, of: /results/rf~1final/headed/n, format: count}
+    - {label: RF final correct (headless), pointer: /results/rf~1final/headless/correct, of: /results/rf~1final/headless/n, format: count}
+    - {label: Flagged by the pre-registered rule, pointer: /flag_rule/flagged, format: yesno}
+  - id: dataset
+    title: Mode 0 dataset
+    json: results/dataset/report_m0.json
+    images: [results/dataset/report_m0_ok_by_site_round.png, results/dataset/report_m0_packets.png]
+    values:
+    - {label: OK traces, pointer: /totals/ok, of: /totals/attempts, format: count}
+    - {label: Monitored traces, pointer: /totals/ok_monitored, format: int}
+    - {label: Background traces, pointer: /totals/ok_unmonitored, format: int}
+    - {label: Quarantined, pointer: /totals/quarantined, format: int}
+  - id: leakcheck
+    title: Browser leak check
+    json: results/phase3/leakcheck.json
+    images: []
+    values:
+    - {label: Verdict, pointer: /verdict, format: text}
+    - {label: Connections not through the tunnel, pointer: /total/tcp_connects_other, format: int}
+    - {label: Host DNS lookups, pointer: /total/host_dns_lookups, format: int}
+    - {label: QUIC sessions, pointer: /total/quic_sessions, format: int}

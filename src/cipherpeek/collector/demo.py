@@ -19,7 +19,7 @@ import contextlib
 import random
 import time
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -32,6 +32,8 @@ from cipherpeek.collector.config import CollectorConfig, SitesConfig
 from cipherpeek.collector.visit import Segmenter, nav_error_code
 from cipherpeek.common import index
 from cipherpeek.observer.replay import write_playlist
+
+Progress = Callable[[str, dict[str, Any]], None]
 
 PAGE_LOAD_JS = """() => {
   const nav = performance.getEntriesByType("navigation")[0];
@@ -87,16 +89,21 @@ def demo_visit(
     seg: Segmenter,
     url: str,
     site_id: str | None,
+    progress: Progress | None = None,
 ) -> DemoVisit:
     """idle → launch (fresh profile) → navigate → load → dwell until the observer cut the load
-    → close. Raises InfraError when the stack, not the site, is the problem."""
+    → close. Raises InfraError when the stack, not the site, is the problem. `progress` (the
+    console) hears each stage: waiting, launching, loaded {…}, closing."""
     v = cfg.visit
+    say = progress or (lambda stage, info: None)
+    say("waiting", {})
     apis.wait_idle(
         seg.idle_gap_s + v.idle_margin_s, v.idle_confirm_s, v.idle_wait_max_s, v.poll_interval_s
     )
     kept_before = int(observer_segmenter(apis)["kept"])
     nav_error = http_status = page_load_ms = t_load = None
     closed = False
+    say("launching", {})
     t_launch = time.time()
     with launcher.launch() as ctx:
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
@@ -111,10 +118,15 @@ def demo_visit(
         if nav_error is None:
             with contextlib.suppress(PlaywrightError):  # navigated away mid-check
                 page_load_ms = page.evaluate(PAGE_LOAD_JS)
+        say(
+            "loaded",
+            {"nav_error": nav_error, "http_status": http_status, "page_load_ms": page_load_ms},
+        )
         closed = dwell_until_cut(
             apis, kept_before, t_nav, t_load, v.dwell_min_s, v.dwell_max_s, v.poll_interval_s
         )
         t_close = time.time()
+        say("closing", {"segment_closed": closed})
     return DemoVisit(
         site_id=site_id,
         nav_error=nav_error,

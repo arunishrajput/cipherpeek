@@ -1,0 +1,316 @@
+"""Task 6.1: the console's pure aggregation pieces and the hub (batching, thinning, rate limiting,
+ground-truth binding, gauges, disconnected states)."""
+
+import asyncio
+
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+
+from cipherpeek.console.config import load_console_config
+from cipherpeek.console.hub import Hub
+from cipherpeek.console.stream import (
+    PacketBatcher,
+    PacketHistory,
+    PageLoadBaseline,
+    Truth,
+    TruthBinder,
+    attacker_mode_tag,
+    bo_live,
+    thin,
+    to_live,
+)
+
+CFG = load_console_config()
+
+
+def ev(n: int, t0: float = 0.0) -> list[list]:
+    return [[t0 + i * 0.01, 1 if i % 3 == 0 else -1, 100 + i] for i in range(n)]
+
+
+# --- thinning / batching ---------------------------------------------------------------------
+
+
+@given(st.integers(min_value=0, max_value=3000), st.integers(min_value=1, max_value=500))
+def test_thin_keeps_order_and_counts(n: int, cap: int) -> None:
+    events = ev(n)
+    kept, left_out = thin(events, cap)
+    assert len(kept) == min(n, cap)
+    assert left_out == n - len(kept)
+    times = [e[0] for e in kept]
+    assert times == sorted(times)
+    assert all(e in events for e in kept)
+    if n <= cap:
+        assert kept == events
+
+
+def test_batcher_flushes_everything_since_the_last_flush() -> None:
+    b = PacketBatcher(max_events=1000)
+    assert b.flush() is None
+    b.add("live", ev(3))
+    b.add("live", ev(2, 1.0))
+    msg = b.flush()
+    assert msg == {"type": "packets", "source": "live", "events": ev(3) + ev(2, 1.0), "thinned": 0}
+    assert b.flush() is None
+
+
+def test_batcher_thins_a_flood_and_says_so() -> None:
+    b = PacketBatcher(max_events=100)
+    b.add("replay", ev(1000))
+    msg = b.flush()
+    assert len(msg["events"]) == 100 and msg["thinned"] == 900
+    assert b.thinned_total == 900
+
+
+def test_history_keeps_the_window_and_clears_on_source_switch() -> None:
+    h = PacketHistory(window_s=1.0)
+    h.add("live", [[0.0, 1, 10], [0.5, -1, 20], [1.6, 1, 30], [2.0, -1, 40]])
+    assert h.events(100)[0] == [[1.6, 1, 30], [2.0, -1, 40]]
+    h.add("replay", [[0.1, 1, 5]])
+    assert h.events(100)[0] == [[0.1, 1, 5]] and h.source == "replay"
+
+
+# --- ground truth ----------------------------------------------------------------------------
+
+PY = Truth("python", "monitored", "visit", "v1")
+
+
+def test_truth_binds_to_the_next_segment_only() -> None:
+    b = TruthBinder(keep=10)
+    b.expect(PY)
+    assert b.on_segment_start(7) == PY
+    assert b.on_segment_start(8) is None
+    assert b.get(7) == PY
+
+
+def test_discarded_segment_hands_the_truth_to_the_next_one_while_active() -> None:
+    b = TruthBinder(keep=10)
+    b.expect(PY)
+    b.on_segment_start(3)
+    b.on_segment_end(3, kept=False)  # too short: the page load is still to come
+    assert b.on_segment_start(4) == PY
+    b.finish("v1")
+    b.on_segment_end(4, kept=False)
+    assert b.on_segment_start(5) is None  # the visit is over: never lands on later traffic
+
+
+def test_finished_visit_without_a_segment_leaves_nothing_pending() -> None:
+    b = TruthBinder(keep=10)
+    b.expect(PY)
+    b.finish("v1")
+    assert b.on_segment_start(1) is None
+
+
+def test_binder_forgets_old_segments() -> None:
+    b = TruthBinder(keep=2)
+    for seg in range(4):
+        b.expect(Truth("go", "monitored", "replay", f"t{seg}"))
+        b.on_segment_start(seg)
+    assert b.get(0) is None and b.get(3) is not None
+
+
+# --- gauges ----------------------------------------------------------------------------------
+
+C0 = {"up_real": 100, "up_wire": 100, "down_real": 1000, "down_wire": 1000}
+
+
+def test_bo_live_is_zero_without_shaping_and_counts_both_directions() -> None:
+    after = {"up_real": 200, "up_wire": 200, "down_real": 3000, "down_wire": 3000}
+    assert bo_live(C0, after) == 0.0
+    padded = {"up_real": 200, "up_wire": 300, "down_real": 3000, "down_wire": 4100}
+    assert bo_live(C0, padded) == pytest.approx((3300 - 2100) / 2100)  # Δwire 200 + 3100
+    assert bo_live(C0, C0) is None
+
+
+def test_to_live() -> None:
+    assert to_live(1500.0, 1000.0) == pytest.approx(0.5)
+    assert to_live(None, 1000.0) is None
+    assert to_live(1500.0, None) is None
+
+
+def test_attacker_mode_tag() -> None:
+    assert attacker_mode_tag("baseline", 2) == "m0"
+    assert attacker_mode_tag("aware", 1) == "m1"
+    with pytest.raises(ValueError):
+        attacker_mode_tag("oracle", 0)
+
+
+# --- hub -------------------------------------------------------------------------------------
+
+
+def make_hub(lookup=None, baseline=None, now: list[float] | None = None) -> Hub:
+    clock = now or [1000.0]
+    return Hub(CFG, lookup or (lambda _tid: None), baseline, clock=lambda: clock[0])
+
+
+def drain(client) -> list[dict]:
+    out = []
+    while not client.queue.empty():
+        out.append(client.queue.get_nowait())
+    return out
+
+
+async def test_packets_are_flushed_before_the_event_that_follows() -> None:
+    hub = make_hub()
+    c = hub.add_client()
+    hub.on_observer_message({"type": "hello", "source": "live", "segmenter_version": "x"})
+    hub.on_observer_message({"type": "packets", "source": "live", "events": ev(5)})
+    hub.on_observer_message({"type": "segment_start", "source": "live", "seg_id": 1, "t": 0.0})
+    hub.on_observer_message({"type": "packets", "source": "live", "events": ev(2, 1.0)})
+    hub.flush_packets()
+    kinds = [m["type"] for m in drain(c)]
+    assert kinds == ["hello", "packets", "segment_start", "packets"]
+
+
+async def test_visit_truth_follows_its_segment_start_and_bo_to_are_computed() -> None:
+    base = PageLoadBaseline("results/baselines/page_load_m0.json", {"python": 1000.0}, {})
+    hub = make_hub(baseline=base)
+    c = hub.add_client()
+    hub.set_component(
+        "client",
+        {
+            "mode": 0,
+            "tunnel": {"state": "connected", "connects": 1},
+            "streams": {"active": 0},
+            "counters": C0,
+        },
+        None,
+    )
+    v = {"visit_id": "v1", "site_id": "python", "kind": "monitored", "t": 1.0}
+    hub.on_visit_event({**v, "stage": "launching", "counters_before": C0})
+    assert hub.visit_busy()
+    hub.on_observer_message({"type": "segment_start", "source": "live", "seg_id": 9, "t": 2.0})
+    msgs = drain(c)
+    truth = [m for m in msgs if m["type"] == "truth"]
+    assert truth == [
+        {
+            "type": "truth",
+            "source": "live",
+            "seg_id": 9,
+            "label": "python",
+            "kind": "monitored",
+            "via": "visit",
+            "ref": "v1",
+        }
+    ]
+    # BO is live while the visit runs (from the polled counters), frozen after it ends
+    after = {"up_real": 300, "up_wire": 300, "down_real": 5000, "down_wire": 5000}
+    hub.set_component("client", {**hub.components["client"].data, "counters": after}, None)
+    assert hub.gauges()["bo"] == {**hub.gauges()["bo"], "value": 0.0, "live": True}
+    hub.on_visit_event({**v, "stage": "done", "counters_after": after, "page_load_ms": 1250.0})
+    g = hub.gauges()
+    assert g["bo"]["value"] == 0.0 and g["bo"]["live"] is False
+    assert g["to"]["value"] == pytest.approx(0.25) and g["to"]["baseline_ms"] == 1000.0
+    assert "counters_before" not in hub.public_visit()
+    assert not hub.visit_busy()
+
+
+async def test_gauges_show_nothing_before_any_visit() -> None:
+    g = make_hub().gauges()
+    assert g["bo"]["value"] is None and g["to"]["value"] is None
+
+
+async def test_replay_truth_is_joined_on_the_console_side() -> None:
+    lookup = {"abc": Truth("rust", "monitored", "replay", "abc")}.get
+    hub = make_hub(lookup=lookup)
+    c = hub.add_client()
+    hub.on_observer_message({"type": "source", "source": "replay", "kind": "replay"})
+    hub.on_observer_message(
+        {
+            "type": "replay_item",
+            "source": "replay",
+            "item": 0,
+            "n_items": 2,
+            "loop": 0,
+            "trace_id": "abc",
+            "t": 4.0,
+        }
+    )
+    hub.on_observer_message({"type": "segment_start", "source": "replay", "seg_id": 3, "t": 4.0})
+    hub.on_observer_message(
+        {
+            "type": "replay_item",
+            "source": "replay",
+            "item": 1,
+            "n_items": 2,
+            "loop": 0,
+            "trace_id": "unknown-id",
+            "t": 9.0,
+        }
+    )
+    hub.on_observer_message({"type": "segment_start", "source": "replay", "seg_id": 4, "t": 9.0})
+    truths = [m for m in drain(c) if m["type"] == "truth"]
+    assert [(m["seg_id"], m["label"], m["via"]) for m in truths] == [(3, "rust", "replay")]
+
+
+async def test_source_switch_clears_history_and_truths() -> None:
+    hub = make_hub()
+    hub.on_observer_message({"type": "hello", "source": "live", "segmenter_version": "x"})
+    hub.on_observer_message({"type": "packets", "source": "live", "events": ev(4)})
+    hub.truths.expect(PY)
+    hub.on_observer_message({"type": "source", "source": "replay", "kind": "replay"})
+    snap = hub.snapshot()
+    assert snap["packets"]["events"] == [] and snap["source"] == "replay"
+    assert hub.truths.pending is None
+
+
+async def test_slow_ui_client_loses_messages_not_the_hub() -> None:
+    hub = make_hub()
+    slow = hub.add_client()
+    for i in range(CFG.stream.ui_client_queue_max + 25):
+        hub.broadcast({"type": "status", "i": i})
+    assert slow.queue.qsize() == CFG.stream.ui_client_queue_max
+    assert slow.dropped == 25
+    assert hub.status_message()["ui"]["dropped"] == 25
+
+
+async def test_everything_down_gives_disconnected_states_not_errors() -> None:
+    hub = make_hub()
+    for name in ("client", "exit", "observer", "models"):
+        hub.set_component(name, None, "unreachable")
+    hub.on_observer_state(False, "connection refused")
+    s = hub.status_message()
+    assert s["client"] is None and s["exit"] is None and s["observer"] is None
+    assert all(not h["ok"] for k, h in s["health"].items() if k != "browser")
+    assert s["health"]["client"]["detail"] == "unreachable"
+    snap = hub.snapshot()
+    assert snap["observer_link"] == {"connected": False, "error": "connection refused"}
+
+
+async def test_status_uses_the_replay_clock_while_replaying() -> None:
+    hub = make_hub()
+    hub.set_component(
+        "observer",
+        {
+            "source": "replay",
+            "capturing": True,
+            "now": 1.8e9,
+            "idle_s": None,
+            "capture": None,
+            "ws": {"dropped": 0},
+            "segmenter": {"state": "open"},
+            "replay": {
+                "n_items": 3,
+                "speed": 2.0,
+                "loop": False,
+                "running": True,
+                "finished": False,
+                "clock": 12.5,
+                "current": {"item": 1},
+            },
+            "model": None,
+            "predictions": None,
+        },
+        None,
+    )
+    obs = hub.status_message()["observer"]
+    assert obs["clock"] == 12.5 and obs["clock_rate"] == 2.0 and obs["replay"]["item"] == 1
+
+
+async def test_ui_client_queue_is_an_asyncio_queue() -> None:
+    hub = make_hub()
+    c = hub.add_client()
+    hub.broadcast({"type": "x"})
+    assert await asyncio.wait_for(c.queue.get(), 1) == {"type": "x"}
+    hub.remove_client(c)
+    assert not hub.clients

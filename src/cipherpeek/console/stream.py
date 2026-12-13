@@ -1,0 +1,193 @@
+"""Pure pieces of the console's aggregation (task 6.1): packet batching and display thinning, the
+ground-truth binder, the live gauges and the attacker → model mapping. No I/O, no global state.
+
+Ground truth is operator-side knowledge: the console knows which site it asked the browser to
+open (a judge visit) or which stored trace the observer is replaying (joined from the index here,
+never in the observer). It is shown beside the observer's guess and never sent to the observer.
+"""
+
+import json
+from collections import OrderedDict, deque
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any
+
+Event = Sequence[float | int]  # [t, direction, length], exactly as the observer sends it
+
+REAL_KEYS = ("up_real", "down_real")
+WIRE_KEYS = ("up_wire", "down_wire")
+
+
+def thin(events: Sequence[Event], max_events: int) -> tuple[list[Event], int]:
+    """At most `max_events`, evenly spaced and in order, plus how many were left out."""
+    n = len(events)
+    if n <= max_events:
+        return list(events), 0
+    return [events[i * n // max_events] for i in range(max_events)], n - max_events
+
+
+class PacketBatcher:
+    """Collects observer packet events between UI flushes (~20 Hz)."""
+
+    def __init__(self, max_events: int) -> None:
+        self.max_events = max_events
+        self._events: list[Event] = []
+        self._source: str | None = None
+        self.thinned_total = 0
+
+    def add(self, source: str, events: Iterable[Event]) -> None:
+        if source != self._source:
+            self._events.clear()  # the caller flushes on every source message; belt and braces
+            self._source = source
+        self._events.extend(events)
+
+    def flush(self) -> dict[str, Any] | None:
+        if not self._events:
+            return None
+        events, thinned = thin(self._events, self.max_events)
+        self._events = []
+        self.thinned_total += thinned
+        return {"type": "packets", "source": self._source, "events": events, "thinned": thinned}
+
+
+class PacketHistory:
+    """The last `window_s` of packets (by their own clock), so a UI that connects or reloads
+    mid-session still sees the waveform. Cleared on a source switch (different time bases)."""
+
+    def __init__(self, window_s: float) -> None:
+        self.window_s = window_s
+        self.source: str | None = None
+        self._events: deque[Event] = deque()
+
+    def add(self, source: str, events: Iterable[Event]) -> None:
+        if source != self.source:
+            self.clear(source)
+        self._events.extend(events)
+        if self._events:
+            horizon = float(self._events[-1][0]) - self.window_s
+            while self._events and float(self._events[0][0]) < horizon:
+                self._events.popleft()
+
+    def clear(self, source: str | None = None) -> None:
+        self._events.clear()
+        self.source = source
+
+    def events(self, max_events: int) -> tuple[list[Event], int]:
+        return thin(list(self._events), max_events)
+
+
+# --- ground truth (operator side) ----------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Truth:
+    label: str  # the site id the operator knows was loaded
+    kind: str  # monitored | unmonitored | …
+    via: str  # "visit" (the console opened it) | "replay" (joined from the index by trace id)
+    ref: str  # the visit id or the replayed trace id
+
+    def as_dict(self) -> dict[str, str]:
+        return asdict(self)
+
+
+class TruthBinder:
+    """Binds an expected truth to the next segment the observer starts.
+
+    A visit (or replayed trace) is announced first; the next `segment_start` is its page load.
+    If that segment is discarded (too short), the truth waits for the next one, but only while
+    its visit or replay item is still active, so it can never land on an unrelated segment.
+    """
+
+    def __init__(self, keep: int) -> None:
+        self.keep = keep
+        self.pending: Truth | None = None
+        self._active: set[str] = set()
+        self._bound: OrderedDict[int, Truth] = OrderedDict()
+
+    def expect(self, truth: Truth) -> None:
+        self._active.add(truth.ref)
+        self.pending = truth
+
+    def finish(self, ref: str) -> None:
+        """The visit closed (or the next replay item began): no more segments belong to it."""
+        self._active.discard(ref)
+        if self.pending is not None and self.pending.ref == ref:
+            self.pending = None
+
+    def on_segment_start(self, seg_id: int) -> Truth | None:
+        truth, self.pending = self.pending, None
+        if truth is not None:
+            self._bound[seg_id] = truth
+            while len(self._bound) > self.keep:
+                self._bound.popitem(last=False)
+        return truth
+
+    def on_segment_end(self, seg_id: int, kept: bool) -> None:
+        if kept:
+            return
+        truth = self._bound.pop(seg_id, None)
+        if truth is not None and truth.ref in self._active and self.pending is None:
+            self.pending = truth
+
+    def get(self, seg_id: int) -> Truth | None:
+        return self._bound.get(seg_id)
+
+    def clear(self) -> None:
+        self.pending = None
+        self._active.clear()
+        self._bound.clear()
+
+
+# --- live gauges (EXPERIMENTS §3.4) --------------------------------------------------------------
+
+
+def bo_live(before: Mapping[str, int], after: Mapping[str, int]) -> float | None:
+    """(wire − raw) / raw over both directions between two tunnel-counter readings; None
+    without real traffic in between. 0 in Mode 0 by construction (wire == real)."""
+    raw = sum(after[k] - before[k] for k in REAL_KEYS)
+    wire = sum(after[k] - before[k] for k in WIRE_KEYS)
+    if raw <= 0:
+        return None
+    return (wire - raw) / raw
+
+
+def to_live(page_load_ms: float | None, baseline_ms: float | None) -> float | None:
+    """(this visit's page load − the site's median m0 page load) / that median."""
+    if page_load_ms is None or baseline_ms is None or baseline_ms <= 0:
+        return None
+    return (page_load_ms - baseline_ms) / baseline_ms
+
+
+@dataclass(frozen=True)
+class PageLoadBaseline:
+    path: str  # repo-relative, shown next to the gauge
+    medians_ms: Mapping[str, float]
+    provenance: Mapping[str, Any]
+
+    def median(self, site_id: str | None) -> float | None:
+        return None if site_id is None else self.medians_ms.get(site_id)
+
+
+def load_page_load_baseline(path: Path, rel: str) -> PageLoadBaseline | None:
+    """`results/baselines/page_load_m0.json` (cipherpeek eval baselines), or None if absent."""
+    if not path.exists():
+        return None
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    medians = {s: float(v["median_ms"]) for s, v in doc["sites"].items()}
+    return PageLoadBaseline(rel, medians, doc.get("provenance", {}))
+
+
+# --- attacker → model ----------------------------------------------------------------------------
+
+ATTACKERS = ("baseline", "aware")
+
+
+def attacker_mode_tag(attacker: str, mode: int) -> str:
+    """The dataset a model was trained on: the baseline attacker always uses Mode 0 traffic; the
+    defense-aware attacker retrained on the current mode's traffic (THREAT_MODEL §7)."""
+    if attacker == "baseline":
+        return "m0"
+    if attacker == "aware":
+        return f"m{mode}"
+    raise ValueError(f"attacker must be one of {ATTACKERS}, got {attacker!r}")

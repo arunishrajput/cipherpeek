@@ -37,3 +37,6 @@ live_e2e:                        # task 5.7: every monitored site through the de
   visits: 1                      # per monitored site (small n: reported as counts, EXPERIMENTS §3.5)
   latency_target_ms: 100         # NFR-1: segment cutoff (or the early model's n reached) -> prediction
   wait_final_s: 5                # after the browser closes, wait this long for the final prediction
+
+baselines:                       # task 6.1: the live TO gauge's reference (EXPERIMENTS §3.4)
+  page_load: {env: home-wifi, mode_tag: m0, kinds: [monitored, unmonitored]}
