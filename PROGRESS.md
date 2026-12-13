@@ -34,6 +34,11 @@
 - [ ] **Before demo day (Phase 11):** Docker Desktop → Settings → General → "Start Docker Desktop when you sign in" (currently off).
 
 ## Handoff notes for next session
+- **P3 in progress — site probe (task 3.2) running in the background** (started 2026-12-13):
+  - Command: `caffeinate -i uv run cipherpeek collect probe --env home-wifi` (all 32 sites + 11 spares × 3 visits, ~25 min).
+  - Log: `logs/collect-probe.log`. Output: `results/phase3/site_probe.json`; raw lines `data/probe/phase3/<run_id>/visits.jsonl`.
+  - Not resumable: if interrupted, re-run the same command (it starts a new run id). Probe traces live under their own `probe-<run_id>` mode tag and never mix into m0.
+  - `data/probe/phase3/20261213T071949Z/` + `data/traces/home-wifi/probe-20261213T071949Z/` are a 2-visit smoke run: ignore.
 - **Repo:** https://github.com/arunishrajput/cipherpeek (private), branch `main`, tags `phase-00-done`, `phase-01-done`, `phase-02-done`. Commits go directly on `main`.
 - **Stack:** `make up` builds the image (cached) and starts `client`, `exit` and `observer`. It returns once all three are healthy: the tunnel is up and the observer's capture is running.
   - `make test-int` also starts the `origin` (compose profile `test`); the origin now has the network alias `cpk-marker-h7q2x9.test` (used by the hostname test).
