@@ -231,7 +231,7 @@ mux (real frames) ──► Shaper[policy] ──► TLS writer ──► TCP
 - `segment_batch(events, cfg, end_t)` and `run_segmenter(...)` just run the streaming machine over a list, which guarantees batch == live. A hypothesis property test (`tests/unit/test_segmenter.py`) feeds the live machine arbitrary ticks, including ticks exactly at both deadlines, and checks that it emits exactly what batch does. Both code paths use the same comparison form (`t >= reference + limit`), so float rounding can't make them disagree.
 - **Live ticks:** every `tick_interval_s`, the service calls `tick(now − tick_lag_s)`, so a load closes on silence without waiting for the next packet. The lag keeps ticks behind packets still in the capture pipe, which is what keeps live cuts identical to batch cuts. ADR-004 has the measured margin.
 - **Training traces are cut by the live segmenter itself.** The collector *arms* the observer's recording API, and the observer writes the next complete segment to disk (§10).
-- **Early prediction:** `features.truncate(trace, n)` (first `n` packets) is used both for training the early-prefix model and for live early predictions, with the same `n` from `configs/live.yaml` (P4/P5).
+- **Early prediction:** `features.truncate(trace, n)` (first `n` packets) is used both for training the early-prefix model and for live early predictions. `n` is `early_n` in `configs/models.yaml` (50 = `min_packets`, so every kept segment reaches it) and is recorded in the early model's meta, which is where live use reads it (P4, §13).
 
 ## 10. Observer service & live inference (P2 skeleton — final; P5 completes it)
 Pipeline: `Source (Live | Replay) → Segmenter → recorder + WS` (P2). P5 adds `→ [early: truncate+features+early model] → [final: features+model] → top-3 + unknown → WS`.
@@ -248,7 +248,7 @@ Pipeline: `Source (Live | Replay) → Segmenter → recorder + WS` (P2). P5 adds
 | `WS /ws/events` | `hello {segmenter_version}`; `packets {events: [[t, direction, length], …]}` batched every `ws_batch_interval_s` (or at `ws_batch_max_events`); `segment_start {seg_id, t}`; `segment_end {seg_id, kept, start_t, n_packets, bytes_out, bytes_in, duration_s, cap_hit, end_reason, segmenter_version}`. Segment messages flush pending packets first, so the order is exact. A client that falls behind loses messages (`ws.dropped`), never the pipeline. P5 adds predictions `{top3:[{label,p}], unknown, stage: early\|final, latency_ms, model_id, source}` |
 
 - `cipherpeek observer tail [--packets] [--count N]` prints this stream (debug).
-- **Unknown rule** (P5): output "unknown" if the top class is `unmonitored` or max monitored probability < threshold (threshold from model metadata, set in P4 Exp 4).
+- **Unknown rule** (P5): output "unknown" if the top class is `unmonitored` or max monitored probability < threshold. The threshold is in each model's meta, chosen by `cipherpeek train` (P4, best F1 on the validation folds); Exp 4 evaluates the rule on held-out folds.
 - **Latency target:** < 100 ms from segment cutoff to prediction (NFR-1), measured and stored in `results/perf/` (P5).
 - The observer can also run **on the host** with `--source replay`, for when Docker is down (fallback ladder, `DEMO_RUNBOOK.md`) — P5.
 
@@ -272,16 +272,38 @@ Host-side package `cipherpeek.collector` (CLI `cipherpeek collect …` / `cipher
 - **Segmenter parameters** (`idle_gap_s`, version) are read from the observer's `/status`, never copied. The confirm-idle margin `idle_confirm_s` equals the observer's `tick_lag_s` (unit test).
 - **Import rules:** the collector is operator-side. The observer path never imports it (`tests/threat_model/test_import_boundaries.py`), and it never hands the observer a label: only a random trace id and a label-free path.
 
-## 12. Features & models (P4)
-- `cipherpeek.features.tabular.extract(trace) → np.ndarray` plus `FEATURE_NAMES` and `FEATURE_VERSION`. It's a pure function of the 3-column array only. About 60 features in the k-FP spirit, in groups: counts, bytes, size histograms, bursts, timing (IATs), cumulative-size samples (CUMUL-like), early-packet features, and ordering/concentration. The `timing` group can be switched off to test robustness to network drift.
-- `cipherpeek.features.sequence`: fixed-length (5000) direction and direction×length channels, for the stretch CNN (S1).
-- Models: Random Forest (scikit-learn) and XGBoost (core); DF-style 1D-CNN (PyTorch, MPS) as a stretch goal.
-- CV: **leave-one-round-out** over 5 rounds, with a site-disjoint unmonitored split for open-world (`EXPERIMENTS.md` §2). Hyperparameters are tuned with inner LORO on the training rounds only.
+## 12. Features & models (P4 — final, ADR-013)
+- **Tabular features** (`cipherpeek.features.tabular`): `extract(trace) → float64[84]` in `FEATURE_NAMES` order (`<group>.<name>`), plus `truncate(trace, n)` and `extract_many`. It is a pure function of the 3-column trace array: anything else raises `TraceSchemaError` (`tests/threat_model/test_feature_inputs.py`). Eight groups, in the k-FP / CUMUL spirit:
 
-## 13. Model registry & live mapping (P4/P5)
-- `artifacts/models/<model_id>/model.joblib` + `meta.json`. The metadata records: algo, attacker kind (`baseline` = trained on m0 | `aware` = trained on the given mode), train mode tag, data selector + hash, FEATURE_VERSION, SEGMENTER_VERSION, classes, open-world threshold, CV metrics path, git sha, created_at.
-- `configs/live.yaml` maps `(mode_tag, attacker) → model_id`, plus the early-prediction `n` and the threshold source.
-- The live service refuses a model whose versions don't match the running feature extractor and segmenter.
+  | group | n | describes |
+  |---|---|---|
+  | counts | 4 | packets per direction, outgoing share |
+  | bytes | 10 | bytes per direction, outgoing share, size mean / std / median per direction |
+  | sizes | 12 | size histogram per direction (bins [0,100), [100,300), …, [1400,∞)), as fractions |
+  | bursts | 10 | runs of same-direction packets: number, packets and bytes per burst, big incoming bursts |
+  | timing | 13 | duration, inter-arrival stats, time to 25/50/75 % of packets and 50 % of incoming bytes, packets/s |
+  | cumul | 20 | cumulative signed bytes sampled at 20 evenly spaced points of the packet sequence |
+  | early | 8 | signed sizes of the first 5 packets, direction/bytes of the first 20 |
+  | ordering | 7 | position of outgoing packets, outgoing concentration per 20-packet chunk, the last 20 packets |
+
+  Only `timing` reads `t`, so switching it off (`groups=` / `columns()`) removes all dependence on network timing (Exp 1 ablation; a property test checks that scaling time changes only `timing`).
+- **Versioning:** the constants that define the set (bins, window sizes, number of CUMUL points, …) are named in code. `FEATURE_VERSION = f"{FEATURE_ALGO}-{8 hex of sha256(constants + names)}"`, so changing a constant changes the version by itself. Changing the logic must bump `FEATURE_ALGO`; a golden vector (`tests/unit/data/features_golden.json`, regenerate with `uv run python tests/unit/test_features_tabular.py --regen`) fails on any change in output. The registry refuses models with another version, and the feature cache is keyed by it.
+- **Sequence** (`cipherpeek.features.sequence`, for S1): `to_sequence(trace) → float32[2, 5000]` (direction, direction × length / 1500, zero-padded), `SEQUENCE_VERSION`.
+- **Dataset** (`cipherpeek.models.dataset`): `Selector(env, mode_tag, kinds)` → the OK index lines in a fixed order, traces read through `tracestore`, features (optionally of `truncate(trace, early_n)`), labels (`site_id`, or `unmonitored` in open world), groups = `round_id`, `data_hash` (the same hash as the P3 report) and the segmenter version (a selection mixing versions is refused). Features are cached in `artifacts/features/<FEATURE_VERSION>/<data_hash>[-n<k>].parquet` (trace ids + features, no labels).
+- **Index read side** (`cipherpeek.common.index`): `IndexRecord`, `read`, `select`, `trace_file`, `data_hash`. The collector owns the write side. `capture`, `features` and `observer` may not import it (static + transitive threat-model tests).
+- **CV** (`cipherpeek.models.cv`): `loro_folds` and `open_world_folds` (EXPERIMENTS §2.2–§2.3), both with an optional `subset` for inner folds; every fold is checked on construction (`FoldError`).
+- **Algorithms** (`models.algos`, `configs/models.yaml`): scikit-learn `RandomForestClassifier` and `XGBClassifier` (hist), single-threaded, `random_state = seeds.model`.
+- **Search + nested CV** (`models.search`): seeded random search (`search.n_iter` configs), closed world scored by mean inner top-1, open world by pooled inner AUPRC; `nested_cv` = search on the inner folds of each outer fold, refit, predict the outer test fold. All fits of a call run in one joblib batch.
+- **Metrics** (`models.metrics`): EXPERIMENTS §3.1–§3.2 exactly (unknown rule, PR sweep, AUPRC, FPR @ TPR, best-F1 τ).
+- **Training** (`models.train`, `cipherpeek train --env E --mode-tag M [--algo …]`): per algorithm, a `final` model (whole traces) and an `early` model (`truncate(trace, early_n)`, `early_n` in `configs/models.yaml`). Both are **open-world** (sites + `unmonitored`): search on the open-world folds of all rounds, τ = best F1 on those validation folds, then refit on everything and register.
+- DF-style 1D-CNN (PyTorch, MPS): stretch S1.
+
+## 13. Model registry & live mapping (P4 — final; P5 uses it)
+- `artifacts/models/<model_id>/model.joblib` + `meta.json`, written atomically. `model_id = <mode_tag>-<attacker>-<algo>-<stage>-<8 hex of the training inputs>` (data hash, versions, truncate n, best params, seeds, selector), so retraining the same data reproduces the same id.
+- `meta.json`: `model_id`, `created_at`, `git_sha`, `algo`, `stage` (final | early), `truncate_n`, `attacker` (`baseline` = trained on m0 | `aware` = trained on the defended mode), `train_mode_tag`, `data_selector`, `data_hash`, `n_traces`, `versions` (feature, segmenter, cipherpeek, sklearn, xgboost, numpy), `feature_names`, `classes`, `unmonitored_class`, `open_world` (`threshold`, `rule`, `validation_at_threshold`, `folds`), `params`, `search` (metric, configs scored, best), `seeds`, `cv_metrics` (paths of the Exp 4 / Exp 1 results).
+- `registry.load(model_id, segmenter_version)` refuses a model whose `FEATURE_VERSION` or segmenter version differs from the running ones, or whose class count doesn't match its meta.
+- **`configs/live.yaml`** (written by `cipherpeek train`) maps `(mode_tag, attacker, algo)` → `final` + `early` model ids; `threshold_source: model_meta`. The threshold **and the early model's n** are read from each model's meta, so live use can never disagree with training. `cipherpeek models check` loads every entry with the live version checks (segmenter version from `configs/observer.yaml`); `cipherpeek models list` lists the registry.
+- Which algorithm the live observer runs by default is P5's choice.
 
 ## 14. Console & dashboard (P6)
 - **Console backend** (host, FastAPI, `:8080`): subscribes to observer WS, polls client `/status` and exit `/stats`, and fans one WS out to the UI (packets ~20 Hz, counters ~2 Hz). REST: `POST /api/mode`, `POST /api/attacker`, `POST /api/visit {site_id}` (launches the shared browser launcher, headed), `POST /api/source`, `GET /api/results`, `GET /api/sites`. If a component is down, its panel shows "disconnected" instead of crashing.
@@ -289,8 +311,10 @@ Host-side package `cipherpeek.collector` (CLI `cipherpeek collect …` / `cipher
 - Dark SOC theme, readable from 3 m on a projector, colour-blind-safe direction colours, 1920×1080 and 1366×768 layouts. All assets bundled locally, no CDN.
 
 ## 15. Evaluation harness & results layout (P4 → P10)
-- `cipherpeek eval <exp>` and `make eval` (everything). Deterministic seeds, and features cached by `(FEATURE_VERSION, data hash)`.
-- `results/<exp>/metrics.json` + figures `*.png`. Every JSON carries `{experiment, label: LIVE|SIMULATED|REPLAY, git_sha, data_selector, data_hash, versions, seeds, created_at}`.
+- `cipherpeek eval <exp>` (P4: `exp1`, `exp4`, `latency`) and `make eval` (everything, P10). Experiment definitions and data selectors are in `configs/experiments.yaml`; search spaces and seeds in `configs/models.yaml`. Features are cached by `(FEATURE_VERSION, data hash)`.
+- `cipherpeek.eval`: `harness` (provenance block, mean ± std, per-variant datasets), `exp1`, `exp4`, `latency`, `plots` (static PNGs: dataviz reference palette, light surface, LIVE / SIMULATED / REPLAY corner badge).
+- `results/<exp>/metrics.json` + figures `*.png`. Every JSON carries `provenance` = `{experiment, label: LIVE|SIMULATED|REPLAY, created_at, git_sha, data_selector, data_hash, n_traces, versions, seeds}`. Re-running an experiment on the same data reproduces its JSON except `created_at` / `git_sha` (P4: checked for Exp 1 and Exp 4, and by unit tests).
+- `results/perf/inference_latency.json`: per-model extraction + predict time per trace (warm, single-threaded), with machine info (no host name).
 - `results/index.json` lists every artifact (used by the dashboard results view). `docs/RESULTS.md` is **generated** from JSON (P10); no number in it is typed by hand.
 
 ## 16. Configuration files
@@ -300,9 +324,9 @@ Host-side package `cipherpeek.collector` (CLI `cipherpeek collect …` / `cipher
 | `configs/observer.yaml` | capture (subnet, endpoints, port, snaplen, buffers), segmenter params, service (port, data dir, ticks, WS batching, recording limits) | P2 |
 | `configs/sites.yaml` | monitored + unmonitored sites (id, url, kind, notes) | P3 |
 | `configs/collector.yaml` | browser flags/prefs, timeouts, dwell, quality thresholds, rounds, seeds | P3 |
-| `configs/models.yaml` | feature groups, algorithms, search spaces | P4 |
-| `configs/live.yaml` | model mapping, early-n, thresholds | P5 |
-| `configs/experiments.yaml` | experiment definitions, data selectors | P4 |
+| `configs/models.yaml` | `early_n`, seeds, search budget + metrics, algorithms + search spaces (the feature set itself is versioned code) | P4 |
+| `configs/live.yaml` | `(mode_tag, attacker, algo)` → final + early model ids, written by `cipherpeek train`; thresholds and early n come from model meta | P4 (P5 reads it) |
+| `configs/experiments.yaml` | experiment definitions: data selectors, algorithms, variants, figure options | P4 |
 | `configs/mode2_points.yaml` | chosen Mode 2 operating points | P8 |
 
 ## 17. Repository layout

@@ -29,8 +29,11 @@
 - Report the mean ± std over folds, plus per-fold values.
 
 ### 2.3 Open-world split
-- Unmonitored **sites** are partitioned into 5 disjoint groups. Fold *i* tests on round *i* of the monitored sites plus unmonitored group *i*, and trains on the other rounds and the other groups. No unmonitored test site is ever seen in training.
+- Unmonitored **sites** are partitioned into 5 disjoint groups (seeded, `configs/models.yaml` → `seeds.cv`). Round *i* is paired with group *i* (both in sorted order).
+- Fold *i* tests on the monitored traces of round *i* plus **every** trace of the unmonitored sites in group *i* (all rounds). It trains on the traces that are neither in round *i* nor in group *i*. No unmonitored test site is ever seen in training, and no training trace comes from the test round. *(Refined in P4: "all rounds of group i" gives 40 background test traces per fold instead of 8; the test sites are unseen either way.)*
+- Inner folds (search, threshold) repeat the same construction on the outer fold's training side: 4 rounds paired with the 4 remaining groups.
 - Classes: the 12 monitored sites + `unmonitored`.
+- `cipherpeek.models.cv` checks every fold on construction: disjoint train/test, test round absent from training, every class on both sides, no unmonitored site on both sides.
 
 ## 3. Metrics
 
@@ -44,6 +47,11 @@ Unknown rule: predict `unknown` if the argmax is `unmonitored` **or** the max mo
 - **Precision** = correct monitored predictions ÷ all monitored predictions (wrong-site predictions count as false positives).
 - **PR curve** by sweeping τ; **AUPRC**; **FPR @ 90% TPR**. If 90% TPR is never reached, report "not reached" and the maximum TPR.
 - **Operating threshold** for live use: the τ that maximizes F1 on the **inner validation folds** (never the test fold), stored in the model meta.
+- **Exact computation (P4, `cipherpeek.models.metrics`):** each trace gets a predicted site (the monitored class with the highest probability) and a score (that probability, or −∞ when the argmax is `unmonitored`, i.e. unknown at every τ). A trace counts as a monitored prediction when score ≥ τ. τ is swept over the distinct observed scores (tied scores form one threshold).
+  - AUPRC = Σ over thresholds in descending order of ΔTPR × precision (the step-wise "average precision" form, starting from TPR 0). TPR may never reach 1 (wrong-site and unknown traces), so the area can stay below 1.
+  - FPR @ 90% TPR = the FPR at the highest τ whose TPR ≥ 0.9.
+  - Best-F1 ties go to the higher τ.
+- **Evaluation (Exp 4):** for each outer fold, τ is chosen on that fold's inner validation folds and the test fold is scored at that τ. The **deployed** τ in each registered model is chosen by the same rule on the open-world folds of all rounds (`cipherpeek train`).
 
 ### 3.3 Mode 2 specifics
 Let S(s) be the anonymity set of the true site s, with |S| = K.
@@ -73,6 +81,7 @@ Let S(s) be the anonymity set of the true site s, with |S| = K.
 ## 5. Attacker strength
 - RF and XGBoost (core); DF-style CNN (S1).
 - Per (mode, algo): a seeded random search over `configs/models.yaml`, using inner LORO. The best configuration is reported, together with the search budget.
+- **As built (P4):** `search.n_iter` configurations (12) are drawn without replacement from each algorithm's grid (`seeds.search`). Closed world scores each by mean top-1 over the inner folds; open world by AUPRC over the pooled inner validation predictions. Ties go to the configuration drawn first. The best is refit on the whole training side. All fits of one call run as one parallel batch, each single-threaded with `seeds.model`, so the results don't depend on the process count (unit-tested). Each result JSON records every fold's chosen configuration and inner score.
 - **Defense-aware** = trained on traces of the same mode and config (LORO). **Baseline** = trained on m0 and applied zero-shot.
 
 ## 6. Result file conventions
@@ -98,6 +107,12 @@ Let S(s) be the anonymity set of the true site s, with |S| = K.
 - **Question:** how accurately can sites be identified from `(t, direction, length)` alone?
 - **Data:** `m0`, monitored only.
 - **Procedure:** LORO (§2.2); RF + XGB tuned (§5); a timing-ablation variant (timing feature group off) to show robustness to network drift.
+- **As built (P4):**
+  - three variants per algorithm (`configs/experiments.yaml`): `full`, `no_timing` (no feature reads `t`), and `early` (features of `truncate(trace, early_n)`, the live early-prefix model);
+  - each variant is its own nested LORO;
+  - std is the sample std over the 5 outer folds; "pooled" = all out-of-fold predictions;
+  - the confusion matrix and feature importances come from the `full` models (importance normalised per fold model, then mean ± std over folds; RF = mean decrease in impurity, XGB = gain).
+- **Control (P4):** `controls.shuffled_labels` refits each outer fold's best configuration on the same training traces with permuted labels and scores the untouched test round. Results near chance (1/12) show the pipeline can only learn from the traffic features, not from row order or split structure.
 - **Outputs:** `results/exp1/metrics.json` (top-1, top-3, macro-F1 per algo, per fold, mean ± std; ablation), `confusion_<algo>.png`, `feature_importance_<algo>.{png,json}`.
 - **Phase:** P4.
 
@@ -114,6 +129,11 @@ Let S(s) be the anonymity set of the true site s, with |S| = K.
 ## Exp 4 — Monitored vs background browsing (open world, Mode 0)
 - **Data:** `m0` monitored + unmonitored.
 - **Procedure:** the open-world split (§2.3); metrics (§3.2); the live threshold chosen per §3.2.
+- **As built (P4):**
+  - variants `full` and `early` per algorithm, each a nested CV over the open-world folds;
+  - per fold: AUPRC and FPR @ 90% TPR (threshold-free), plus TPR / FPR / precision / F1 / share of monitored traces left unknown at the fold's inner-chosen τ;
+  - pooled: the out-of-fold PR curve (stored in the JSON), AUPRC and FPR @ 90% TPR;
+  - `background_sites_flagged` lists each unmonitored site that had any trace predicted as a monitored site, and as which one.
 - **Outputs:** `results/exp4/metrics.json`, `pr_curve_<algo>.png`.
 - **Phase:** P4. Optionally repeated for m1/m2 in P10 if unmonitored defended traces were collected.
 

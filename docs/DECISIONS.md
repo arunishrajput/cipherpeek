@@ -139,3 +139,41 @@
   - Pilot `results/phase3/pilot/report_pilot-m0.json` (3 sites × 3 visits, tag `pilot-m0`): 9/9 OK, files intact; its index lines (`data/index.jsonl`, tag `pilot-m0`) show traces starting 0.0045–0.019 s after navigation and no skipped fragments.
   - Full m0 run (`results/dataset/report_m0.json`, data_hash `54f5a23c…`): 560/560 slots OK in 587 attempts, ~2 h. Quarantined: late_start 14, cut_before_load 9, nav_error 3, no_segment 1. All are slow or stalled loads that split the trace at the start or mid-load; they were retried. ubuntu accounts for 11 of the 27. A terminal-only diagnostic after the run (4 loads, request timings; not saved) showed one of ubuntu.com's own scripts taking 11.96 s in one load, so the stall is the site's server, not the tunnel. No `close_in_trace`, `noise_start`, `tunnel_reconnect` or `capture_drop` occurred, and only 1 OK trace hit a cap (`flags_on_ok_traces`).
   - Unit tests `tests/unit/test_collector_*.py`.
+
+## ADR-013 — Features, attacker models, splits and thresholds (P4)
+- **Status:** Accepted (P4, 2026-12-13).
+- **Context:** P4 builds the shared feature extractor, the attacker models and the first two experiments. Four constraints shaped it:
+  1. `models` may not import `collector`, but needs the labels in the index.
+  2. The live "unknown" rule needs a model that knows an `unmonitored` class, plus a threshold.
+  3. Early prediction needs an `n` that training and live use can't disagree on.
+  4. Results must regenerate identically.
+- **Decision:**
+  1. **The index read side moves to `cipherpeek.common.index`** (`IndexRecord`, `read`, `select`, `trace_file`, `data_hash`); the collector keeps the write side and re-exports the schema. New threat-model checks: `capture`, `features` and `observer` never import it (static + fresh-interpreter). The m0 `data_hash` is unchanged.
+  2. **The feature set is versioned code, not config:** 84 features in 8 groups (ARCHITECTURE §12). `FEATURE_VERSION = FEATURE_ALGO + hash(constants + names)`, guarded by a golden-vector test. Only the `timing` group reads `t`.
+  3. **The registered models are open-world** (12 sites + `unmonitored`): a `final` and an `early` model per algorithm. Closed-world models exist only inside Exp 1's folds.
+  4. **`early_n` = 50 = the segmenter's `min_packets`**, so every kept segment reaches it. It lives in `configs/models.yaml` and is recorded in the early model's meta, and live reads it from there. This amends the plan's "n from `configs/live.yaml`", because a second copy could drift.
+  5. **Open-world folds test on every trace of unmonitored group i** (all rounds, still unseen sites) and train on neither round i nor group i (EXPERIMENTS §2.3). Testing only round i of group i would leave 8 background traces per fold.
+  6. **Search:**
+     - 12 configurations per (algo, variant), seeded;
+     - closed world scored by inner mean top-1, open world by pooled inner AUPRC;
+     - fits are single-threaded and run in one parallel batch, so results don't depend on the process count. Measured single fits on m0 took about 1 s (RF) and 0.5 s (XGB), so the budget went from the planned 8 to 12.
+  7. **Thresholds:** Exp 4 picks τ per outer fold on its inner folds and scores the test fold at it (honest). The **deployed** τ (model meta) is picked by the same rule on the open-world folds of all rounds (`cipherpeek train`).
+  8. **Exp 1 carries a shuffled-label control,** because a perfect closed-world score deserves a check that the pipeline can't learn labels from anything but the features.
+  9. **The artifact scan treats binaries correctly:**
+     - text files: hostnames + URL patterns;
+     - parquet: its decoded text;
+     - pickles: hostnames only, since 3-byte patterns like `://` occur by chance in compressed or binary data (a zstd feature cache matched `://` by chance).
+- **Consequences:**
+  - The live observer (P5) loads models through `configs/live.yaml` and gets τ and n from the meta.
+  - A feature change needs a version bump, a golden regeneration and retraining.
+  - Results reproduce exactly from stored traces.
+- **Evidence:**
+  - `results/exp1/metrics.json` (LIVE, git `d4191c1`, data_hash `af6d29b5…`, 360 monitored traces, feature `1-76cb6a8f`, segmenter `1-9fc426e9`):
+    - top-1 mean ± std over 5 LORO folds: RF full 1.0000 ± 0.0000, no_timing 1.0000 ± 0.0000, early 0.9972 ± 0.0062; XGB full 0.9944 ± 0.0124, no_timing 0.9944 ± 0.0124, early 0.9778 ± 0.0232;
+    - shuffled-label control: RF 0.0889 ± 0.0497, XGB 0.0944 ± 0.0301 (chance 0.0833).
+  - `results/exp4/metrics.json` (LIVE, git `5d6b1f0`, data_hash `54f5a23c…`, 560 traces): pooled AUPRC RF full 0.9970, early 0.9654; XGB full 0.9963, early 0.9777. Background sites flagged at τ with full features:
+    - RF: fedora, 10 of 10 traces, as codeberg;
+    - XGB: xkcd, 10 of 10 as go, and bbc, 1 of 10 as ubuntu.
+  - `results/perf/inference_latency.json` (git `d4191c1`), extract + predict per trace, p50: RF final 10.14 ms, XGB final 0.33 ms.
+  - **Reproducibility:** Exp 1 and Exp 4 were each run twice; the JSON was identical except `created_at` / `git_sha`, and the figures were byte-identical. Retraining reproduced the same model ids.
+  - Unit tests: `tests/unit/test_features_*.py`, `test_models_*.py`, `test_eval_*.py`. Threat-model tests: `tests/threat_model/test_feature_inputs.py`, `test_no_forbidden_in_artifacts.py`, `test_import_boundaries.py` (label index).

@@ -240,19 +240,19 @@ Repo on GitHub · `pyproject.toml`, `uv.lock`, `Makefile`, `scripts/doctor.sh`, 
 - [x] **4.2 Sequence representation** (`cipherpeek.features.sequence`): length 5000, channels `direction` and `direction*length/1500` (for S1).
 - [x] **4.3 Dataset loader** (`cipherpeek.models.dataset`): index filters (env, mode_tag, kind, status ok) → X, y, groups=round, meta; feature cache under `artifacts/features/<FEATURE_VERSION>/<data_hash>.parquet`.
 - [x] **4.4 CV** (`cipherpeek.models.cv`): leave-one-round-out (5 folds) with an assertion that every fold's test set contains every monitored site; a site-disjoint unmonitored split for open-world (`EXPERIMENTS.md` §2.3). Tests on synthetic data prove there is no round leakage.
-- [x] **4.5 Training** (`cipherpeek train`): RF and XGBoost, with a small seeded hyperparameter search using inner LORO on training rounds only (search spaces in `configs/models.yaml`). The final model is fit on all rounds. Also an **early-prefix model** trained on `truncate(trace, n_early)`.
+- [x] **4.5 Training** (`cipherpeek train`): RF and XGBoost, with a small seeded hyperparameter search using inner LORO on training rounds only (search spaces in `configs/models.yaml`). The final model is fit on all rounds. Also an **early-prefix model** trained on `truncate(trace, n_early)`. *(As built, ADR-013: the registered models are open-world; `early_n` lives in `configs/models.yaml` and the model meta, not in `configs/live.yaml`.)*
 - [x] **4.6 Registry** (`cipherpeek.models.registry`): save/load with the `meta.json` fields from ARCHITECTURE §13; refuse to load on a version mismatch. Write `configs/live.yaml` with the m0 baseline entries.
-- [ ] **4.7 Eval framework + Exp 1** (`cipherpeek eval exp1`): `results/exp1/metrics.json` (top-1, top-3, macro-F1 per algo, per fold, mean ± std; plus the timing-ablation variant), `confusion_<algo>.png`, `feature_importance_<algo>.{png,json}`. Provenance block as in EXPERIMENTS §6.
-- [ ] **4.8 Exp 4 — open world** (`cipherpeek eval exp4`): monitored + `unmonitored` class; threshold sweep → PR curve, AUPRC, FPR@90%TPR (definitions in EXPERIMENTS §3.2); operating threshold chosen by the rule in EXPERIMENTS and stored in the model meta. Outputs in `results/exp4/`.
-- [ ] **4.9 Latency microbenchmark:** feature extraction + predict per trace (p50/p95, warm) → `results/perf/inference_latency.json`.
-- [ ] **4.10 Threat-model tests:** `test_feature_inputs.py`, `test_no_forbidden_in_artifacts.py`.
-- [ ] **4.11 Docs:** EXPERIMENTS (anything refined), ARCHITECTURE §12–§13, PROGRESS "Measured results" (copied from JSON, with paths).
+- [x] **4.7 Eval framework + Exp 1** (`cipherpeek eval exp1`): `results/exp1/metrics.json` (top-1, top-3, macro-F1 per algo, per fold, mean ± std; plus the timing-ablation variant), `confusion_<algo>.png`, `feature_importance_<algo>.{png,json}`. Provenance block as in EXPERIMENTS §6.
+- [x] **4.8 Exp 4 — open world** (`cipherpeek eval exp4`): monitored + `unmonitored` class; threshold sweep → PR curve, AUPRC, FPR@90%TPR (definitions in EXPERIMENTS §3.2); operating threshold chosen by the rule in EXPERIMENTS and stored in the model meta. Outputs in `results/exp4/`.
+- [x] **4.9 Latency microbenchmark:** feature extraction + predict per trace (p50/p95, warm) → `results/perf/inference_latency.json`.
+- [x] **4.10 Threat-model tests:** `test_feature_inputs.py`, `test_no_forbidden_in_artifacts.py`.
+- [x] **4.11 Docs:** EXPERIMENTS (anything refined), ARCHITECTURE §12–§13, PROGRESS "Measured results" (copied from JSON, with paths).
 
 ### Acceptance criteria
-- [ ] `make test` green (features, CV-leakage and threat-model tests).
-- [ ] `uv run cipherpeek eval exp1` and `uv run cipherpeek eval exp4` regenerate all their outputs from stored traces, and a second run produces the same JSON (excluding timestamps).
-- [ ] Registry entries exist for m0 baseline RF and XGB (final + early), loadable through `configs/live.yaml`.
-- [ ] PROGRESS.md lists the exp1/exp4 headline numbers **copied** from JSON, with file paths.
+- [x] `make test` green (features, CV-leakage and threat-model tests).
+- [x] `uv run cipherpeek eval exp1` and `uv run cipherpeek eval exp4` regenerate all their outputs from stored traces, and a second run produces the same JSON (excluding timestamps).
+- [x] Registry entries exist for m0 baseline RF and XGB (final + early), loadable through `configs/live.yaml`.
+- [x] PROGRESS.md lists the exp1/exp4 headline numbers **copied** from JSON, with file paths.
 
 **Wrap-up:** commit `chore(progress): complete phase 4 — features, models, exp1 & exp4`; tag `phase-04-done`; push.
 

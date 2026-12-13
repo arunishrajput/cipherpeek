@@ -104,7 +104,7 @@ data/
 - provenance: `chromium_version`, `collector_version` (`1-<hash of the browser/visit/quality config>`);
 - overhead inputs: `tunnel_counters` (up/down real/wire bytes over the visit window, from before arming to after the recording finished), `shaping_delay_ms` (P7+; null in Mode 0), `visit_s`.
 
-The index is written only by the collector, and the observer never reads it (`THREAT_MODEL.md` §5, item 6). No URLs or hostnames are stored. Page metadata is used only for quality checks and TO, **never** as features. Trace files a recording wrote without an index line (an interrupted run) are "orphans": the report counts them, and pack and training ignore them.
+The index is written only by the collector (`cipherpeek.collector.index`); training reads it through `cipherpeek.common.index` (P4), and the observer never reads it (`THREAT_MODEL.md` §5, item 6). No URLs or hostnames are stored. Page metadata is used only for quality checks and TO, **never** as features. Trace files a recording wrote without an index line (an interrupted run) are "orphans": the report counts them, and pack and training ignore them.
 
 ## 8. Mode tags & defense config ids
 - `m0`: Mode 0.

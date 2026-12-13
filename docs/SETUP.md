@@ -106,6 +106,19 @@ GitHub refuses to start Actions jobs on private repos while the account has a fa
 - **Nothing else may use the tunnel during a collection** (another browser through `127.0.0.1:1080`, `make test-int`, a probe or a leak check): the extra traffic would land in traces. `noise_start`/`late_start` catch some of it, not all.
 - **`data/` deletions need the user.** The collector never deletes data; quarantined traces are moved, not removed.
 
+### Phase 4 notes (2026-12-13)
+- **No new dependencies.** scikit-learn, xgboost, joblib and matplotlib were already locked in P0.
+- **Order of commands on a fresh machine:**
+  1. restore the dataset (DATASET §9);
+  2. `uv run cipherpeek train --env home-wifi --mode-tag m0` (~20 s; writes `artifacts/models/` + `configs/live.yaml`);
+  3. `uv run cipherpeek eval exp1` (~1 min), `… eval exp4` (~1 min) and `… eval latency` (needs the trained models).
+- **Fits run in parallel processes**, all cores by default (`configs/models.yaml: search.n_jobs`), each fit single-threaded, so the results are identical whatever the core count. The machine is busy for about a minute per experiment.
+- **`artifacts/` is gitignored**, like `data/`. Models are cheap to retrain from the dataset, so they are not backed up separately. `artifacts/features/` is a cache and safe to delete.
+- **Changing the feature extractor** means:
+  1. bump `FEATURE_ALGO` in `src/cipherpeek/features/tabular.py`;
+  2. `uv run python tests/unit/test_features_tabular.py --regen`;
+  3. retrain and re-run the experiments. The registry refuses old models.
+
 ## 5. Fresh-machine quickstart (finalized in Phase 11)
 ```bash
 # prerequisites: Docker Desktop running, gh logged in
