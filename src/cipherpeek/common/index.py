@@ -64,6 +64,8 @@ class IndexRecord(BaseModel):
     tunnel_counters: dict[str, int]  # up/down real/wire bytes over the visit window
     shaping_delay_ms: float | None  # Mode 1/2 (P7+); None in Mode 0
     visit_s: float  # wall time of the attempt
+    headless: bool | None = None  # browser mode of the visit (P5); None on older lines, which
+    #   were all collected headless (configs/collector.yaml browser.headless)
 
 
 def index_path(data: Path) -> Path:

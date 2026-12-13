@@ -36,7 +36,8 @@ from cipherpeek.collector.visit import (
 
 log = logging.getLogger("cipherpeek.collect")
 # m1-<cfg> / m2-<cfg> arrive with their phases (P7, P9). pilot-m0: the P3 pilot, kept apart.
-MODE_TAG_MODES = {"m0": 0, "pilot-m0": 0}
+# parity-m0: the P5 headed-vs-headless parity check (ADR-011), kind `parity`, never trained on.
+MODE_TAG_MODES = {"m0": 0, "pilot-m0": 0, "parity-m0": 0}
 
 
 def mode_for_tag(mode_tag: str) -> int:
@@ -66,12 +67,16 @@ class Session:
 
 
 @contextlib.contextmanager
-def open_session(cfg: CollectorConfig, sites: SitesConfig, data: Path) -> Iterator[Session]:
+def open_session(
+    cfg: CollectorConfig, sites: SitesConfig, data: Path, headless: bool | None = None
+) -> Iterator[Session]:
+    """Stack healthy → browser preflight → segmenter parameters and clock offset from the
+    observer. `headless` overrides the config (False: the headed demo browser, ADR-011)."""
     apis = Apis(cfg.endpoints)
     try:
         apis.wait_healthy(cfg.visit.infra_wait_max_s, 1.0)
         with sync_playwright() as pw:
-            launcher = Launcher(cfg, pw)
+            launcher = Launcher(cfg, pw, headless=headless)
             pre = launcher.preflight()
             seg = Segmenter.from_status(apis.observer_status())
             offset, rtt = clock_offset(apis)
@@ -258,14 +263,16 @@ def index_record(
     env: str,
     mode_tag: str,
     mode: int,
+    kind: str | None = None,
 ) -> index.IndexRecord:
+    """`kind` overrides the site's own kind (e.g. `parity`)."""
     rec = o.record
     done = rec["state"] == "done"
     start_host = rec["started_at"] - o.clock_offset_s if rec.get("started_at") else None
     return index.IndexRecord(
         trace_id=o.trace.trace_id,
         site_id=slot.site_id,
-        kind=slot.kind,
+        kind=kind or slot.kind,  # type: ignore[arg-type]  (IndexRecord validates it)
         mode_tag=mode_tag,
         mode=mode,
         defense_config_id=None,
@@ -298,6 +305,7 @@ def index_record(
         tunnel_counters=o.tunnel_counters,
         shaping_delay_ms=None,
         visit_s=round(o.t_done - o.t_launch, 3),
+        headless=None if s.launcher is None else s.launcher.headless,
     )
 
 
@@ -310,7 +318,9 @@ def collect_run(
     unmonitored_visits: int,
     retry_exhausted: bool = False,
     visit: Callable[..., VisitOutcome] = run_visit,
+    kind: str | None = None,
 ) -> RunSummary:
+    """`kind` labels every line of this run (e.g. `parity`) instead of each site's own kind."""
     mode = mode_for_tag(mode_tag)
     ipath = index.index_path(s.data)
     states = slot_states(index.read(ipath), env, mode_tag)
@@ -340,7 +350,7 @@ def collect_run(
             continue
 
         def record(slot: Slot, attempt: int, o: VisitOutcome, v: Verdict) -> None:
-            index.append(ipath, index_record(s, slot, attempt, o, v, env, mode_tag, mode))
+            index.append(ipath, index_record(s, slot, attempt, o, v, env, mode_tag, mode, kind))
 
         res = execute(
             s, todo, attempts, limits, env, mode_tag, mode, record, f"{rid} ", total.blocked, visit

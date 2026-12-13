@@ -139,3 +139,18 @@ def test_collect_run_writes_the_index_and_resumes(tmp_path: Path) -> None:
 def test_unsupported_mode_tags_are_refused(tmp_path: Path) -> None:
     with pytest.raises(ValueError):
         run.collect_run(session(site_cfg(), tmp_path), "home-wifi", "m9", [1], 1, 1)
+
+
+def test_parity_runs_label_every_line_and_record_the_browser_mode(tmp_path: Path) -> None:
+    """Task 5.6 (ADR-011): parity lines carry kind=parity, their own mode tag and the browser
+    mode, so they can never enter a training selection (kinds monitored/unmonitored, tag m0)."""
+    import dataclasses
+    from types import SimpleNamespace
+
+    s = dataclasses.replace(session(site_cfg(), tmp_path), launcher=SimpleNamespace(headless=False))
+    run.collect_run(s, "home-wifi", "parity-m0", [1], 1, 0, visit=FakeVisit({}), kind="parity")
+    recs = index.read(index.index_path(tmp_path))
+    assert recs and all(r.kind == "parity" and r.mode_tag == "parity-m0" for r in recs)
+    assert all(r.headless is False and r.mode == 0 for r in recs)
+    assert {r.site_id for r in recs} == {x.id for x in site_cfg().by_kind("monitored")}
+    assert not index.select(recs, mode_tag="m0")

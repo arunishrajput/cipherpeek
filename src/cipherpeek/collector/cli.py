@@ -90,6 +90,13 @@ def run_cmd(
     retry_exhausted: Annotated[
         bool, typer.Option(help="give slots that used all their attempts a fresh budget")
     ] = False,
+    kind: Annotated[
+        str | None,
+        typer.Option(help="label every line with this kind instead of the site's (parity)"),
+    ] = None,
+    headed: Annotated[
+        bool, typer.Option(help="headed browser (the demo browser, ADR-011) instead of headless")
+    ] = False,
     config: ConfigOpt = None,
     sites: SitesOpt = None,
     log_level: LogOpt = None,
@@ -100,10 +107,14 @@ def run_cmd(
 
     _logging(log_level)
     cfg, sc = load_collector_config(config), load_sites(sites)
+    if kind not in (None, "parity"):
+        raise typer.BadParameter("--kind may only be parity (training kinds come from sites.yaml)")
+    if kind == "parity" and not mode_tag.startswith("parity-"):
+        raise typer.BadParameter("parity lines need their own mode tag (e.g. parity-m0)")
     wanted = _ids(only)
     if wanted:
         sc = SitesConfig(sites=tuple(sc.get(i) for i in wanted), spares=())
-    with open_session(cfg, sc, data_dir()) as s:
+    with open_session(cfg, sc, data_dir(), headless=False if headed else None) as s:
         res = collect_run(
             s,
             env,
@@ -112,6 +123,7 @@ def run_cmd(
             visits,
             unmonitored_visits,
             retry_exhausted,
+            kind=kind,
         )
     typer.echo(
         f"done: {res.ok} ok of {res.attempts} attempts; quarantined {dict(res.quarantined)}; "
@@ -213,4 +225,100 @@ def unpack_cmd(
     typer.echo(
         f"sha256 ok; {res['files_written']} files written, {res['files_identical']} already "
         f"present; {res['index_lines_merged']} of {res['index_lines']} index lines merged"
+    )
+
+
+# --- cipherpeek demo … ---------------------------------------------------------------------------
+
+demo_app = typer.Typer(help="The judge demo: headed visits and replay playlists.")
+
+
+@demo_app.callback(no_args_is_help=True)
+def demo_main() -> None:
+    """Judge demo: open a site in the shared headed browser; build replay playlists."""
+
+
+@demo_app.command("visit")
+def demo_visit_cmd(
+    target: Annotated[str, typer.Argument(help="a site id from configs/sites.yaml, or https://…")],
+    headless: Annotated[
+        bool, typer.Option(help="headless instead of the headed demo browser (debugging)")
+    ] = False,
+    as_json: Annotated[bool, typer.Option("--json", help="print the visit as JSON")] = False,
+    config: ConfigOpt = None,
+    sites: SitesOpt = None,
+    log_level: LogOpt = None,
+) -> None:
+    """Open one page through the tunnel, headed, fresh profile; close once the observer has cut
+    the page load. Watch the predictions with `cipherpeek observer tail`."""
+    import json
+
+    from cipherpeek.collector.config import load_collector_config, load_sites
+    from cipherpeek.collector.demo import demo_visit, resolve_target
+    from cipherpeek.collector.run import open_session
+
+    _logging(log_level)
+    cfg, sc = load_collector_config(config), load_sites(sites)
+    try:
+        site_id, url = resolve_target(sc, target)
+    except (KeyError, ValueError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    with open_session(cfg, sc, data_dir(), headless=headless) as s:
+        v = demo_visit(s.launcher, s.apis, cfg, s.seg, url, site_id)
+    if as_json:
+        typer.echo(json.dumps(v.as_dict(), indent=2))
+        return
+    load = f"{v.page_load_ms:.0f} ms" if v.page_load_ms is not None else "-"
+    typer.echo(
+        f"{site_id or 'ad-hoc url'}: "
+        + (f"nav error {v.nav_error}" if v.nav_error else f"HTTP {v.http_status}, load {load}")
+        + f", observer cut the page load: {'yes' if v.segment_closed else 'no'}, "
+        f"open {v.t_close - v.t_nav:.1f} s"
+    )
+
+
+@demo_app.command("playlist")
+def demo_playlist_cmd(
+    name: Annotated[
+        str, typer.Argument(help="playlist name: writes <replay.playlist_dir>/<name>.json")
+    ],
+    env: EnvOpt,
+    mode_tag: Annotated[str, typer.Option("--mode-tag", help="dataset tag")] = "m0",
+    sites: Annotated[
+        str | None, typer.Option("--sites", help="comma-separated site ids, in play order")
+    ] = None,
+    kinds: Annotated[str, typer.Option(help="comma-separated kinds")] = "monitored",
+    rounds: Annotated[str | None, typer.Option(help="comma-separated round ids")] = None,
+    per_site: Annotated[int, typer.Option(help="traces per site")] = 1,
+    seed: Annotated[int, typer.Option(help="which traces (and site order) are chosen")] = 0,
+    data: Annotated[
+        Path | None, typer.Option("--data-dir", help="data directory (default: <repo>/data)")
+    ] = None,
+) -> None:
+    """Choose OK traces from the index and write a label-free replay playlist. The site order
+    (the answer key) is printed here only; the playlist holds trace paths alone."""
+    from cipherpeek.collector.demo import make_playlist, pick_traces
+    from cipherpeek.common import index
+    from cipherpeek.common.paths import resolve
+    from cipherpeek.observer.api import playlist_file
+    from cipherpeek.observer.config import load_observer_config
+
+    d = data or data_dir()
+    try:
+        out = playlist_file(resolve(load_observer_config().replay.playlist_dir), name)
+        picks = pick_traces(
+            index.read(index.index_path(d)),
+            env,
+            mode_tag,
+            _ids(kinds) or [],
+            _ids(sites),
+            _ids(rounds),
+            per_site,
+            seed,
+        )
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    make_playlist(out, picks)
+    typer.echo(
+        f"wrote {out} ({len(picks)} traces); play order: {', '.join(p.site_id for p in picks)}"
     )
