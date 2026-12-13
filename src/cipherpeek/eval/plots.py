@@ -162,21 +162,28 @@ def pr_curves(
 ) -> str:
     """Precision vs TPR (recall) per series: {"name", "tpr", "precision"} each."""
     fig, ax = plt.subplots(figsize=(7, 5))
+    ends = []
     for k, c in enumerate(curves):
         r = np.r_[0.0, c["tpr"]]
         p = np.r_[c["precision"][0] if len(c["precision"]) else 1.0, c["precision"]]
-        colour = SERIES[k]
-        ax.step(r, p, where="pre", color=colour, linewidth=2, label=c["name"])
+        ax.step(r, p, where="pre", color=SERIES[k], linewidth=2, label=c["name"])
         if len(c["tpr"]):
-            ax.annotate(
-                c["name"].split(" (")[0],
-                (r[-1], p[-1]),
-                xytext=(4, 0),
-                textcoords="offset points",
-                fontsize=8,
-                color=INK2,
-                va="center",
-            )
+            ends.append((float(p[-1]), float(r[-1]), c["name"].split(" (")[0]))
+    # Direct labels at the curve ends, nudged apart when two ends sit close together.
+    last_y = None
+    shift = 0
+    for y, x, name in sorted(ends, reverse=True):
+        shift = shift - 11 if last_y is not None and last_y - y < 0.04 else 0
+        last_y = y
+        ax.annotate(
+            name,
+            (x, y),
+            xytext=(4, shift),
+            textcoords="offset points",
+            fontsize=8,
+            color=INK2,
+            va="center",
+        )
     ax.axvline(tpr_target, color=AXIS, linewidth=1, linestyle="--")
     ax.text(tpr_target, 0.02, f" TPR {tpr_target:g}", color=INK2, fontsize=8, va="bottom")
     ax.set_xlim(0, 1.05)
