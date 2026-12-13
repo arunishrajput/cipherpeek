@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from pydantic import BaseModel, ConfigDict
 
 from cipherpeek.common.paths import configs_dir
 
@@ -18,3 +19,9 @@ def load_yaml(name_or_path: str | Path) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise ValueError(f"{p}: expected a YAML mapping at the top level")
     return data
+
+
+class StrictModel(BaseModel):
+    """Base for config schemas: unknown keys are errors and loaded configs are immutable."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)

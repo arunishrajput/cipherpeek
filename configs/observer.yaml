@@ -1,0 +1,15 @@
+# CipherPeek observer configuration (docs/ARCHITECTURE.md §7–§10, docs/THREAT_MODEL.md §5).
+# Every value here is a protocol constant, a configured default or a tunable, never a measured result.
+# The capture section repeats tunnel addresses from configs/tunnel.yaml, because the observer may not
+# import the tunnel package; tests/unit/test_observer_config.py keeps the two files in sync.
+
+capture:
+  tunnel_subnet: 10.77.0.0/24  # the capture iface is the one routing this subnet (tunnelnet)
+  client_ip: 10.77.0.10        # used only inside the capture parser to derive direction
+  exit_ip: 10.77.0.20          # BPF: tcp and host <exit_ip> and port <tunnel_port>
+  tunnel_port: 8443
+  snaplen: 96                  # bytes per packet copied into the capture process: headers only
+  kernel_buffer_mib: 32        # dumpcap -B: absorbs bursts while the parser catches up
+  queue_max_events: 200000     # parsed events waiting for the pipeline; overflow is counted, not blocked
+  start_timeout_s: 10          # dumpcap must report "Capturing on" within this
+  stop_timeout_s: 5            # wait this long for dumpcap/tshark to exit before killing them
