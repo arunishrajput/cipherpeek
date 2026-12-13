@@ -198,14 +198,30 @@ mux (real frames) ──► Shaper.send ──► policy.shape(frame) → wire f
 - **BO_live** = (wire − real) / real over both directions between a visit's launch and close (EXPERIMENTS §3.4). It counts padding and PAD frames. The extra chunk headers from splitting count as real. Offline BO from the traces (Exp 2) includes everything.
 - Offline BO/TO come from stored traces and page-load times (`cipherpeek eval exp2` → `results/exp2/overhead_m1.json`).
 
-### 6.6 Mode 2 — Chameleon-inspired morphing (sketch; finalized in ADR-007, P8)
-- **Representation:** traces as burst sequences (runs of the same direction, with byte counts and timing).
-- **Anonymity sets:** the 12 monitored sites are grouped into sets of size **K** (look-alikes together, to minimise overhead).
-- **Templates:** for each set, a pool of **P** target templates built from *our own* Mode 0 traces. Each is a supersequence that dominates its members, with randomized many-to-many mapping in the spirit of Chameleon.
-- **Radix trie** over normalized packet-direction prefixes. As the first packets of a page load go out, the client narrows the candidate templates, picks one, and sends `CONTROL{op:"template", id}` to the exit. Each end then shapes its own direction toward the template. This is the same mechanism Chameleon uses to synchronize pluggable-transport endpoints, adapted to our HTTPS tunnel.
-- **Overflow:** if real data outgrows the template, the flow continues with a regularized tail (constant-size frames at a fixed rate until idle).
-- **Knobs:** `K`, pool size `P`, delay budget. These are swept offline in a simulator (results labelled SIMULATED), and 2–3 chosen operating points are then run live (labelled LIVE) (ADR-008).
-- **Honest leakage:** template choice depends on early traffic, so the *set* can leak. We claim only "≈1/K within a set" and measure set-level accuracy (`THREAT_MODEL.md` §7).
+### 6.6 Mode 2 — Chameleon-inspired morphing (P8 design, ADR-007; live in P9)
+**Name:** Chameleon-inspired many-to-many morphing with radix-trie template synchronisation, adapted from Tor pluggable transports to our HTTPS tunnel (`RESEARCH.md` §4).
+
+- **Cells.** Every Mode 2 frame is a cell: a 1426 B frame, i.e. a 1448 B TLS record and one full TCP segment (`configs/mode2.yaml` `cell_wire`). The observer sees equal-size packets only.
+- **Slot schedules.** Each end keeps a slot clock (`slot_ms`, 50) from the page load's start, the first real data after idle. At each slot start it writes `max(plan[k], forced)` cells for its own direction (client: up, exit: down), filled first-in first-out with queued real bytes and padded otherwise (`cipherpeek.morph.engine`):
+  - **forced** cells carry queued bytes that would otherwise wait longer than the delay budget D. That is the accounted overflow, and no real byte waits longer than D;
+  - after the plan ends, any further real data runs on the **regularized tail**: `tail.rate_hz` cells per second per direction, then padding up to a multiple of `tail.quantum` cells;
+  - an end keeps playing its template to the end even after its real data is done (full-template morphing).
+- **Demand.** A trace's demand in slot k is ceil(bytes of the previous D/slot slots / (D/slot × cell)) (`cipherpeek.morph.bursts.demand`). Sending at least that many cells every slot meets the deadline D.
+- **Anonymity sets** (`artifacts/mode2/sets_K<k>.json`, `results/exp3_sim/sets.json`). This is the exhaustive minimum over equal partitions of the 12 monitored sites of the mean relative padding of each set's template, costed at `sets.delay_ms` / `sets.quantile` (`cipherpeek.morph.sets`, `cipherpeek mode2 sets`).
+- **Templates** (`artifacts/mode2/templates_<config_id>.json`, `cipherpeek mode2 build`):
+  - In each set, every member's traces are dealt at random (seeded) into P subsets.
+  - Template `s<set>p<p>` is the per-slot `quantile` of the demand of its subset, per direction, from slot 0. It is shared by all K sites of the set (many-to-many).
+  - The book also holds the global schedule and the trie keys, and carries set indices only, never site names.
+  - `config_id` = sha256 of {algo, params, m0 data hash}, so a book is named by what made it.
+- **Routing** (user decision 2026-12-14, ADR-007 point 6):
+  - **destination**: for a site in the book, the client takes that site's set (it knows the destination from SOCKS; never on the wire) and draws a template of the set at random. Both ends follow the template from slot 0;
+  - **trie** (the fallback for sites not in the book): every such load follows the global schedule (the per-slot quantile over all sites) until `decide_ms`. Then the client looks up its view of the real traffic so far in the **radix trie** (`cipherpeek.morph.trie`):
+    - the key is direction runs normalized to `direction × (1 + log2 byte bucket)`;
+    - lookup takes the deepest node with ≥ `min_support` training traces;
+    - the template is drawn in proportion to its support there, seeded by (seed, session nonce).
+- **Sync (P9).** The client sends `CONTROL{op:"template", id, session}`. The exit applies the template to its down direction from the same slot index on its own clock.
+- **Knobs:** K (set size), P (templates per set), D (delay budget), template coverage `quantile`. They are swept offline (SIMULATED, `cipherpeek eval exp3-sim` → `results/exp3_sim/pareto.{json,png}`), and the chosen operating points are in `configs/mode2_points.yaml` (task 8.10). Validity of the simulator: Mode 1 simulated vs live (`results/exp3_sim/sim_validity.json`).
+- **What leaks (measured, `THREAT_MODEL.md` §7):** the template, and so the set; forced cells, which mirror the site's own excess traffic; and the tail. We claim only ≈ 1/K within a set, and report set-level and within-set accuracy.
 
 ## 7. Capture path (P2 — final, ADR-003, ADR-005)
 - The observer container shares the client's network namespace (`network_mode: service:client`) and captures on the **tunnelnet interface only**, found by subnet in `/proc/net/route` (`cipherpeek.capture.iface`). Its root filesystem is read-only, `/tmp` is a RAM tmpfs and the only writable mount is `data/`, so a capture file can't be persisted anywhere.
@@ -401,9 +417,10 @@ Host-side package `cipherpeek.collector` (CLI `cipherpeek collect …` / `cipher
 | `configs/collector.yaml` | browser flags/prefs, timeouts, dwell, quality thresholds, rounds, seeds | P3 |
 | `configs/models.yaml` | `early_n`, seeds, search budget + metrics, algorithms + search spaces (the feature set itself is versioned code) | P4 |
 | `configs/live.yaml` | `(mode_tag, attacker, algo)` → final + early model ids, written by `cipherpeek train`; thresholds and early n come from model meta | P4 (P5 reads it) |
-| `configs/experiments.yaml` | experiment definitions: data selectors, algorithms, variants, figure options; P5: `parity` (selector, models, pre-registered flag rule) and `live_e2e` (model, visits, NFR-1 target); P6: `baselines.page_load` (the TO reference selector); P7: `exp2` (m0 + Mode 1 selectors, algos), `size_hist` | P4 (P5, P6, P7) |
+| `configs/experiments.yaml` | experiment definitions: data selectors, algorithms, variants, figure options; P5: `parity` (selector, models, pre-registered flag rule) and `live_e2e` (model, visits, NFR-1 target); P6: `baselines.page_load` (the TO reference selector); P7: `exp2` (m0 + Mode 1 selectors, algos), `size_hist`; P8: `sim_validity`, `exp3_sim` (grid K × P × delay × coverage, ablations, the demo delay limit) | P4 (P5, P6, P7, P8) |
 | `configs/console.yaml` | console bind + dist + playlist dir, stack endpoints, UI stream rates/limits (P7: `close_burst_window_s`), UI settings, the TO baseline path, results-view cards (file + JSON pointers) | P6 (P7) |
-| `configs/mode2_points.yaml` | chosen Mode 2 operating points | P8 |
+| `configs/mode2.yaml` | Mode 2 design parameters (cell, slot, coverage, trie prefix, tail, routing, seed, set costing; ADR-007) | P8 |
+| `configs/mode2_points.yaml` | chosen Mode 2 operating points, written by `cipherpeek eval exp3-sim` (rule in EXPERIMENTS §4) | P8 |
 
 ## 17. Repository layout
 ```
@@ -426,7 +443,8 @@ cipherpeek/
 │   ├── collector/                    # browser launcher, visit, quality, rounds, leakcheck, report/pack, demo
 │   ├── features/                     # tabular, sequence, truncate
 │   ├── models/                       # dataset, cv, train, registry
-│   ├── eval/                         # exp1..exp5, sizes (P7 histogram), latency, parity, live_e2e, baselines, simulate_mode2, plots, report
+│   ├── morph/                        # P8 Mode 2 design: bursts/demand, radix trie, slot engine, sets, template books (operator-side)
+│   ├── eval/                         # exp1..exp5, sizes (P7 histogram), latency, parity, live_e2e, baselines, simulate (P8), exp3_sim (P8), plots, report
 │   └── console/                      # aggregator, api, demo-visit bridge
 ├── dashboard/web/                    # React + Vite + TS (dist/ gitignored)
 ├── tests/{unit,threat_model,integration,live}/
@@ -434,7 +452,7 @@ cipherpeek/
 ├── results/                          # committed JSON + PNG outputs
 ├── data/  artifacts/  certs/         # gitignored
 ```
-Import rules (enforced by `tests/threat_model/test_import_boundaries.py`): `features`, `models` and `observer` never import `tunnel`, `collector` or `console`. `console` imports only `common` and `collector` and talks to the stack over HTTP/WS (`tests/threat_model/test_console_label_free.py`). Only `capture` touches tshark output, IP fields or capture tools, and its public API returns `PacketEvent` only.
+Import rules (enforced by `tests/threat_model/test_import_boundaries.py`): `features`, `models` and `observer` never import `tunnel`, `collector`, `console` or `morph` (P8). `console` imports only `common` and `collector` and talks to the stack over HTTP/WS (`tests/threat_model/test_console_label_free.py`). Only `capture` touches tshark output, IP fields or capture tools, and its public API returns `PacketEvent` only.
 
 ## 18. Tech stack
 Python 3.12 (uv-managed) · asyncio + `ssl` (TLS 1.3) · FastAPI + uvicorn + websockets · pydantic · numpy · pandas · pyarrow · scikit-learn · xgboost · joblib · matplotlib · playwright (Chromium) · typer · pyyaml · httpx · pytest + pytest-asyncio + hypothesis · ruff · Docker Desktop + Compose v2 · tcpdump + tshark · React + Vite + TypeScript (dashboard) · PyTorch (stretch S1). Exact versions are pinned in `uv.lock` and `package-lock.json`.

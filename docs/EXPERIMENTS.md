@@ -80,7 +80,17 @@ Let S(s) be the anonymity set of the true site s, with |S| = K.
 ## 4. Simulation rules (SIMULATED)
 - The simulator only adds padding, PAD packets and delay to recorded **m0** traces, and respects the delay budget. Its property tests guarantee that real data is never dropped or reordered.
 - Simulator validity is checked by simulating **Mode 1** and comparing against **live** Mode 1 results (`results/exp3_sim/sim_validity.json`). The gap is reported next to every SIMULATED claim.
-- **Operating-point rule (P8):** from the SIMULATED Pareto front of (within-set accuracy, BO), pick (a) the knee (the point with maximum distance from the line between the extremes), (b) the lowest-BO point on the front, and (c) the most private point whose delay budget is still demo-acceptable. Each choice is justified in `configs/mode2_points.yaml`.
+- **Operating-point rule (P8):** from the SIMULATED Pareto front, pick (a) the knee (the point with maximum distance from the line between the extremes), (b) the lowest-BO point on the front, and (c) the most private point whose delay budget is still demo-acceptable. Each choice is justified in `configs/mode2_points.yaml`.
+  - *Refined in P8, before the sweep ran (ADR-007):* the front is (mean BO over sites, **overall 12-way top-1** of the strongest retrained attacker). Within-set accuracy is relative to 1/K, so it can't be compared across K; it is reported beside every point.
+  - The knee is computed with both axes scaled to the front's range.
+  - "Demo-acceptable" = `exp3_sim.demo_max_delay_ms` (500 ms), fixed in `configs/experiments.yaml` before the sweep.
+- **As built (P8):**
+  - `cipherpeek eval sim-validity` → `results/exp3_sim/sim_validity.json`: Mode 1 simulated on the m0 traces vs the live Mode 1 dataset, with the same attackers. It covers aware LORO on each, zero-shot from m0 on each, trained on sim / tested on live and the reverse, and per-site traffic changes vs m0.
+  - `cipherpeek eval exp3-sim` → `results/exp3_sim/pareto.{json,png}` + `configs/mode2_points.yaml`:
+    - every m0 monitored trace is shaped with a Mode 2 book built without its own round;
+    - the attacker (RF and XGB, nested LORO; the higher mean top-1 is the point's attacker) is retrained on the simulated traces;
+    - finished points are cached in `artifacts/exp3_sim/` (resumable).
+  - The simulator's approximations are listed in every file (`cipherpeek.eval.simulate.APPROXIMATIONS`). The main ones: packets not frames; open loop, so the simulated TO is a lower bound; destination routing uses the site label as the live client uses the destination.
 
 ## 5. Attacker strength
 - RF and XGBoost (core); DF-style CNN (S1).
@@ -146,6 +156,9 @@ Let S(s) be the anonymity set of the true site s, with |S| = K.
 
 ## Exp 3 — Does morphing hold against a retrained attacker, and at what cost? (Mode 2)
 - **SIMULATED sweep (P8):** K ∈ {2, 3, 4, 6} × pool P ∈ {1, 2, 4} × delay budgets (config). For each config: within-set accuracy vs 1/K, set-level accuracy, overall top-1, BO, simulated TO → `results/exp3_sim/pareto.{json,png}`, plus `sim_validity.json`.
+  - *As built:* the grid also crosses the template coverage `quantile` ∈ {0.9, 1.0}, added with the destination-routing decision (ADR-007).
+  - Ablations at K=3, P=2, D=250 ms, coverage 1.0: every load routed by the trie (with the decision at 500 and at 1000 ms), and coverage 0.75.
+  - Every point also reports the forced- and tail-cell shares, the share of traces routed to their own set, the max delay, and the open-loop TO.
 - **LIVE validation (P9):** for the 2–3 chosen operating points, the same metrics measured on live `m2-<cfg>` traces with a defense-aware attacker (LORO), plus a sim-vs-live comparison → `results/exp3/metrics.json`, `pareto_live_vs_sim.png`, `within_set_vs_chance.png`.
 
 ## Exp 4 — Monitored vs background browsing (open world, Mode 0)

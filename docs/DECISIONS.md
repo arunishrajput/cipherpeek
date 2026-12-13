@@ -100,7 +100,7 @@
   - **What our m0 traces showed** (terminal-only calibration before any design was fixed, not saved):
     - A visit's timing jitters a lot from one visit of the same site to the next. A time-slot template that dominates *every* member trace costs about 3–12× the real bytes even for a set of one site.
     - Dominating each *slot* for a quantile of the members' demand costs about 1×, with a share of overflow cells.
-    - Early traffic predicts the eventual anonymity set poorly: within the first second, exact-prefix and kNN routing found the right set for roughly 40–70 % of held-out traces.
+    - Early traffic predicts the eventual anonymity set poorly: within the first second, exact-prefix and kNN routing found the right set for roughly 40–70 % of held-out traces, depending on K (chance 17–50 %).
     - The semantic `group_hint` sets (lang / distro / code / reference) would need roughly 10× the padding of traffic-based sets.
 - **Decision** (Mode 2 = "**Chameleon-inspired many-to-many morphing with radix-trie template synchronisation**"):
   1. **Cells, not packets.** In Mode 2 every frame the shaper writes is a *cell*: a 1426 B frame, i.e. a 1448 B TLS record that fills one TCP segment. This applies to DATA chunks, PAD and CONTROL alike. The observer sees only counts and times of equal-size packets. (Tor cells → our frames.)
@@ -111,16 +111,21 @@
      - In each set, every member site's traces are dealt at random (seeded) into P subsets.
      - Template (set, p) is the per-slot `quantile` (method "higher") of the demand of the traces in subset p, per direction.
      - Each template is shared by all K sites of its set, and each site maps to P templates.
-     - Every template slot covers at least the `quantile` share of its members' demand. The share of member traces dominated in *every* slot is reported, not assumed. This refines the plan's "dominating ≥ a quantile of member traces" (BUILD_PLAN 8.4), which was too expensive on our traces (see Context).
-  6. **Global prefix phase, then one decision.**
-     - For the first `decide_ms` every page load follows one global schedule: the per-slot quantile over all sites' traces, shared by everyone, as in Lightening's global parameters.
-     - At `decide_ms` the client looks up its view of the real traffic so far in the trie. That view is its own real up bytes plus the real down bytes the exit has delivered. It then picks a template and tells the exit with `CONTROL{op:"template"}` (P9).
-     - The decision time is fixed, so it leaks nothing. This is Lightening's single-shot rule.
-  7. **Radix trie over normalized direction prefixes.**
+     - Every template slot covers at least the `quantile` share of its members' demand. With `quantile` 1.0 (the default) every training trace is dominated in every slot. The share of member traces dominated in *every* slot is reported, not assumed.
+     - This refines the plan's "dominating ≥ a quantile of member traces" (BUILD_PLAN 8.4). A per-trace quantile was too expensive on our traces (see Context).
+     - Coverage is a sweep knob (0.9 / 1.0). Probes under destination routing showed that the forced cells of a lower coverage mirror the site's own traffic: coverage 0.75 → within-set 0.947, coverage 0.9 → 0.81, coverage 1.0 → 0.333 = 1/K, at roughly 1.5× / 3.5× / 9–12× bandwidth (terminal probes, K = 3, P = 1).
+  6. **Routing: by destination, with the trie as the fallback.** *User decision, 2026-12-14, after the probes below.*
+     - The client already knows which site it is connecting to: the SOCKS5 CONNECT carries the hostname, and the hostname never goes on the wire.
+     - For a site in the book, the client takes that site's anonymity set and draws one of its P templates at random, seeded by (`seed`, session nonce): many-to-many. The load follows the template from slot 0 at both ends. The template id travels to the exit in `CONTROL{op:"template"}` (P9).
+     - For a site **not** in the book (background browsing), the client can't name a set. Every such load follows one **global schedule** for `decide_ms`: the per-slot quantile over all sites' traces, as in Lightening's global parameters. At `decide_ms` the **radix trie** picks the template from the client's view of the real traffic so far: its own real up bytes plus the real down bytes the exit has delivered. The decision time is fixed, so it leaks nothing (Lightening's single-shot rule).
+     - Why not the trie for every load (the plan's mechanism): on our m0 traces, early prefixes predict the anonymity set poorly. Exact-prefix and kNN routing within the first second found the right set for roughly 30–40 % of held-out traces at K = 3 (chance 25 %).
+       - The only strong prefix signal was the exact size of the client's first packet, which encodes the destination hostname's length: 67–75 % site accuracy at most. Any byte quantization destroyed it.
+       - In the simulator at K = 3, P = 2, D = 250 ms, coverage 0.75, trie routing sent 32 % of traces to their own set. The retrained attacker reached top-1 0.650 (within-set 0.794 vs 1/3) at a bandwidth overhead of 5.38. Routing by destination gave top-1 0.947 at 1.53.
+       - These are terminal probes of the simulator before this decision; the sweep re-measures every configuration, including `routing: trie` as an ablation.
+  7. **Radix trie over normalized direction prefixes** (the fallback router).
      - The key is the client view as direction runs, each normalized to a symbol `direction × (1 + log2 byte bucket)` (`prefix.base_bytes`, `max_bucket`), with at most `prefix.symbols` symbols. Byte buckets replace Chameleon's packet counts, because our packets aren't fixed-size and TCP splits frames.
      - Each training trace inserts its key with its template id. Subtrees with fewer than `min_support` traces are pruned.
-     - Lookup takes the deepest supported node. The template is drawn in proportion to its support there, from an RNG seeded by (`seed`, session nonce). Ambiguous prefixes therefore mix templates across sets, as Chameleon's random choice among candidates does.
-     - `routing: oracle` (the true set, template uniform) exists only in the simulator. It is an ablation that shows what routing errors cost.
+     - Lookup takes the deepest supported node, and the template is drawn in proportion to its support there. Ambiguous prefixes therefore mix templates across sets, as Chameleon's random choice among candidates does.
   8. **Overflow is accounted, never dropped.**
      - If queued real bytes would exceed D, the end sends extra cells at once ("forced" cells). This leaks the excess, and the leak is counted.
      - After the template's last slot, any further real data runs on the **regularized tail**: constant-size cells at `tail.rate_hz` per direction while data is queued, then padded up to a multiple of `tail.quantum` cells (Tamaraw-style).
@@ -137,10 +142,12 @@
         - cells → fixed-size frames;
         - direction-only prefixes → byte-bucketed direction runs;
         - Chameleon's implicit dummy-packet signal → an explicit CONTROL message inside TLS;
+        - trie routing of every load → routing by destination for sites in the book, the trie for the rest (point 6);
         - HiLoD candidate selection and trace mutation → not used: our targets are per-set quantile schedules, not single traces.
 - **Simulation protocol (ADR-008, `cipherpeek.eval.simulate`):**
   - Mode 2 is applied to recorded m0 traces.
   - Every trace is shaped with a template book (global schedule, templates, trie) built **without its own round**, so every simulated trace is new to the defense, as in live use. Sets come from all rounds (point 4 reports their stability).
+  - Destination routing uses the trace's site label, standing in for the destination the live client connects to. The attacker never sees it.
   - Approximations, all stated in the result files:
     - real bytes are counted in m0 payload bytes (Mode 2's cell headers are ignored);
     - the m0 arrival times are fixed (open loop), so a delayed request doesn't delay its response, and the simulated TO is a lower bound;
@@ -153,6 +160,8 @@
   - Each end needs a slot timer and a release queue (P9). That gives the first non-zero shaping delay (≤ D) and a `template` CONTROL op.
   - The template book's id goes into the Mode 2 config id, so traffic shaped by a different book gets a different mode tag.
   - What leaks, and is measured: the chosen template (≈ the set), forced cells, and the tail.
+  - A load to a site in the book starts on a set template, and a load to any other site starts on the global schedule. An observer can tell the two apart. Since the book is public (Kerckhoffs), that reveals "one of the book's sites", which matters in the open world (`THREAT_MODEL.md` §7). Exp 3 is closed world.
+  - P9 needs a destination → set table at the client, built from `configs/sites.yaml` (operator-side; the book itself carries set indices only).
 - **Evidence:** filled in during P8 (`results/exp3_sim/`).
 
 ## ADR-008 — Mode 2 evaluation: offline simulator sweep (SIMULATED) + live validation (LIVE)
