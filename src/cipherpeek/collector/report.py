@@ -217,7 +217,7 @@ def figures(report: dict[str, Any], recs: list[IndexRecord], out_dir: Path, tag:
     m = np.array([[x["ok_per_round"].get(r, 0) for r in rounds] for x in sites])
     top = max(int(m.max()), 1)
     bounds = np.linspace(0, top + 1, len(SEQ_BLUES) + 1)
-    fig, ax = plt.subplots(figsize=(1.6 + 0.8 * len(rounds), 0.9 + 0.26 * len(sites)))
+    fig, ax = plt.subplots(figsize=(max(6.5, 2.5 + 0.8 * len(rounds)), 0.9 + 0.26 * len(sites)))
     ax.imshow(
         m, cmap=ListedColormap(SEQ_BLUES), norm=BoundaryNorm(bounds, len(SEQ_BLUES)), aspect="auto"
     )
