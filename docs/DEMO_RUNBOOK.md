@@ -1,6 +1,6 @@
 # CipherPeek — Demo Runbook
 
-> **Status: DRAFT.** Written from the brief (§2, §9, §10) during planning. Act 1 has the real UI steps since Phase 6 (rehearsed from the dashboard: `results/phase6/act1_rehearsal.json`); Phases 7 and 9 add Acts 2/3; Phase 11 finalizes it after a cold-start dry run.
+> **Status: DRAFT.** Written from the brief (§2, §9, §10) during planning. Act 1 has the real UI steps since Phase 6 (rehearsed from the dashboard: `results/phase6/act1_rehearsal.json`), Act 2 since Phase 7 (`results/phase7/act2_rehearsal.json`); Phase 9 adds Act 3; Phase 11 finalizes it after a cold-start dry run.
 > Every Q&A answer below must be **re-checked against what was actually built** before the expo (checkboxes in §6).
 
 ## 1. Before the demo (night before)
@@ -27,6 +27,18 @@
 5. **Ground truth** (grey chip) is the operator's knowledge, never sent to the observer. Say so if asked.
 6. BO shows 0.0 % in Mode 0 (no shaping by construction). TO compares this load with the site's median during collection, and in Mode 0 its caption says it is only site/network variation.
 7. Wait for the final verdict before the next pick. In the rehearsal it came 7.35–13.39 s after the click.
+
+### Act 2 on the dashboard (P7)
+Nothing is restarted: the browser, tunnel, observer and console keep running throughout.
+1. **2a.** With **Attacker: Baseline** still selected, click **Tunnel mode → 1 · Padding**. The label reads "exit syncing…" for a moment, until the exit has acknowledged. From now on every packet is one of three sizes, and random dummy packets fill the load while data flows.
+2. The judge picks a site, exactly as in Act 1. On the waveform, bars now come in three fixed heights. The verdict panel shows what the **Mode 0-trained** attacker makes of padded traffic (its model line reads `baseline attacker (m0)`).
+3. Point at the gauges:
+   - **BO** is the padding and dummy bytes over real data for this load (client counters).
+   - **TO** compares the load time with the site's Mode 0 median; its caption says it includes site/network variation.
+   - **Shaping delay** reads 0 ms: Mode 1 never holds a packet back.
+4. **2b.** Click **Attacker → Defense-aware**. It enables itself once a model trained on this exact Mode 1 configuration (`m1-<config_id>`) is loaded. The judge picks again, ideally the same site.
+5. After each visit, the browser's own close burst may show up as a short extra segment labelled **"browser close"** on the waveform. It never replaces the page's verdict (ADR-016).
+6. Switching back to **0 · Off** with the defense-aware attacker selected moves the observer back to the baseline model, because in Mode 0 the baseline *is* the attacker trained on that traffic.
 
 ## 3. The 3-minute script
 | Time | Act | Operator does | Say (short) |

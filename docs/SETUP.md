@@ -133,6 +133,17 @@ GitHub refuses to start Actions jobs on private repos while the account has a fa
 - **After this phase, `make up` once:** the client's `/status` gained `supported_modes` (the image must be rebuilt for the dashboard's mode buttons to read it; until then the console assumes the current mode only).
 - **Screenshots:** `uv run python scripts/dashboard_screens.py` (stack up, internet, ~3 min; two headed visits) rewrites `docs/screenshots/p6-*.png`; `--act1 github,rust,debian` repeats the Act 1 rehearsal → `results/phase6/act1_rehearsal.json`.
 
+### Phase 7 notes (2026-12-13)
+- **No new tools or dependencies.** The shaper, policies and CONTROL messages are pure Python in the existing package.
+- **Mode switching:**
+  - by hand, `curl -s -XPUT 127.0.0.1:7001/mode -H 'content-type: application/json' -d '{"mode":1}'` switches both tunnel ends live (`{"mode":0}` switches back);
+  - `curl -s 127.0.0.1:7001/status` shows `mode_client`, `mode_exit`, `mode_tag` and `synced`;
+  - the dashboard's **Tunnel mode** buttons do the same.
+- **Every session starts in Mode 0.** After `make up`, a restart or a reconnect, the tunnel is in Mode 0 unless the client is told otherwise. The client re-applies its own mode after a reconnect. A `collect run` with an `m1-…` tag switches the tunnel itself.
+- **Changing `configs/tunnel.yaml` → `shaping.mode1`, or Mode 1's code (bump `Mode1NaivePadding.ALGO`), creates a new mode tag.** Run `make up` so both ends get it. Collect and train under the new tag; old Mode 1 models no longer match.
+- **Integration tests switch modes:** `tests/integration/test_mode_switching.py` puts the tunnel back in Mode 0 when it finishes. Don't run them during a collection.
+- **Mode 0 regression evidence:** `uv run python scripts/shaper_regression.py capture --label pre-a|pre-b|post` + `… compare` (needs the test origin) → `results/phase7/mode0_regression.json`.
+
 ## 5. Fresh-machine quickstart (finalized in Phase 11)
 ```bash
 # prerequisites: Docker Desktop running, gh logged in
