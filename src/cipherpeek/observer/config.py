@@ -7,6 +7,7 @@ from pydantic import Field
 
 from cipherpeek.capture.config import CaptureConfig
 from cipherpeek.common.config import StrictModel, load_yaml
+from cipherpeek.observer.segmenter import SegmenterConfig
 
 
 class ServiceConfig(StrictModel):
@@ -17,6 +18,7 @@ class ServiceConfig(StrictModel):
 
 class ObserverConfig(StrictModel):
     capture: CaptureConfig
+    segmenter: SegmenterConfig
     service: ServiceConfig
 
 

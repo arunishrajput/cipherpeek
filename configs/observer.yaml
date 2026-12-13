@@ -14,6 +14,12 @@ capture:
   start_timeout_s: 10          # dumpcap must report "Capturing on" within this
   stop_timeout_s: 5            # wait this long for dumpcap/tshark to exit before killing them
 
+segmenter:                     # ADR-004. Changing any value changes segmenter_version(), invalidating models
+  idle_gap_s: 2.0              # silence that ends one page load and arms the next (P2 initial default)
+  max_trace_s: 30              # cap: a segment never spans more than this from its first packet
+  max_packets: 20000           # cap: a segment never holds more packets than this
+  min_packets: 50              # segments with fewer packets are discarded as noise
+
 service:
   host: 0.0.0.0                # inside the client netns; compose publishes it on 127.0.0.1 only
   port: 7002
