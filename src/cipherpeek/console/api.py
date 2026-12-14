@@ -6,6 +6,10 @@ POST /api/visit        {site_id}: open it in the shared headed launcher (one at 
 POST /api/mode         {mode}: forwarded to the client (PUT /mode)
 POST /api/attacker     {attacker: baseline|aware, algo?}: forwarded to the observer (POST /model)
 POST /api/source       {kind: live} | {kind: replay, playlist, speed?, loop?}: to the observer
+POST /api/act          {act_id, speed?}: an act preset (configs/demo.yaml). Live: tunnel mode +
+                       attacker. Replay: attacker + that act's playlist (task 11.5)
+POST /api/reset        back to the Act 1 start: live source if possible, mode 0, baseline;
+                       clears the dashboard's history and last visit (the next judge)
 GET  /api/playlists    replay playlists on disk (names only)
 GET  /api/results      results-view cards, read from results/ now
 GET  /api/results/index results/index.json (every figure + label + provenance), 404 until make eval
@@ -25,6 +29,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, PositiveFloat
 
 from cipherpeek.collector.config import SitesConfig
+from cipherpeek.console.acts import DemoConfig, load_demo_config
 from cipherpeek.console.config import ConsoleConfig
 from cipherpeek.console.hub import Hub
 from cipherpeek.console.links import Control, ControlError
@@ -58,6 +63,11 @@ class AttackerBody(_Body):
     algo: str | None = None
 
 
+class ActBody(_Body):
+    act_id: str
+    speed: PositiveFloat | None = None
+
+
 class SourceBody(_Body):
     kind: Literal["live", "replay"]
     playlist: str | None = None
@@ -85,7 +95,9 @@ def create_console_app(
     worker: VisitWorker,
     sites: SitesConfig,
     root: Path,
+    demo: DemoConfig | None = None,
 ) -> FastAPI:
+    demo = demo or load_demo_config()
     app = FastAPI(title="CipherPeek console", docs_url=None, redoc_url=None, openapi_url=None)
     by_id = {s.id: s for s in sites.sites}
     pdir = root / cfg.service.playlist_dir
@@ -102,6 +114,7 @@ def create_console_app(
             "ui": cfg.ui.model_dump(),
             "sites": site_list(sites),
             "attackers": list(ATTACKERS),
+            "acts": [a.model_dump() for a in demo.acts],
             "status": hub.status_message(),
         }
 
@@ -169,6 +182,58 @@ def create_console_app(
         if body.speed is not None:
             req["speed"] = body.speed
         return await forward(control.set_source(req))
+
+    @app.post("/api/act")
+    async def act(body: ActBody) -> dict[str, Any]:
+        """One click per act. Live: switch the tunnel (the client's own mode tag picks the aware
+        model). Replay: the act's playlist against the act's attacker (the model first, so the
+        first replayed trace already meets it)."""
+        try:
+            a = demo.act(body.act_id)
+        except KeyError as exc:
+            raise HTTPException(404, f"unknown act {body.act_id!r}") from exc
+        if hub.visit_busy():
+            raise HTTPException(409, "a visit is running: wait for its final verdict")
+        obs = hub.components["observer"].data
+        if obs is None:
+            raise HTTPException(503, "the observer is unreachable; start the stack (make up)")
+        out: dict[str, Any] = {"act": a.id}
+        if obs.get("source") == "live":
+            client = hub.components["client"].data
+            if client is None:
+                raise HTTPException(503, "the tunnel client is unreachable (make up)")
+            tag = client.get("mode_tag") or f"m{client.get('mode')}"
+            if client.get("mode") != a.mode:
+                st = await forward(control.set_mode(a.mode))
+                tag = st.get("mode_tag") or f"m{a.mode}"
+            out["mode"] = a.mode
+            model_tag = attacker_mode_tag(a.attacker, tag)
+            out["model"] = await forward(control.set_model(model_tag, a.attacker, demo.algo))
+            return out
+        model_tag = attacker_mode_tag(a.attacker, a.mode_tag)
+        out["model"] = await forward(control.set_model(model_tag, a.attacker, demo.algo))
+        req: dict[str, Any] = {"kind": "replay", "playlist": a.playlist, "loop": False}
+        if body.speed is not None:
+            req["speed"] = body.speed
+        out["source"] = await forward(control.set_source(req))
+        return out
+
+    @app.post("/api/reset")
+    async def reset() -> dict[str, Any]:
+        if hub.visit_busy():
+            raise HTTPException(409, "a visit is running: wait for its final verdict")
+        out: dict[str, Any] = {}
+        obs = hub.components["observer"].data or {}
+        if obs.get("source") == "replay":
+            try:
+                out["source"] = await control.set_source({"kind": "live"})
+            except ControlError:
+                out["source"] = None  # host-only replay (rung C) has no live capture
+        if hub.components["client"].data is not None:
+            out["mode"] = (await forward(control.set_mode(0))).get("mode")
+        out["model"] = await forward(control.set_model("m0", "baseline", demo.algo))
+        hub.reset_view()
+        return out
 
     @app.get("/api/playlists")
     def get_playlists() -> list[str]:

@@ -36,6 +36,9 @@ export const api = {
   mode: (mode: number) => call<{ mode: number }>("POST", "/api/mode", { mode }),
   attacker: (attacker: string, algo?: string) =>
     call<unknown>("POST", "/api/attacker", algo ? { attacker, algo } : { attacker }),
+  act: (act_id: string, speed?: number) =>
+    call<unknown>("POST", "/api/act", speed ? { act_id, speed } : { act_id }),
+  reset: () => call<unknown>("POST", "/api/reset"),
   source: (body: { kind: "live" } | { kind: "replay"; playlist: string; speed?: number; loop?: boolean }) =>
     call<unknown>("POST", "/api/source", body),
 };

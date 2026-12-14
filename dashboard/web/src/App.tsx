@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Acts } from "./components/Acts";
 import { ControlStrip } from "./components/ControlStrip";
 import { Gauges } from "./components/Gauges";
 import { HealthBar } from "./components/HealthBar";
@@ -78,6 +79,7 @@ export function App() {
       ) : (
         <main className="live">
           <div className="ctl-wrap">
+            <Acts acts={cfg?.acts ?? []} status={status} model={s.model} visit={s.visit} onError={setCtlError} />
             <ControlStrip status={status} model={s.model} replaySpeeds={ui.replay_speeds} onError={setCtlError} />
             {ctlError && (
               <p className="ctl-error" role="alert">

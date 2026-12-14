@@ -801,7 +801,8 @@ select {
   background: var(--slate-2);
   border: 1px solid var(--rule);
   border-radius: var(--radius);
-  padding: 0.5rem 0.4rem;
+  padding: 0.7rem 0.4rem; /* a judge clicks these from the booth (task 11.5) */
+  font-size: 1.08rem;
   font-weight: 700;
   cursor: pointer;
   overflow: hidden;
@@ -1103,4 +1104,53 @@ select {
 }
 .mode2-line .ctl-label {
   margin-right: 0.4rem;
+}
+
+/* Act presets + reset (task 11.5): the kiosk's one-click acts, above the detailed controls */
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.4rem;
+}
+.acts > .ctl-label {
+  align-self: center;
+  margin-right: 0.35rem;
+}
+.act {
+  display: grid;
+  gap: 0.05rem;
+  min-width: 8.5rem;
+  padding: 0.3rem 0.75rem;
+  text-align: left;
+  background: var(--slate);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.act-label {
+  font-weight: 700;
+}
+.act-title {
+  font-size: 0.78rem;
+  color: var(--mute);
+}
+.act:hover:not(:disabled) {
+  border-color: var(--chalk);
+}
+.act.on {
+  background: var(--chalk);
+  border-color: var(--chalk);
+  color: var(--ink);
+}
+.act.on .act-title {
+  color: var(--slate-2);
+}
+.act:disabled {
+  color: var(--dim);
+  cursor: not-allowed;
+}
+.act-reset {
+  margin-left: auto;
+  align-self: center;
 }

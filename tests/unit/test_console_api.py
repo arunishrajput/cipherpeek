@@ -396,3 +396,96 @@ def test_worker_rebuilds_the_session_after_a_failure() -> None:
     stages = [e["stage"] for e in events]
     assert "error" in stages and stages.count("done") == 1
     assert events[-1]["n"] == 2
+
+
+# --- act presets + reset (task 11.5) ---------------------------------------------------------
+
+
+def act_env(tmp_path: Path, source: str = "live", client_mode: int | None = 0):
+    from cipherpeek.console.acts import load_demo_config
+
+    demo = load_demo_config()
+    m1 = next(a.mode_tag for a in demo.acts if a.mode == 1)
+    m2 = next(a.mode_tag for a in demo.acts if a.mode == 2)
+    stack = FakeStack(modes={0: "m0", 1: m1, 2: m2}, aware={m1, m2})
+    http = httpx.AsyncClient(transport=httpx.MockTransport(stack))
+    hub = Hub(CFG, lambda _t: None, None)
+    app = create_console_app(
+        CFG, hub, Control(CFG.endpoints, http), FakeWorker(), SITES, tmp_path, demo
+    )
+    hub.set_component("observer", observer_status(source), None)
+    if client_mode is not None:
+        tag = {0: "m0", 1: m1, 2: m2}[client_mode]
+        hub.set_component(
+            "client",
+            {
+                "mode": client_mode,
+                "mode_tag": tag,
+                "tunnel": {"state": "connected", "connects": 1},
+                "streams": {"active": 0},
+                "counters": {},
+            },
+            None,
+        )
+    return TestClient(app), hub, stack, demo
+
+
+def test_state_lists_the_acts(tmp_path: Path) -> None:
+    client, _hub, _stack, demo = act_env(tmp_path)
+    acts = client.get("/api/state").json()["acts"]
+    assert [a["id"] for a in acts] == [a.id for a in demo.acts]
+
+
+def test_live_act_switches_mode_then_the_attacker(tmp_path: Path) -> None:
+    client, _hub, stack, demo = act_env(tmp_path)
+    a = next(x for x in demo.acts if x.mode == 2 and x.attacker == "aware")
+    r = client.post("/api/act", json={"act_id": a.id})
+    assert r.status_code == 200
+    assert [(m, u.rsplit("/", 1)[1], b) for m, u, b in stack.requests] == [
+        ("PUT", "mode", {"mode": 2}),
+        ("POST", "model", {"mode_tag": a.mode_tag, "attacker": "aware", "algo": demo.algo}),
+    ]
+    assert client.post("/api/act", json={"act_id": "nope"}).status_code == 404
+
+
+def test_live_act_keeps_the_mode_when_it_already_matches(tmp_path: Path) -> None:
+    client, _hub, stack, demo = act_env(tmp_path, client_mode=1)
+    a = next(x for x in demo.acts if x.mode == 1 and x.attacker == "baseline")
+    assert client.post("/api/act", json={"act_id": a.id}).status_code == 200
+    assert [u.rsplit("/", 1)[1] for _m, u, _b in stack.requests] == ["model"]
+    assert stack.requests[0][2]["mode_tag"] == "m0"
+
+
+def test_replay_act_sets_the_model_then_plays_the_acts_playlist(tmp_path: Path) -> None:
+    # host-only replay (rung C): no tunnel client, yet the aware model comes from the act
+    client, _hub, stack, demo = act_env(tmp_path, source="replay", client_mode=None)
+    a = next(x for x in demo.acts if x.mode == 1 and x.attacker == "aware")
+    assert client.post("/api/act", json={"act_id": a.id, "speed": 2}).status_code == 200
+    (_m1, u1, b1), (_m2, u2, b2) = stack.requests
+    assert u1.endswith("/model") and b1["mode_tag"] == a.mode_tag
+    assert u2.endswith("/source")
+    assert b2 == {"kind": "replay", "playlist": a.playlist, "loop": False, "speed": 2.0}
+
+
+def test_act_and_reset_wait_for_a_running_visit(tmp_path: Path) -> None:
+    client, hub, _stack, demo = act_env(tmp_path)
+    hub.visit = {"visit_id": "v1", "stage": "launching"}
+    assert client.post("/api/act", json={"act_id": demo.acts[0].id}).status_code == 409
+    assert client.post("/api/reset").status_code == 409
+
+
+def test_reset_returns_to_act1_and_clears_the_view(tmp_path: Path) -> None:
+    client, hub, stack, demo = act_env(tmp_path, source="replay", client_mode=2)
+    hub.visit = {"visit_id": "v1", "stage": "done", "site_id": "python"}
+    hub.recent.append({"type": "segment_start", "seg_id": 1})
+    with client.websocket_connect("/ws") as ws:
+        ws.receive_json()  # snapshot
+        out = client.post("/api/reset").json()
+        assert ws.receive_json() == {"type": "reset"}
+    assert out["mode"] == 0 and out["model"]["attacker"] == "baseline"
+    assert [b for _m, _u, b in stack.requests] == [
+        {"kind": "live"},
+        {"mode": 0},
+        {"mode_tag": "m0", "attacker": "baseline", "algo": demo.algo},
+    ]
+    assert hub.visit is None and not hub.recent

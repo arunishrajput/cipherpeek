@@ -152,6 +152,14 @@ class Hub:
                 self.recent.append(m)
             self.broadcast(m)
 
+    def reset_view(self) -> None:
+        """The kiosk's reset (task 11.5): forget the shown history and the last visit, so the
+        next judge starts from an empty dashboard. The API refuses it while a visit runs."""
+        self.flush_packets()
+        self._reset_stream(self.source)
+        self.visit = None
+        self.broadcast({"type": "reset"})
+
     def _reset_stream(self, source: str | None) -> None:
         self.source = source
         self.history.clear(source)

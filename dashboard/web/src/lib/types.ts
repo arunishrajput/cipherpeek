@@ -214,7 +214,8 @@ export type Incoming =
   | ({ type: "model"; source: Source } & ModelPair)
   | { type: "source"; source: Source; kind: Source }
   | { type: "visit"; visit: Visit | null }
-  | { type: "observer_link"; connected: boolean; error: string | null };
+  | { type: "observer_link"; connected: boolean; error: string | null }
+  | { type: "reset" };
 
 export interface Site {
   id: string;
@@ -228,10 +229,22 @@ export interface UiConfig {
   replay_speeds: number[];
 }
 
+// An act preset (configs/demo.yaml, task 11.5).
+export interface Act {
+  id: string;
+  label: string;
+  title: string;
+  mode: number;
+  mode_tag: string;
+  attacker: "baseline" | "aware";
+  playlist: string;
+}
+
 export interface StateResponse {
   ui: UiConfig;
   sites: Site[];
   attackers: string[];
+  acts: Act[];
   status: Status;
 }
 
