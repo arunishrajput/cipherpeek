@@ -231,7 +231,7 @@ mux (real frames) ──► Shaper.send ──► policy.shape(frame) → wire f
   - **Points:** every point of `configs/mode2_points.yaml` with a book in `artifacts/mode2/` (mounted read-only into the client and exit) loads at start; `PUT /mode {"mode":2}` = the primary, `{"mode":2,"config_id":…}` = another, live. Tags: **`m2-794bb4c0`** (primary K3-P2-D500-q1), `m2-8a00befa` (K2-P4-D500-q0.9), `m2-3425320e` (K6-P4-D500-q1).
   - **Caps:** loads drawing the largest primary template (`s3p0`, ~21 200 cells) are cut by the observer at 20 000 packets and kept flagged `cap_hit` (unchanged segmenter, ADR-017 point 9).
   - Templates last up to ~25.6 s on the wire (full-template morphing), so a judge visit lasts at least that long.
-- **What leaks (measured, `THREAT_MODEL.md` §7):** the template, and so the set; forced cells, which mirror the site's own excess traffic; and the tail. We claim only ≈ 1/K within a set, and report set-level and within-set accuracy.
+- **What leaks (measured, `THREAT_MODEL.md` §7):** the template, and so the set; forced cells, which mirror the site's own excess traffic; and the tail. Simulated, within-set accuracy was ≈ 1/K; LIVE it is higher where a site's traffic outgrows its template (`results/exp3/metrics.json`, ADR-017 evidence). We report set-level and within-set accuracy for every point.
 
 ## 7. Capture path (P2 — final, ADR-003, ADR-005)
 - The observer container shares the client's network namespace (`network_mode: service:client`) and captures on the **tunnelnet interface only**, found by subnet in `/proc/net/route` (`cipherpeek.capture.iface`). Its root filesystem is read-only, `/tmp` is a RAM tmpfs and the only writable mount is `data/`, so a capture file can't be persisted anywhere.

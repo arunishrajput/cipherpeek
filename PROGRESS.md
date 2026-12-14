@@ -4,8 +4,8 @@
 > Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
 ## Current status
-- **Current phase:** 🟡 **Phase 9 — Mode 2 live in the tunnel + Exp 3** (started 2026-12-14). Resume from the first unticked task in `docs/BUILD_PLAN.md` → "Phase 9".
-- **User decisions (P9 kickoff):** the primary Mode 2 dataset includes the 20 unmonitored sites × 5 rounds × 1 visit (as in Mode 1).
+- **Current phase:** none in progress. Phase 9 is ✅ (2026-12-14).
+- **Next action:** start **Phase 10 — Evaluation harness + results write-up** (`docs/BUILD_PLAN.md` → "Phase 10").
 - **Last updated:** 2026-12-14 (Phase 9 session)
 
 ## Phase tracker
@@ -20,7 +20,7 @@
 | 6 | SOC dashboard | ✅ | `phase-06-done` | 2026-12-13 |
 | 7 | Shaping engine + Mode 1 + live switching + Exp 2 | ✅ | `phase-07-done` | 2026-12-14 |
 | 8 | Mode 2 design + offline simulator + templates | ✅ | `phase-08-done` | 2026-12-14 |
-| 9 | Mode 2 live + Exp 3 | 🟡 | — | — |
+| 9 | Mode 2 live + Exp 3 | ✅ | `phase-09-done` | 2026-12-14 |
 | 10 | Evaluation harness + results write-up | ⬜ | — | — |
 | 11 | Demo hardening & delivery | ⬜ | — | — |
 | S1 | Stretch: 1D-CNN (Deep Fingerprinting) | ⬜ | — | — |
@@ -30,18 +30,21 @@
 ## Pending manual actions (user)
 - [ ] **Fix the GitHub Actions billing hold** (`docs/SETUP.md` §3F). GitHub refuses to start CI jobs on the private repo: "recent account payments have failed or your spending limit needs to be increased". Runs 49006302349 and 49007552551 were never started. Once fixed, tell Claude "billing fixed"; Claude then re-runs CI (`gh run rerun 49007552551` or a new push), confirms it's green with `gh run watch`, and ticks the Phase 0 CI criterion in `docs/BUILD_PLAN.md`. It doesn't block Phase 3: `make lint test` (exactly what CI runs) is green locally. The unit tests open loopback sockets and spawn small Python subprocesses only, so they should run on GitHub's runners too.
 - [x] **Sleep prevention for long runs** (`docs/SETUP.md` §3B): done 2026-12-13 with Raycast's Caffeinate. Verified: `caffeinate -dmi` under Raycast Backend asserts `PreventUserIdleSystemSleep` indefinitely. The AC `sleep` setting itself is still 1, which is fine while Raycast keeps caffeinate on. Long jobs also run under `caffeinate -i`.
-- [x] **At the start of Phase 3's background run (task 3.9):** charger connected and lid open. Checked 2026-12-13 before launch: `pmset -g batt` → AC Power; `pmset -g assertions` → Raycast's caffeinate active. Phases 7 and 9 need the same check before their long runs.
+- [x] **At the start of Phase 3's background run (task 3.9):** charger connected and lid open. Checked 2026-12-13 before launch: `pmset -g batt` → AC Power; `pmset -g assertions` → Raycast's caffeinate active. Phases 7 and 9 did the same check before their long runs (P9: AC Power before each run).
 - [ ] **Optional cleanup (any time):** delete the 2-visit smoke run from P3, `data/probe/phase3/20261213T071949Z/` and `data/traces/home-wifi/probe-20261213T071949Z/`. Claude's `rm` was denied by the safety check; it's harmless if left (its own mode tag, never part of a dataset).
 - [ ] **Optional cleanup (any time):** `logs/p7-restore/` (the P7 release restore test, a copy of the m1 dataset) and `logs/exp2-metrics-run1.json`. Claude's `rm` was denied by the safety check; both are gitignored and harmless.
 - [ ] **Before demo day (Phase 11):** Docker Desktop → Settings → General → "Start Docker Desktop when you sign in" (currently off).
 
 ## Handoff notes for next session
-- **P9 in progress (2026-12-14).** Done and committed: 9.1–9.4 (Mode 2 live in the tunnel, tests, operator line + mean-hold gauge), the collector's m2 tags + `collect overhead` (9.5b code), the Exp 3 LIVE harness (`cipherpeek eval exp3`, 9.6 code), `scripts/dashboard_screens.py --act3` (9.8 code), docs (ADR-017, ARCHITECTURE §6.3–§6.6, DATASET §7–§8, EXPERIMENTS Exp 3 + §3.4, THREAT_MODEL §7, DEMO_RUNBOOK Act 3, CLAUDE.md commands).
-  - **Done since:** the primary dataset `m2-794bb4c0` (460 OK, criteria met, released as `data-m2-794bb4c0-home-wifi-20261214`, restore tested); the aware Mode 2 models registered (`configs/live.yaml`, `make up` done); the Act 1→2→3 rehearsal (`results/phase9/act3_rehearsal.json`, `docs/screenshots/p9-*`); Exp 3 LIVE on the primary point (`results/exp3/`). An internet outage (~13:42–15:03 IST) cost rounds r02–r05 one pass; fixed by the outage guard (`8c12adc`) and `--retry-exhausted`.
-  - **Running in the background (started 17:33 IST, ~4.5 h):** `caffeinate -i ./scripts/collect_p9_rest.sh > logs/collect-p9-rest.log 2>&1` = secondaries `m2-8a00befa`, `m2-3425320e` (3 × 4, monitored), then the overhead run. **Resume:** re-run the same command (each step resumable; add `--retry-exhausted` by hand to a step that ended with exhausted slots). Nothing else may use the tunnel meanwhile.
-  - **After it:** `uv run cipherpeek eval exp3` (all points + interleaved TO); re-add the interleaved-TO card value (`logs/exp3_card_to.txt`, one line under the `exp3` card in `configs/console.yaml`); `data report` + `data pack` + release for the secondaries and the overhead tags; PROGRESS measured results; BUILD_PLAN ticks; tag `phase-09-done`.
-  - Pilot `pilot-m2-794bb4c0` (4 visits: github, python, archlinux, bbc): 4/4 OK, every packet 1448 B, each load in its own set, github hit the 20 000-packet cap (`cap_hit`, kept), max hold ≤ 493 ms.
-  - Mode 2 live mode tags: primary `m2-794bb4c0`, `m2-8a00befa` (K2-P4-D500-q0.9), `m2-3425320e` (K6-P4-D500-q1). `PUT /mode {"mode":2}` = primary; `{"mode":2,"config_id":"<id>"}` = a point.
+- **For P10 (evaluation harness + write-up), from P9** (ADR-017, ARCHITECTURE §6.6 as built, EXPERIMENTS Exp 3 + §3.4):
+  - **Every experiment now has a command:** `cipherpeek eval exp1|exp2|exp3|exp4|latency|parity|live-e2e|baselines|sim-validity|exp3-sim|size-hist` (+ `cipherpeek mode2 sets|build`). `make eval` should chain the offline ones (no stack: exp1, exp2, exp3, exp4, latency, sim-validity, size-hist, baselines; exp3-sim from its cache). The live ones (`live-e2e`, the rehearsals) need the stack and the internet.
+  - **Exp 3 LIVE** (`cipherpeek eval exp3`, ~5 min, no stack) reads `configs/experiments.yaml` → `exp3`: the three points' live datasets, m0 for BO, `results/exp3_sim/pareto.json` for the sim gap, and the `overhead` kind lines for the fair TO. Outputs: `results/exp3/{metrics.json, overhead_interleaved.json, pareto_live_vs_sim.png, within_set_vs_chance.png, confusion_<point>.png}`; a point still collecting is listed under `missing`.
+  - **The headline Mode 2 finding for the write-up** (numbers in Measured results): set-level leaks by design (1.0); within a set the retrained attacker beats 1/K live, unlike in simulation, because a site's excess over its template (forced cells, tail, cap hits) still shows. The per-site table and feature-group importance in `results/exp3/metrics.json` explain it. Don't claim "near chance inside a set" for the primary point.
+  - **Datasets (all released + restore-tested):** `m2-794bb4c0` (primary, 460), `m2-8a00befa` (144, reduced), `m2-3425320e` (144, reduced), the overhead session (`data-overhead-home-wifi-20261214`, one archive per tag). DATASET §9 "Collected datasets".
+  - **Models:** `configs/live.yaml` maps `(m2-794bb4c0, aware, rf|xgb)`: `m2-794bb4c0-aware-rf-final-84e9610e` τ 0.3467, `…-rf-early-9cb2472b` τ 0.3467, `…-xgb-final-7753d1b8` τ 0.3431, `…-xgb-early-0ce2ed10` τ 0.3274 (training-fold validation F1 0.57 / 0.40 / 0.56 / 0.39: not test metrics). Retrain with `uv run cipherpeek train --env home-wifi --mode-tag m2-794bb4c0`, then `make up`.
+  - **Stack:** `make up` loads every Mode 2 point whose book is in `artifacts/mode2/` (mounted read-only). Books are not backed up; `uv run cipherpeek mode2 build` recreates them deterministically. The tunnel starts in Mode 0 after every `make up`.
+  - **Collector:** `collect run --mode-tag m2-<cfg>` selects the point live; `collect overhead` interleaves modes; the outage guard (`outage` in `configs/collector.yaml`) records `offline` attempts that don't count.
+  - **Demo:** Act 3 is in DEMO_RUNBOOK (pick python/codeberg/arxiv/archlinux/wikipedia to show within-set confusion). Mode 2 judge waits are 17.5–21.3 s in the rehearsal; templates of bitbucket/debian/github run ~15–26 s.
 - **For P9 (Mode 2 live), from P8** (ADR-007, ARCHITECTURE §6.6, `configs/mode2.yaml`, `configs/mode2_points.yaml`):
   - **What to build:** `policies/mode2.py` on both ends, running `cipherpeek.morph.engine`'s rules live on a 50 ms slot timer per session:
     - every frame becomes a 1426 B cell (DATA split/padded, PAD, CONTROL too);
@@ -163,6 +166,37 @@
 - Earlier planning decisions still stand: single-Mac topology (ADR-002), Claude proposes sites in P3 for the user to approve, LLM track = stretch S2 self-hosted.
 
 ## Measured results
+- **P9 Exp 3 LIVE** (`results/exp3/metrics.json` + `pareto_live_vs_sim.png`, `within_set_vs_chance.png`, `confusion_<point>.png`; label LIVE; git `30b2395`; m0 reference data_hash `af6d29b5…`). Retrained attacker (RF + XGB nested LORO, the stronger reported), closed world, 12 monitored sites; mean ± std over folds:
+
+  | point | data | attacker | top-1 | within-set vs 1/K | set-level | BO vs m0 | SIMULATED top-1 / BO | gap top-1 / BO |
+  |---|---|---|---|---|---|---|---|---|
+  | K3-P2-D500-q1 (primary) | `m2-794bb4c0`, 360, 5 rounds, data_hash `5b626b7b…` | RF | 0.5556 ± 0.0687 | 0.5556 vs 0.3333 | 1.0000 | 6.8234 | 0.3333 / 6.5698 | +0.2222 / +0.2535 |
+  | K2-P4-D500-q0.9 (reduced) | `m2-8a00befa`, 144, 3 rounds, `490ef573…` | RF | 0.8750 ± 0.0361 | 0.8819 vs 0.5000 | 0.9931 | 3.0694 | 0.6972 / 2.3882 | +0.1778 / +0.6812 |
+  | K6-P4-D500-q1 (reduced) | `m2-3425320e`, 144, 3 rounds, `34be21b8…` | XGB | 0.3333 ± 0.0955 | 0.3333 vs 0.1667 | 1.0000 | 15.9415 | 0.1611 / 14.6408 | +0.1722 / +1.3008 |
+
+  - Primary, per site within-set accuracy (pooled): codeberg 0.267, archlinux 0.367, arxiv 0.367, python 0.400, wikipedia 0.400, archive 0.500, rust 0.533, go 0.567, debian 0.667, github 0.833, ubuntu 0.833, bitbucket 0.933. High values go with excess over the template: bitbucket forced 1.69 % / tail 1.96 % of its cells / cap hits 67 % of loads; ubuntu tail 3.49 %; github cap hits 33 %.
+  - Feature-group importance (primary, RF): timing 0.361, cumul 0.190, bursts 0.153, ordering 0.128, bytes 0.063, counts 0.059, early 0.047, sizes 0.0.
+  - What Mode 2 did (primary, 360 visits, both ends): routed to its own set 1.0; forced cells 0.53 %, tail 0.94 %; cap hits 12.8 % of visits; mean hold 67.1 ms per held frame; max hold 510.5 ms (budget 500 ms; ~10 ms over when the event loop woke late). K2: forced 4.86 %, tail 10.78 %, mean hold 125.5 ms, max 510.7 ms. K6: forced 0.68 %, tail 2.10 %, mean hold 77.7 ms, max 509.0 ms.
+  - TO from the main datasets (drift-mixed, secondary): page load primary +0.6099, K2 +0.9217, K6 +0.7676 (mean over sites).
+  - Reference: Exp 2 (LIVE) retrained top-1 on Mode 1 0.9889 (RF) at BO 0.48.
+- **P9 interleaved TO** (`results/exp3/overhead_interleaved.json`, LIVE, git `30b2395`, data_hash `1c7b8e0f…`, 322 OK visits collected 2026-12-14 13:45–15:35 UTC: m0 108, m1 106, m2 108). Each mode vs Mode 0 of the same session, mean (median) over 12 sites:
+  - Mode 1 `m1-62992b9a`: page load −0.0078 (−0.0416); on-wire duration +0.2648 (+0.0958); trace bytes +0.5572 (+0.3100);
+  - Mode 2 primary `m2-794bb4c0`: page load **+0.5406** (+0.5334); on-wire duration +2.9796 (+2.6140); trace bytes +7.4917 (+6.2730).
+- **P9 Mode 2 datasets** (label LIVE, all released + restore-tested; DATASET §9):
+  - `m2-794bb4c0` (`results/dataset/report_m2-794bb4c0.json`): 460/460 slots OK in 741 attempts (nav_error 275, of which 271 an internet outage; cut_before_load 6); criteria met; 62 OK traces flagged `cap_hit`; data_hash `f114f947…`.
+  - `m2-8a00befa` (`report_m2-8a00befa.json`): 144/144 in 149 attempts; data_hash `490ef573…`. `m2-3425320e` (`report_m2-3425320e.json`): 144/144 in 150 attempts; 16 `cap_hit`; data_hash `34be21b8…`. (The reports' "criteria met: False" is only the unmonitored criterion; the reduced points are monitored-only by plan.)
+- **P9 Act 1→2→3 rehearsal** (`results/phase9/act3_rehearsal.json`, LIVE, git `e6237d4`, one sitting from the dashboard, nothing restarted, 0 browser console errors, screenshots `docs/screenshots/p9-*`). Small n: rehearsal evidence, not an accuracy metric:
+
+  | act | attacker | github | python |
+  |---|---|---|---|
+  | 1 (m0) | baseline | github 93 % ✓ (7.96 s) | python 64 % ✓ (8.31 s) |
+  | 2a (m1) | baseline | UNKNOWN | UNKNOWN |
+  | 2b (m1) | aware | github 98 % ✓ | UNKNOWN |
+  | 3a (m2) | baseline | UNKNOWN | UNKNOWN |
+  | 3b (m2) | aware | UNKNOWN | codeberg 40 % (top-3 = python's set: codeberg 39.7 %, arxiv 34.0 %, python 26.3 %) |
+
+  - Mode 2 click → final 17.52–21.27 s; BO gauge +584.0 % to +886.5 %; mean hold 28–271 ms per frame.
+- **P9 pilot** (`pilot-m2-794bb4c0`, 4 visits, not a dataset): 4/4 OK, every packet 1448 B.
 - **P8 Exp 3 SIMULATED sweep** (`results/exp3_sim/pareto.json` + `pareto.png`, label **SIMULATED**, git `9493958`, m0 monitored data_hash `af6d29b5…`, 360 traces, feature `1-76cb6a8f`). Protocol: every m0 trace is shaped by a Mode 2 book built without its own round. Routing is by destination. The attacker is retrained (nested LORO); the stronger of RF/XGB counts. 72 grid points (K 2/3/4/6 × P 1/2/4 × D 100/250/500 ms × coverage 0.9/1.0) + 3 ablations; 13 points on the front. Operating points (`configs/mode2_points.yaml`):
 
   | point | role | top-1 (12 sites) | within-set vs 1/K | set-level | BO | TO (open loop) | forced cells |
@@ -327,6 +361,10 @@
   - Offloads off (`tso gso gro off` on both containers): max frame.len 1514, max tcp.len 1448 in both directions; tshark dropped 0 packets. iperf3 throughput 9.12 Gbit/s (b→a) and 9.04 Gbit/s (a→b), versus 82.39 / 80.25 Gbit/s with default offloads.
 
 ## Known issues / tech debt
+- **Live Mode 2 leaks more than the simulator said (P9).** Within-set accuracy at the primary point is 0.5556 vs chance 0.3333 (SIMULATED 0.3333). Sites whose traffic outgrows the template are separable by their forced cells, tail and cap hits (`results/exp3/metrics.json`, per site). Possible P11/S-phase knobs, not built: a longer or adaptive tail quantum, templates from closed-loop (live) traces instead of m0, or ending a load only on a template boundary.
+- **Mode 2 holds can exceed the budget by ~10 ms (P9).** Max hold 510.5 ms vs D = 500 ms: the slot timer runs on the asyncio loop and sometimes wakes late. The forced-cell rule itself never exceeds D at slot starts (property test).
+- **ubuntu.com is slow in Mode 2 (P9).** Closed-loop delay plus its server stalls: some loads exceed the 45 s navigation timeout or are cut before the load event (in every Mode 2 run it needed retries). The live test gives a site one more visit after a navigation timeout. A judge picking ubuntu in Act 3 may wait long.
+- **The overhead session misses 2 of 324 slots** (ubuntu Mode 1, r02#3 and r03#2, exhausted). ubuntu's Mode 1 TO median uses 7 visits instead of 9.
 - **Internet outage during the primary Mode 2 run (P9).** ~13:42–15:03 IST on 2026-12-14 every exit connect failed (271 visits quarantined as `nav_error` / `net::ERR_SOCKS_CONNECTION_FAILED`, kept in the index as they happened). The run blocked all 12 sites and spent rounds r03–r05's attempts. The collector now detects an outage (this Mac can't reach the site either), records `offline`, doesn't count it, and waits (`outage` in `configs/collector.yaml`, `8c12adc`). The rest was collected with `--retry-exhausted`.
 - **Mode 2 numbers are SIMULATED until P9 (P8).** The simulator approximations are listed in every file:
   - packets, not frames;
@@ -379,6 +417,32 @@
 - The spike takes about 3–4 minutes, mostly tshark draining a ~4 M-packet backlog at full iperf3 rate. That's fine for a one-off check.
 
 ## Session log
+### 2026-12-14 — Phase 9: Mode 2 live in the tunnel + Exp 3 (✅)
+- **User decision:** the primary Mode 2 dataset includes the 20 unmonitored sites × 5 rounds × 1 visit (as in Mode 1).
+- **Decisions (ADR-017):**
+  - a Mode 2 cell = one 1426 B record of frames packed first in, first out;
+  - the live slot scheduler runs `morph.engine`'s rules (property-tested slot by slot);
+  - a page load starts only with a new stream (OPEN) after 2.5 s of wire quiet (found before collection: the browser's close burst would otherwise have started a template after every visit);
+  - routing by destination with the trie as fallback, synced by `CONTROL{op:"template"}`;
+  - every operating point with a book loads at start, selectable live (deviation from "hot-reload");
+  - the segmenter cap is unchanged.
+- **Built:**
+  - `tunnel/morphing.py`, `tunnel/policies/mode2.py`, CONTROL `template`, slotted shaper, `PolicyBook` with variants, `PUT /mode {mode, config_id}`, held-frame counters, book mounts;
+  - collector: m2 tags, `collect overhead`, index `shaping_held_frames` + `mode2`, the outage guard (`offline`);
+  - console/dashboard: the operator-only Mode 2 line, mean hold on the TO gauge, the Exp 3 LIVE results card;
+  - `cipherpeek eval exp3`; `scripts/dashboard_screens.py --act3`; `scripts/collect_p9_rest.sh`;
+  - tests: `test_morphing.py`, `test_tunnel_mode2.py`, `test_collector_overhead.py`, `test_eval_exp3.py`, collector outage test, console Mode 2 test, integration Mode 2 tests, live `test_mode2_browsing.py`.
+- **Evidence:**
+  - `make lint test` 517 passed; `make test-int` 23 passed; live: `browser_smoke` + Mode 1 passed, and the Mode 2 live test passed in 3 of 4 runs. The failing run was ubuntu's 45 s navigation timeout (`logs/live-p9-final.log`, gitignored), which led to the one-retry rule; the rule's run (`logs/live-p9-mode2.log`) needed no retry.
+  - Datasets `m2-794bb4c0` (460), `m2-8a00befa` (144), `m2-3425320e` (144) and the overhead session (322), all released and restore-tested.
+  - `results/exp3/*`, regenerated on a clean tree (identical apart from created_at/git_sha).
+  - `results/phase9/act3_rehearsal.json` + `docs/screenshots/p9-*`.
+- **Found along the way:**
+  - An **internet outage (~13:42–15:03 IST)** failed 271 visits and blocked every site in the primary run. The outage guard was added and the run resumed with `--retry-exhausted`.
+  - A running shell script was edited mid-run (`collect_resilient.sh`), then restored; the overhead loop lives in `collect_p9_rest.sh` instead.
+  - Two commits went in with a failing test (a pipe through `tail` hid the exit code; a console card pointed at a value not generated yet). Both were caught right away and amended before any push.
+- **Docs:** ADR-017 (with evidence); ARCHITECTURE §6.3–§6.6; DATASET §5, §7–§9; EXPERIMENTS Exp 3 + §3.4; THREAT_MODEL §7; DEMO_RUNBOOK Act 3 (+ an honest Act 3 line); BUILD_PLAN (amendment + all P9 boxes); the CLAUDE.md command table.
+
 ### 2026-12-14 — Phase 8: Mode 2 design + offline simulator + templates (✅)
 - **User decisions:**
   - **Mode 2 routes by destination** (the client knows the site it connects to), with the radix trie as the router for sites outside the book. Chosen after the probes showed prefix routing finding the right set ~30–40 % of the time.
