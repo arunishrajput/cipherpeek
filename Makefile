@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint fmt test test-int test-live doctor clean certs dirs up down logs ps rebuild web web-dev console eval
+.PHONY: help setup lint fmt test test-int test-live doctor clean certs dirs up down logs ps rebuild web web-dev console eval preflight
 
 COMPOSE = docker compose -f deploy/compose.yaml
 # Include the `test` profile (origin) so down/ps/logs see every service.
@@ -67,6 +67,9 @@ web-dev: ## Vite dev server on :5173 (proxies /api, /ws, /results to the console
 
 console: ## Serve the dashboard at http://127.0.0.1:8080 (run make web first)
 	uv run cipherpeek console serve
+
+preflight: ## Is the demo ready? PASS/FAIL per check (PROFILE=live|replay|host, SITE=<id>)
+	uv run cipherpeek preflight --profile $(or $(PROFILE),live) $(if $(SITE),--site $(SITE))
 
 doctor: ## Check the toolchain and Docker health
 	@./scripts/doctor.sh

@@ -9,6 +9,7 @@ from cipherpeek.eval.cli import eval_app, report_command
 from cipherpeek.models.cli import models_app, train_command
 from cipherpeek.morph.cli import mode2_app
 from cipherpeek.observer.cli import app as observer_app
+from cipherpeek.preflight.cli import preflight_command
 from cipherpeek.tunnel.cli import app as tunnel_app
 
 app = typer.Typer(help="CipherPeek: website fingerprinting attack and traffic-morphing defense.")
@@ -23,6 +24,7 @@ app.command("report")(report_command)
 app.add_typer(demo_app, name="demo")
 app.add_typer(console_app, name="console")
 app.add_typer(mode2_app, name="mode2")
+app.command("preflight")(preflight_command)
 
 
 @app.callback()
