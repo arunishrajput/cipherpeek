@@ -178,9 +178,12 @@ def execute(
     label: str = "",
     blocked: list[str] | None = None,
     visit: Callable[..., VisitOutcome] = run_visit,
+    prepare: Callable[[Slot], tuple[str, int]] | None = None,
 ) -> RunSummary:
     """Visit `slots`; a slot may be attempted until its attempt number reaches limits[key].
-    `blocked` (shared across calls) collects sites skipped for the rest of the run."""
+    `blocked` (shared across calls) collects sites skipped for the rest of the run. `prepare`
+    (the interleaved overhead run, P9) puts the tunnel into the slot's mode before each visit and
+    returns that visit's (mode tag, expected mode) instead of the run's."""
     cfg, q = s.cfg, s.cfg.quality
     queue: deque[Slot] = deque(slots)
     attempts = dict(prior_attempts)
@@ -199,6 +202,7 @@ def execute(
         attempt = attempts.get(slot.key, 0) + 1
         t0 = time.monotonic()
         try:
+            tag, expect = prepare(slot) if prepare is not None else (mode_tag, expected_mode)
             outcome = visit(
                 s.launcher,
                 s.apis,
@@ -206,10 +210,10 @@ def execute(
                 s.seg,
                 site,
                 env,
-                mode_tag,
+                tag,
                 slot.round_id,
                 s.clock_offset_s,
-                expected_mode,
+                expect,
             )
         except InfraError as exc:
             log.warning("stack problem (%s); waiting up to %.0fs", exc, cfg.visit.infra_wait_max_s)

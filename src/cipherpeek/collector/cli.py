@@ -133,6 +133,39 @@ def run_cmd(
         raise typer.Exit(2)
 
 
+@collect_app.command("overhead")
+def overhead_cmd(
+    env: EnvOpt,
+    modes: Annotated[
+        str,
+        typer.Option(help="comma-separated dataset mode tags to interleave (m0,m1-<cfg>,m2-<cfg>)"),
+    ],
+    rounds: Annotated[int, typer.Option(help="number of rounds")] = 3,
+    first_round: Annotated[int, typer.Option(help="first round number (append later)")] = 1,
+    visits: Annotated[int, typer.Option(help="visits per monitored site per mode per round")] = 3,
+    config: ConfigOpt = None,
+    sites: SitesOpt = None,
+    log_level: LogOpt = None,
+) -> None:
+    """Interleaved overhead run (task 9.5b, EXPERIMENTS §3.4): the modes alternate per visit in
+    one session, kind `overhead`, tags `overhead-<tag>`. Resumable: re-run the same command."""
+    from cipherpeek.collector.config import load_collector_config, load_sites
+    from cipherpeek.collector.overhead import collect_overhead
+    from cipherpeek.collector.run import open_session, parse_rounds
+
+    _logging(log_level)
+    cfg, sc = load_collector_config(config), load_sites(sites)
+    tags = _ids(modes) or []
+    with open_session(cfg, sc, data_dir()) as s:
+        res = collect_overhead(s, env, tags, parse_rounds(first_round, rounds), visits)
+    typer.echo(
+        f"done: {res.ok} ok of {res.attempts} attempts; quarantined {dict(res.quarantined)}; "
+        f"exhausted {len(res.exhausted)}; blocked {res.blocked or 'none'}"
+    )
+    if res.exhausted or res.blocked:
+        raise typer.Exit(2)
+
+
 @collect_app.command("leakcheck")
 def leakcheck_cmd(
     only: Annotated[str | None, typer.Option(help="comma-separated site ids (default all)")] = None,
