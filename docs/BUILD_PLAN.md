@@ -419,18 +419,18 @@ Repo on GitHub · `pyproject.toml`, `uv.lock`, `Makefile`, `scripts/doctor.sh`, 
 **Read first:** `EXPERIMENTS.md` (all) · `ARCHITECTURE.md` §15 · `RESEARCH.md`.
 
 ### Tasks
-- [ ] **10.1 `make eval`** (= `cipherpeek eval all`): Exp 1–4 + exp3-sim + overhead tables + combined Pareto (LIVE points overlaid on the SIMULATED curve) + dataset reports. Deterministic, with the total runtime logged.
-- [ ] **10.2 `results/index.json`:** every artifact with label, path and provenance. The dashboard results view reads it.
+- [x] **10.1 `make eval`** (= `cipherpeek eval all`): Exp 1–4 + exp3-sim + overhead tables + combined Pareto (LIVE points overlaid on the SIMULATED curve) + dataset reports. Deterministic, with the total runtime logged. *(As built, ADR-018: the order and the commands live in `configs/results.yaml`; it also trains missing live models and ends with the index and RESULTS.md. The combined Pareto is Exp 3's `results/exp3/pareto_live_vs_sim.png` (SIMULATED grid + front, LIVE points, Mode 0/1 references); the overhead tables are rendered in RESULTS.md from `exp2/overhead_m1.json`, `exp3/metrics.json` and `exp3/overhead_interleaved.json`, so no duplicate JSON. Runtime → `results/repro/eval_runtime.json`.)*
+- [x] **10.2 `results/index.json`:** every artifact with label, path and provenance. The dashboard results view reads it. *(Plus the command that writes each file and whether `make eval` regenerates it; live-only evidence is marked "cited as stored".)*
 - [ ] **10.3 Clean-room check:** clone into a temp dir → restore datasets from releases → `make setup eval` → compare result JSON hashes (excluding timestamps) → `results/repro/clean_room.json`.
-- [ ] **10.4 Report generator** (`cipherpeek report`): Jinja template + JSON → `docs/RESULTS.md` (methodology summary, tables, figures, limitations from `THREAT_MODEL.md` §8 and sim-vs-live, citations). A test asserts that every number in RESULTS.md appears in some results JSON.
-- [ ] **10.5 Poster/slides notes** (`docs/POSTER_NOTES.md`): key messages, figure list, numbers by reference only.
-- [ ] **10.6 Final citation pass** on `RESEARCH.md`; BibTeX for each paper in `docs/references.bib`.
-- [ ] **10.7 Dashboard results view** reads `results/index.json` and shows the final figures.
+- [x] **10.4 Report generator** (`cipherpeek report`): Jinja template + JSON → `docs/RESULTS.md` (methodology summary, tables, figures, limitations from `THREAT_MODEL.md` §8 and sim-vs-live, citations). A test asserts that every number in RESULTS.md appears in some results JSON. *(Also: the committed file equals a fresh render, and the template text holds no numbers.)*
+- [x] **10.5 Poster/slides notes** (`docs/POSTER_NOTES.md`): key messages, figure list, numbers by reference only. *(A test keeps digits out of the file.)*
+- [x] **10.6 Final citation pass** on `RESEARCH.md`; BibTeX for each paper in `docs/references.bib`.
+- [x] **10.7 Dashboard results view** reads `results/index.json` and shows the final figures.
 
 ### Acceptance criteria
 - [ ] `make eval` from a clean checkout (with the restored dataset) reproduces the results (`results/repro/clean_room.json` shows matching hashes).
-- [ ] `docs/RESULTS.md` is generated, and the number-provenance test is green.
-- [ ] The results view shows all figures.
+- [x] `docs/RESULTS.md` is generated, and the number-provenance test is green.
+- [x] The results view shows all figures. *(`scripts/dashboard_screens.py --results`: 39 of 39 indexed figures shown and loaded.)*
 
 **Wrap-up:** commit `chore(progress): complete phase 10 — eval harness & results`; tag `phase-10-done`; push.
 

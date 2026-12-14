@@ -8,7 +8,7 @@
 3. **Labels.** Every result is tagged **LIVE** (traces collected through the real tunnel), **SIMULATED** (offline simulator applied to recorded traces) or **REPLAY** (recorded traces replayed through the live pipeline). These labels are never mixed in one number. Mixed figures must use a visible legend.
 4. **Splits by round** (§2). Never random per-trace splits.
 5. **Strongest tuned attacker.** For each defense we tune the attacker's hyperparameters and report the best, following the HTTP/2 WF paper's blueprint (§5).
-6. **Reproducible.** `make eval` regenerates everything from stored traces (Phase 10).
+6. **Reproducible.** `make eval` regenerates everything from stored traces (Phase 10). *As built:* `make eval` = `cipherpeek eval all` runs every offline experiment in the order of `configs/results.yaml`, then rebuilds `results/index.json` and `docs/RESULTS.md`; the clean-room check (`cipherpeek eval clean-room` → `results/repro/clean_room.json`) reruns it from a fresh clone with the released datasets and compares each result JSON with the committed one (sha256 of the canonical JSON without `created_at` / `git_sha`; timing files are re-measured, so only their inputs are compared; ADR-018).
 
 ## 2. Data & splits
 

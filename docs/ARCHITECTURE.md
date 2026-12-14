@@ -416,7 +416,13 @@ Host-side package `cipherpeek.collector` (CLI `cipherpeek collect …` / `cipher
 - `results/perf/inference_latency.json`: per-model extraction + predict time per trace (warm, single-threaded), with machine info (no host name).
 - `results/baselines/page_load_m0.json` (P6, `cipherpeek eval baselines`): median m0 page-load time per site, the live TO gauge's reference.
 - `results/phase6/act1_rehearsal.json` (P6, `scripts/dashboard_screens.py --act1`): the Act 1 rehearsal from the dashboard (small n, rehearsal evidence).
-- `results/index.json` lists every artifact (used by the dashboard results view). `docs/RESULTS.md` is **generated** from JSON (P10); no number in it is typed by hand.
+- **As built (P10, ADR-018):**
+  - `configs/results.yaml` is the results registry: one group per command that writes into `results/` (kind, command, `make_eval`, `compare` policy, file globs, label overrides, files written elsewhere). Every JSON/PNG under `results/` belongs to exactly one group (unit test).
+  - `make eval` = `cipherpeek eval all` (`cipherpeek.eval.all`): trains any `configs/live.yaml` model missing from `artifacts/models/` (a fresh clone), runs the `make_eval` groups in order in-process through the CLI, writes each step's runtime to `results/repro/eval_runtime.json`, then `eval index` and `report`. ~4.5 min with the SIMULATED sweep cached; the clean room's fresh run is in `results/repro/clean_room.json`.
+  - `results/index.json` (`cipherpeek eval index`, `cipherpeek.eval.registry`): every file with its label, the primary JSON's provenance, the command that writes it and whether `make eval` does. The console serves it at `GET /api/results/index` and the dashboard's results view shows every figure from it under the result cards.
+  - `docs/RESULTS.md` is **generated** (`cipherpeek report`, `cipherpeek.eval.report` + `templates/RESULTS.md.j2`): numbers only through formatting filters on JSON values, no timestamps; tests check each number against the results JSON, the committed file against a fresh render, and the template text for digits.
+  - Clean room (`cipherpeek eval clean-room`, `cipherpeek.eval.repro`): clone the committed HEAD, restore the releases in `configs/results.yaml` → `clean_room.releases`, `make setup eval` from scratch, compare canonical JSON hashes (`created_at` / `git_sha` dropped) → `results/repro/clean_room.json`.
+  - `git_sha()` ignores changes to generated outputs (`results/`, `docs/RESULTS.md`), so results written by later `make eval` steps keep a clean sha.
 
 ## 16. Configuration files
 | File | Contents | Created |
@@ -431,6 +437,7 @@ Host-side package `cipherpeek.collector` (CLI `cipherpeek collect …` / `cipher
 | `configs/console.yaml` | console bind + dist + playlist dir, stack endpoints, UI stream rates/limits (P7: `close_burst_window_s`), UI settings, the TO baseline path, results-view cards (file + JSON pointers) | P6 (P7) |
 | `configs/mode2.yaml` | Mode 2 design parameters (cell, slot, coverage, trie prefix, tail, routing, seed, set costing; ADR-007) | P8 |
 | `configs/mode2_points.yaml` | chosen Mode 2 operating points, written by `cipherpeek eval exp3-sim` (rule in EXPERIMENTS §4) | P8 |
+| `configs/results.yaml` | the results registry: which command writes which `results/` files, what `make eval` runs and in which order, clean-room compare policies and the releases the clean room restores | P10 |
 
 ## 17. Repository layout
 ```
@@ -454,11 +461,11 @@ cipherpeek/
 │   ├── features/                     # tabular, sequence, truncate
 │   ├── models/                       # dataset, cv, train, registry
 │   ├── morph/                        # P8 Mode 2 design: bursts/demand, radix trie, slot engine, sets, template books (operator-side)
-│   ├── eval/                         # exp1..exp5, sizes (P7 histogram), latency, parity, live_e2e, baselines, simulate (P8), exp3_sim (P8), plots, report
+│   ├── eval/                         # exp1..exp5, sizes (P7 histogram), latency, parity, live_e2e, baselines, simulate (P8), exp3_sim (P8), plots; P10: all (make eval), registry (index), repro (clean room), report + templates/ (RESULTS.md)
 │   └── console/                      # aggregator, api, demo-visit bridge
 ├── dashboard/web/                    # React + Vite + TS (dist/ gitignored)
 ├── tests/{unit,threat_model,integration,live}/
-├── docs/
+├── docs/                             # P10: RESULTS.md (generated), POSTER_NOTES.md, references.bib
 ├── results/                          # committed JSON + PNG outputs
 ├── data/  artifacts/  certs/         # gitignored
 ```
