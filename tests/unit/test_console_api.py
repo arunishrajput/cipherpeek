@@ -291,11 +291,9 @@ def test_results_index_lists_every_committed_figure() -> None:
     index = results.load_index(repo_root())
     assert index is not None, "run `make eval` (results/index.json)"
     figs = [f for g in index["groups"] for f in g["files"] if f["type"] == "figure"]
-    on_disk = {
-        p.relative_to(repo_root()).as_posix()
-        for p in (repo_root() / "results").rglob("*.png")
-        if not any(part.startswith(".") for part in p.parts)
-    }
+    rels = (p.relative_to(repo_root()) for p in (repo_root() / "results").rglob("*.png"))
+    # hidden dirs inside the repo only: the checkout itself may live under one (~/.cache/…)
+    on_disk = {r.as_posix() for r in rels if not any(part.startswith(".") for part in r.parts)}
     assert {f["path"] for f in figs} == on_disk
     assert all(f["exists"] and f["url"] == "/" + f["path"] for f in figs)
     assert all(f["label"] for f in figs)  # every figure shows its LIVE / SIMULATED label
