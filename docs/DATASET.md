@@ -138,6 +138,8 @@ The index is written only by the collector (`cipherpeek.collector.index`); train
 
 | `m2-794bb4c0` / `home-wifi` | 2026-12-14, 07:09–11:57 UTC (r01 07:09–07:45; an internet outage 08:12–09:33 failed every visit of r02–r05 and blocked all sites; the rest resumed 10:03 with `--retry-exhausted`), Mode 2 primary point K3-P2-D500-q1 (ADR-017) | 460 OK traces (12 × 5 × 6 + 20 × 5 × 1), 741 attempts (nav_error 275, of which 271 the outage; cut_before_load 6); 62 OK traces flagged `cap_hit` | `data-m2-794bb4c0-home-wifi-20261214` (18.4 MB `.tar.zst` + `.sha256`; restore tested: same data_hash) | `f114f947bede621822e96fb0743715ca6ae101e5cebd4c6680b700dfec2ee50a` |
 
+| `m2-3425320e` / `home-wifi` | 2026-12-14, 12:50–13:44 UTC, Mode 2 secondary point K6-P4-D500-q1, **reduced** (3 rounds × 4, monitored only) | 144 OK traces (12 × 3 × 4), 150 attempts (cut_before_load 5, nav_error 1); 16 OK traces flagged `cap_hit` | `data-m2-3425320e-home-wifi-20261214` (5.2 MB `.tar.zst` + `.sha256`; restore tested: same data_hash) | `34be21b89db6a27e81962b0b35c6ba324c392b3663008f27eb73e2bacec74c02` |
+
 Details: `results/dataset/report_m0.json`, `results/dataset/report_m1-62992b9a.json`, `results/dataset/report_m2-794bb4c0.json` + PNGs. The m1 rounds were collected about 7 h after the m0 rounds, on the same network: time overheads computed across the two mix in drift (EXPERIMENTS §3.4). Other tags in `data/` are not datasets: `pilot-m0` (the P3 pilot), `probe-<run_id>` (site probes) and `parity-m0` (the P5 parity check, `results/phase5/parity_check.json`).
 
 ## 10. Drift & re-collection (brief §6.5–6.6)

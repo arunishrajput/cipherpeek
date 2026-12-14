@@ -1,0 +1,1235 @@
+{
+  "experiment": "dataset-report-m2-3425320e",
+  "label": "LIVE",
+  "created_at": "2026-12-14T13:45:54+00:00",
+  "git_sha": "2961f137fba81e9a5479f651126dc47e05153076",
+  "data_selector": {
+    "mode_tag": "m2-3425320e",
+    "env": null,
+    "status": "ok"
+  },
+  "data_hash": "34be21b89db6a27e81962b0b35c6ba324c392b3663008f27eb73e2bacec74c02",
+  "versions": {
+    "chromium": {
+      "160.0.8195.19": 150
+    },
+    "collector_version": {
+      "2-646d9caa": 150
+    },
+    "segmenter_version": {
+      "1-9fc426e9": 150
+    }
+  },
+  "totals": {
+    "attempts": 150,
+    "ok": 144,
+    "quarantined": 6,
+    "ok_monitored": 144,
+    "ok_unmonitored": 0,
+    "packets_in_ok_traces": 1381253
+  },
+  "quarantine_reasons": {
+    "cut_before_load": 5,
+    "nav_error": 1
+  },
+  "flags_on_ok_traces": {
+    "cap_hit": 16
+  },
+  "rounds": {
+    "r01": {
+      "attempts": 50,
+      "ok": 48,
+      "first_visit": "2026-12-14T12:50:27+00:00",
+      "last_visit": "2026-12-14T13:07:28+00:00",
+      "envs": [
+        "home-wifi"
+      ]
+    },
+    "r02": {
+      "attempts": 50,
+      "ok": 48,
+      "first_visit": "2026-12-14T13:08:01+00:00",
+      "last_visit": "2026-12-14T13:26:47+00:00",
+      "envs": [
+        "home-wifi"
+      ]
+    },
+    "r03": {
+      "attempts": 50,
+      "ok": 48,
+      "first_visit": "2026-12-14T13:27:17+00:00",
+      "last_visit": "2026-12-14T13:44:54+00:00",
+      "envs": [
+        "home-wifi"
+      ]
+    }
+  },
+  "criteria": {
+    "min_ok_per_monitored_site": 12,
+    "monitored_sites": 12,
+    "monitored_sites_meeting_min_ok": 12,
+    "monitored_sites_in_every_round": 12,
+    "rounds": 3,
+    "unmonitored_sites": 20,
+    "unmonitored_sites_with_traces": 0,
+    "unmonitored_sites_in_every_round": 0,
+    "met": false
+  },
+  "integrity": {
+    "ok_lines": 144,
+    "ok_files_missing": 0,
+    "ok_row_count_mismatch": 0,
+    "quarantine_files_present": 6,
+    "orphan_trace_files": 0,
+    "note": "orphans are files written by a recording whose visit never got an index line (e.g. an interrupted run); they are ignored by pack and training"
+  },
+  "sites": [
+    {
+      "site_id": "python",
+      "kind": "monitored",
+      "in_config": true,
+      "group_hint": "lang",
+      "attempts": 12,
+      "ok": 12,
+      "ok_per_round": {
+        "r01": 4,
+        "r02": 4,
+        "r03": 4
+      },
+      "quarantined": {},
+      "quarantine_rate": 0.0,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 12,
+        "min": 1774.0,
+        "p05": 1774.0,
+        "p50": 2010.0,
+        "p95": 2550.0,
+        "max": 2550.0
+      },
+      "duration_s": {
+        "n": 12,
+        "min": 5.801578044891357,
+        "p05": 5.801973927021026,
+        "p50": 5.8802149295806885,
+        "p95": 13.853883218765258,
+        "max": 13.85450792312622
+      },
+      "bytes_in": {
+        "n": 12,
+        "min": 2400784.0,
+        "p05": 2400784.0,
+        "p50": 2733824.0,
+        "p95": 3411488.0,
+        "max": 3411488.0
+      },
+      "load_event_s": {
+        "n": 12,
+        "min": 2.1756,
+        "p05": 2.17692,
+        "p50": 2.7813,
+        "p95": 5.523585,
+        "max": 5.8224
+      }
+    },
+    {
+      "site_id": "rust",
+      "kind": "monitored",
+      "in_config": true,
+      "group_hint": "lang",
+      "attempts": 12,
+      "ok": 12,
+      "ok_per_round": {
+        "r01": 4,
+        "r02": 4,
+        "r03": 4
+      },
+      "quarantined": {},
+      "quarantine_rate": 0.0,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 12,
+        "min": 1966.0,
+        "p05": 1990.2,
+        "p50": 2209.0,
+        "p95": 2580.25,
+        "max": 2616.0
+      },
+      "duration_s": {
+        "n": 12,
+        "min": 5.8525071144104,
+        "p05": 5.853935384750367,
+        "p50": 6.653048515319824,
+        "p95": 13.856418573856354,
+        "max": 13.85653305053711
+      },
+      "bytes_in": {
+        "n": 12,
+        "min": 2644048.0,
+        "p05": 2693424.8,
+        "p50": 3000980.0,
+        "p95": 3454638.4,
+        "max": 3505608.0
+      },
+      "load_event_s": {
+        "n": 12,
+        "min": 1.37,
+        "p05": 1.399205,
+        "p50": 2.4284999999999997,
+        "p95": 6.723819999999999,
+        "max": 7.2725
+      }
+    },
+    {
+      "site_id": "go",
+      "kind": "monitored",
+      "in_config": true,
+      "group_hint": "lang",
+      "attempts": 13,
+      "ok": 12,
+      "ok_per_round": {
+        "r01": 4,
+        "r02": 4,
+        "r03": 4
+      },
+      "quarantined": {
+        "cut_before_load": 1
+      },
+      "quarantine_rate": 0.0769,
+      "cap_hit": 2,
+      "n_packets": {
+        "n": 12,
+        "min": 14541.0,
+        "p05": 14555.85,
+        "p50": 16527.0,
+        "p95": 20000.0,
+        "max": 20000.0
+      },
+      "duration_s": {
+        "n": 12,
+        "min": 14.252039909362793,
+        "p05": 14.994651055335998,
+        "p50": 15.90219247341156,
+        "p95": 22.26643385887146,
+        "max": 22.403528928756714
+      },
+      "bytes_in": {
+        "n": 12,
+        "min": 19527728.0,
+        "p05": 19549230.8,
+        "p50": 22226800.0,
+        "p95": 26916292.8,
+        "max": 26922664.0
+      },
+      "load_event_s": {
+        "n": 12,
+        "min": 5.5328,
+        "p05": 5.56239,
+        "p50": 6.4997,
+        "p95": 8.81695,
+        "max": 8.9363
+      }
+    },
+    {
+      "site_id": "debian",
+      "kind": "monitored",
+      "in_config": true,
+      "group_hint": "distro",
+      "attempts": 12,
+      "ok": 12,
+      "ok_per_round": {
+        "r01": 4,
+        "r02": 4,
+        "r03": 4
+      },
+      "quarantined": {},
+      "quarantine_rate": 0.0,
+      "cap_hit": 3,
+      "n_packets": {
+        "n": 12,
+        "min": 14541.0,
+        "p05": 14571.25,
+        "p50": 16552.5,
+        "p95": 20000.0,
+        "max": 20000.0
+      },
+      "duration_s": {
+        "n": 12,
+        "min": 14.253360033035278,
+        "p05": 14.253612458705902,
+        "p50": 15.902437925338745,
+        "p95": 22.401307475566863,
+        "max": 22.40185809135437
+      },
+      "bytes_in": {
+        "n": 12,
+        "min": 19527728.0,
+        "p05": 19571530.0,
+        "p50": 22263724.0,
+        "p95": 26913686.4,
+        "max": 26916872.0
+      },
+      "load_event_s": {
+        "n": 12,
+        "min": 4.2264,
+        "p05": 4.49612,
+        "p50": 5.4422999999999995,
+        "p95": 8.219449999999998,
+        "max": 9.4278
+      }
+    },
+    {
+      "site_id": "ubuntu",
+      "kind": "monitored",
+      "in_config": true,
+      "group_hint": "distro",
+      "attempts": 17,
+      "ok": 12,
+      "ok_per_round": {
+        "r01": 4,
+        "r02": 4,
+        "r03": 4
+      },
+      "quarantined": {
+        "cut_before_load": 4,
+        "nav_error": 1
+      },
+      "quarantine_rate": 0.2941,
+      "cap_hit": 3,
+      "n_packets": {
+        "n": 12,
+        "min": 16394.0,
+        "p05": 16519.4,
+        "p50": 17298.5,
+        "p95": 20000.0,
+        "max": 20000.0
+      },
+      "duration_s": {
+        "n": 12,
+        "min": 15.909037828445435,
+        "p05": 16.126683962345123,
+        "p50": 21.23048746585846,
+        "p95": 26.466759550571442,
+        "max": 26.852077960968018
+      },
+      "bytes_in": {
+        "n": 12,
+        "min": 22103720.0,
+        "p05": 22246275.6,
+        "p50": 23250536.0,
+        "p95": 26921650.4,
+        "max": 26932800.0
+      },
+      "load_event_s": {
+        "n": 12,
+        "min": 5.4244,
+        "p05": 6.029235,
+        "p50": 9.351949999999999,
+        "p95": 17.946085,
+        "max": 18.3725
+      }
+    },
+    {
+      "site_id": "archlinux",
+      "kind": "monitored",
+      "in_config": true,
+      "group_hint": "distro",
+      "attempts": 12,
+      "ok": 12,
+      "ok_per_round": {
+        "r01": 4,
+        "r02": 4,
+        "r03": 4
+      },
+      "quarantined": {},
+      "quarantine_rate": 0.0,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 12,
+        "min": 1774.0,
+        "p05": 1818.0,
+        "p50": 2358.5,
+        "p95": 2726.95,
+        "max": 2942.0
+      },
+      "duration_s": {
+        "n": 12,
+        "min": 5.803850889205933,
+        "p05": 5.830446195602417,
+        "p50": 8.034438014030457,
+        "p95": 13.858677959442138,
+        "max": 13.862380027770996
+      },
+      "bytes_in": {
+        "n": 12,
+        "min": 2400784.0,
+        "p05": 2458124.8,
+        "p50": 3202252.0,
+        "p95": 3663657.1999999997,
+        "max": 3971864.0
+      },
+      "load_event_s": {
+        "n": 12,
+        "min": 2.972,
+        "p05": 3.247385,
+        "p50": 5.102499999999999,
+        "p95": 9.419859999999996,
+        "max": 12.0339
+      }
+    },
+    {
+      "site_id": "github",
+      "kind": "monitored",
+      "in_config": true,
+      "group_hint": "code",
+      "attempts": 12,
+      "ok": 12,
+      "ok_per_round": {
+        "r01": 4,
+        "r02": 4,
+        "r03": 4
+      },
+      "quarantined": {},
+      "quarantine_rate": 0.0,
+      "cap_hit": 2,
+      "n_packets": {
+        "n": 12,
+        "min": 14580.0,
+        "p05": 14599.25,
+        "p50": 15068.5,
+        "p95": 20000.0,
+        "max": 20000.0
+      },
+      "duration_s": {
+        "n": 12,
+        "min": 14.253278017044067,
+        "p05": 14.254273557662964,
+        "p50": 15.602811932563782,
+        "p95": 22.42553092241287,
+        "max": 22.45242691040039
+      },
+      "bytes_in": {
+        "n": 12,
+        "min": 19584200.0,
+        "p05": 19612074.0,
+        "p50": 20405940.0,
+        "p95": 26911080.0,
+        "max": 26911080.0
+      },
+      "load_event_s": {
+        "n": 12,
+        "min": 2.7285,
+        "p05": 2.80121,
+        "p50": 3.2558,
+        "p95": 7.282534999999999,
+        "max": 7.4796
+      }
+    },
+    {
+      "site_id": "codeberg",
+      "kind": "monitored",
+      "in_config": true,
+      "group_hint": "code",
+      "attempts": 12,
+      "ok": 12,
+      "ok_per_round": {
+        "r01": 4,
+        "r02": 4,
+        "r03": 4
+      },
+      "quarantined": {},
+      "quarantine_rate": 0.0,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 12,
+        "min": 1839.0,
+        "p05": 1933.05,
+        "p50": 2360.5,
+        "p95": 2731.15,
+        "max": 2801.0
+      },
+      "duration_s": {
+        "n": 12,
+        "min": 5.80922794342041,
+        "p05": 5.833046174049377,
+        "p50": 6.904381036758423,
+        "p95": 13.854120969772339,
+        "max": 13.854892015457153
+      },
+      "bytes_in": {
+        "n": 12,
+        "min": 2494904.0,
+        "p05": 2626310.0,
+        "p50": 3214560.0,
+        "p95": 3685232.4,
+        "max": 3772040.0
+      },
+      "load_event_s": {
+        "n": 12,
+        "min": 3.9162,
+        "p05": 4.111945,
+        "p50": 5.05125,
+        "p95": 8.296994999999999,
+        "max": 8.8146
+      }
+    },
+    {
+      "site_id": "bitbucket",
+      "kind": "monitored",
+      "in_config": true,
+      "group_hint": "code",
+      "attempts": 12,
+      "ok": 12,
+      "ok_per_round": {
+        "r01": 4,
+        "r02": 4,
+        "r03": 4
+      },
+      "quarantined": {},
+      "quarantine_rate": 0.0,
+      "cap_hit": 2,
+      "n_packets": {
+        "n": 12,
+        "min": 14821.0,
+        "p05": 15308.3,
+        "p50": 18175.0,
+        "p95": 20000.0,
+        "max": 20000.0
+      },
+      "duration_s": {
+        "n": 12,
+        "min": 15.610000133514404,
+        "p05": 15.770377373695373,
+        "p50": 21.873045563697815,
+        "p95": 26.354785180091856,
+        "max": 26.66101908683777
+      },
+      "bytes_in": {
+        "n": 12,
+        "min": 19839048.0,
+        "p05": 20567754.0,
+        "p50": 24421968.0,
+        "p95": 26854752.8,
+        "max": 26869088.0
+      },
+      "load_event_s": {
+        "n": 12,
+        "min": 9.6234,
+        "p05": 9.78818,
+        "p50": 15.19435,
+        "p95": 23.697725,
+        "max": 24.2766
+      }
+    },
+    {
+      "site_id": "wikipedia",
+      "kind": "monitored",
+      "in_config": true,
+      "group_hint": "reference",
+      "attempts": 12,
+      "ok": 12,
+      "ok_per_round": {
+        "r01": 4,
+        "r02": 4,
+        "r03": 4
+      },
+      "quarantined": {},
+      "quarantine_rate": 0.0,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 12,
+        "min": 1774.0,
+        "p05": 1774.0,
+        "p50": 2176.0,
+        "p95": 2550.0,
+        "max": 2550.0
+      },
+      "duration_s": {
+        "n": 12,
+        "min": 5.8022050857543945,
+        "p05": 5.80518501996994,
+        "p50": 6.381725907325745,
+        "p95": 13.858950734138489,
+        "max": 13.859195947647095
+      },
+      "bytes_in": {
+        "n": 12,
+        "min": 2400784.0,
+        "p05": 2400784.0,
+        "p50": 2958988.0,
+        "p95": 3411488.0,
+        "max": 3411488.0
+      },
+      "load_event_s": {
+        "n": 12,
+        "min": 0.8283,
+        "p05": 0.85118,
+        "p50": 1.12265,
+        "p95": 1.8824199999999993,
+        "max": 2.3805
+      }
+    },
+    {
+      "site_id": "archive",
+      "kind": "monitored",
+      "in_config": true,
+      "group_hint": "reference",
+      "attempts": 12,
+      "ok": 12,
+      "ok_per_round": {
+        "r01": 4,
+        "r02": 4,
+        "r03": 4
+      },
+      "quarantined": {},
+      "quarantine_rate": 0.0,
+      "cap_hit": 4,
+      "n_packets": {
+        "n": 12,
+        "min": 14603.0,
+        "p05": 14603.0,
+        "p50": 16095.0,
+        "p95": 20000.0,
+        "max": 20000.0
+      },
+      "duration_s": {
+        "n": 12,
+        "min": 14.252580881118774,
+        "p05": 14.253425228595734,
+        "p50": 16.4574693441391,
+        "p95": 25.738349390029903,
+        "max": 29.75255799293518
+      },
+      "bytes_in": {
+        "n": 12,
+        "min": 19617504.0,
+        "p05": 19617504.0,
+        "p50": 21712036.0,
+        "p95": 26913396.8,
+        "max": 26919768.0
+      },
+      "load_event_s": {
+        "n": 12,
+        "min": 2.9027,
+        "p05": 2.949945,
+        "p50": 3.26865,
+        "p95": 6.59014,
+        "max": 6.6447
+      }
+    },
+    {
+      "site_id": "arxiv",
+      "kind": "monitored",
+      "in_config": true,
+      "group_hint": "reference",
+      "attempts": 12,
+      "ok": 12,
+      "ok_per_round": {
+        "r01": 4,
+        "r02": 4,
+        "r03": 4
+      },
+      "quarantined": {},
+      "quarantine_rate": 0.0,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 12,
+        "min": 1774.0,
+        "p05": 1797.1,
+        "p50": 2446.0,
+        "p95": 2591.95,
+        "max": 2642.0
+      },
+      "duration_s": {
+        "n": 12,
+        "min": 5.801720142364502,
+        "p05": 5.803099501132965,
+        "p50": 10.550827622413635,
+        "p95": 13.858029747009278,
+        "max": 13.858279943466187
+      },
+      "bytes_in": {
+        "n": 12,
+        "min": 2400784.0,
+        "p05": 2434232.8,
+        "p50": 3297820.0,
+        "p95": 3471580.0,
+        "max": 3543256.0
+      },
+      "load_event_s": {
+        "n": 12,
+        "min": 2.5195,
+        "p05": 2.5512349999999997,
+        "p50": 2.8985000000000003,
+        "p95": 6.240849999999999,
+        "max": 7.1214
+      }
+    },
+    {
+      "site_id": "torproject",
+      "kind": "unmonitored",
+      "in_config": true,
+      "group_hint": "org",
+      "attempts": 0,
+      "ok": 0,
+      "ok_per_round": {
+        "r01": 0,
+        "r02": 0,
+        "r03": 0
+      },
+      "quarantined": {},
+      "quarantine_rate": null,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 0
+      },
+      "duration_s": {
+        "n": 0
+      },
+      "bytes_in": {
+        "n": 0
+      },
+      "load_event_s": {
+        "n": 0
+      }
+    },
+    {
+      "site_id": "eff",
+      "kind": "unmonitored",
+      "in_config": true,
+      "group_hint": "org",
+      "attempts": 0,
+      "ok": 0,
+      "ok_per_round": {
+        "r01": 0,
+        "r02": 0,
+        "r03": 0
+      },
+      "quarantined": {},
+      "quarantine_rate": null,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 0
+      },
+      "duration_s": {
+        "n": 0
+      },
+      "bytes_in": {
+        "n": 0
+      },
+      "load_event_s": {
+        "n": 0
+      }
+    },
+    {
+      "site_id": "signal",
+      "kind": "unmonitored",
+      "in_config": true,
+      "group_hint": "org",
+      "attempts": 0,
+      "ok": 0,
+      "ok_per_round": {
+        "r01": 0,
+        "r02": 0,
+        "r03": 0
+      },
+      "quarantined": {},
+      "quarantine_rate": null,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 0
+      },
+      "duration_s": {
+        "n": 0
+      },
+      "bytes_in": {
+        "n": 0
+      },
+      "load_event_s": {
+        "n": 0
+      }
+    },
+    {
+      "site_id": "mozilla",
+      "kind": "unmonitored",
+      "in_config": true,
+      "group_hint": "org",
+      "attempts": 0,
+      "ok": 0,
+      "ok_per_round": {
+        "r01": 0,
+        "r02": 0,
+        "r03": 0
+      },
+      "quarantined": {},
+      "quarantine_rate": null,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 0
+      },
+      "duration_s": {
+        "n": 0
+      },
+      "bytes_in": {
+        "n": 0
+      },
+      "load_event_s": {
+        "n": 0
+      }
+    },
+    {
+      "site_id": "apache",
+      "kind": "unmonitored",
+      "in_config": true,
+      "group_hint": "org",
+      "attempts": 0,
+      "ok": 0,
+      "ok_per_round": {
+        "r01": 0,
+        "r02": 0,
+        "r03": 0
+      },
+      "quarantined": {},
+      "quarantine_rate": null,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 0
+      },
+      "duration_s": {
+        "n": 0
+      },
+      "bytes_in": {
+        "n": 0
+      },
+      "load_event_s": {
+        "n": 0
+      }
+    },
+    {
+      "site_id": "letsencrypt",
+      "kind": "unmonitored",
+      "in_config": true,
+      "group_hint": "org",
+      "attempts": 0,
+      "ok": 0,
+      "ok_per_round": {
+        "r01": 0,
+        "r02": 0,
+        "r03": 0
+      },
+      "quarantined": {},
+      "quarantine_rate": null,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 0
+      },
+      "duration_s": {
+        "n": 0
+      },
+      "bytes_in": {
+        "n": 0
+      },
+      "load_event_s": {
+        "n": 0
+      }
+    },
+    {
+      "site_id": "owasp",
+      "kind": "unmonitored",
+      "in_config": true,
+      "group_hint": "org",
+      "attempts": 0,
+      "ok": 0,
+      "ok_per_round": {
+        "r01": 0,
+        "r02": 0,
+        "r03": 0
+      },
+      "quarantined": {},
+      "quarantine_rate": null,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 0
+      },
+      "duration_s": {
+        "n": 0
+      },
+      "bytes_in": {
+        "n": 0
+      },
+      "load_event_s": {
+        "n": 0
+      }
+    },
+    {
+      "site_id": "nodejs",
+      "kind": "unmonitored",
+      "in_config": true,
+      "group_hint": "dev",
+      "attempts": 0,
+      "ok": 0,
+      "ok_per_round": {
+        "r01": 0,
+        "r02": 0,
+        "r03": 0
+      },
+      "quarantined": {},
+      "quarantine_rate": null,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 0
+      },
+      "duration_s": {
+        "n": 0
+      },
+      "bytes_in": {
+        "n": 0
+      },
+      "load_event_s": {
+        "n": 0
+      }
+    },
+    {
+      "site_id": "ruby",
+      "kind": "unmonitored",
+      "in_config": true,
+      "group_hint": "dev",
+      "attempts": 0,
+      "ok": 0,
+      "ok_per_round": {
+        "r01": 0,
+        "r02": 0,
+        "r03": 0
+      },
+      "quarantined": {},
+      "quarantine_rate": null,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 0
+      },
+      "duration_s": {
+        "n": 0
+      },
+      "bytes_in": {
+        "n": 0
+      },
+      "load_event_s": {
+        "n": 0
+      }
+    },
+    {
+      "site_id": "fedora",
+      "kind": "unmonitored",
+      "in_config": true,
+      "group_hint": "dev",
+      "attempts": 0,
+      "ok": 0,
+      "ok_per_round": {
+        "r01": 0,
+        "r02": 0,
+        "r03": 0
+      },
+      "quarantined": {},
+      "quarantine_rate": null,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 0
+      },
+      "duration_s": {
+        "n": 0
+      },
+      "bytes_in": {
+        "n": 0
+      },
+      "load_event_s": {
+        "n": 0
+      }
+    },
+    {
+      "site_id": "kernel",
+      "kind": "unmonitored",
+      "in_config": true,
+      "group_hint": "dev",
+      "attempts": 0,
+      "ok": 0,
+      "ok_per_round": {
+        "r01": 0,
+        "r02": 0,
+        "r03": 0
+      },
+      "quarantined": {},
+      "quarantine_rate": null,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 0
+      },
+      "duration_s": {
+        "n": 0
+      },
+      "bytes_in": {
+        "n": 0
+      },
+      "load_event_s": {
+        "n": 0
+      }
+    },
+    {
+      "site_id": "mdn",
+      "kind": "unmonitored",
+      "in_config": true,
+      "group_hint": "dev",
+      "attempts": 0,
+      "ok": 0,
+      "ok_per_round": {
+        "r01": 0,
+        "r02": 0,
+        "r03": 0
+      },
+      "quarantined": {},
+      "quarantine_rate": null,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 0
+      },
+      "duration_s": {
+        "n": 0
+      },
+      "bytes_in": {
+        "n": 0
+      },
+      "load_event_s": {
+        "n": 0
+      }
+    },
+    {
+      "site_id": "w3c",
+      "kind": "unmonitored",
+      "in_config": true,
+      "group_hint": "dev",
+      "attempts": 0,
+      "ok": 0,
+      "ok_per_round": {
+        "r01": 0,
+        "r02": 0,
+        "r03": 0
+      },
+      "quarantined": {},
+      "quarantine_rate": null,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 0
+      },
+      "duration_s": {
+        "n": 0
+      },
+      "bytes_in": {
+        "n": 0
+      },
+      "load_event_s": {
+        "n": 0
+      }
+    },
+    {
+      "site_id": "postgresql",
+      "kind": "unmonitored",
+      "in_config": true,
+      "group_hint": "dev",
+      "attempts": 0,
+      "ok": 0,
+      "ok_per_round": {
+        "r01": 0,
+        "r02": 0,
+        "r03": 0
+      },
+      "quarantined": {},
+      "quarantine_rate": null,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 0
+      },
+      "duration_s": {
+        "n": 0
+      },
+      "bytes_in": {
+        "n": 0
+      },
+      "load_event_s": {
+        "n": 0
+      }
+    },
+    {
+      "site_id": "bbc",
+      "kind": "unmonitored",
+      "in_config": true,
+      "group_hint": "news",
+      "attempts": 0,
+      "ok": 0,
+      "ok_per_round": {
+        "r01": 0,
+        "r02": 0,
+        "r03": 0
+      },
+      "quarantined": {},
+      "quarantine_rate": null,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 0
+      },
+      "duration_s": {
+        "n": 0
+      },
+      "bytes_in": {
+        "n": 0
+      },
+      "load_event_s": {
+        "n": 0
+      }
+    },
+    {
+      "site_id": "isro",
+      "kind": "unmonitored",
+      "in_config": true,
+      "group_hint": "news",
+      "attempts": 0,
+      "ok": 0,
+      "ok_per_round": {
+        "r01": 0,
+        "r02": 0,
+        "r03": 0
+      },
+      "quarantined": {},
+      "quarantine_rate": null,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 0
+      },
+      "duration_s": {
+        "n": 0
+      },
+      "bytes_in": {
+        "n": 0
+      },
+      "load_event_s": {
+        "n": 0
+      }
+    },
+    {
+      "site_id": "who",
+      "kind": "unmonitored",
+      "in_config": true,
+      "group_hint": "news",
+      "attempts": 0,
+      "ok": 0,
+      "ok_per_round": {
+        "r01": 0,
+        "r02": 0,
+        "r03": 0
+      },
+      "quarantined": {},
+      "quarantine_rate": null,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 0
+      },
+      "duration_s": {
+        "n": 0
+      },
+      "bytes_in": {
+        "n": 0
+      },
+      "load_event_s": {
+        "n": 0
+      }
+    },
+    {
+      "site_id": "duckduckgo",
+      "kind": "unmonitored",
+      "in_config": true,
+      "group_hint": "web",
+      "attempts": 0,
+      "ok": 0,
+      "ok_per_round": {
+        "r01": 0,
+        "r02": 0,
+        "r03": 0
+      },
+      "quarantined": {},
+      "quarantine_rate": null,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 0
+      },
+      "duration_s": {
+        "n": 0
+      },
+      "bytes_in": {
+        "n": 0
+      },
+      "load_event_s": {
+        "n": 0
+      }
+    },
+    {
+      "site_id": "openstreetmap",
+      "kind": "unmonitored",
+      "in_config": true,
+      "group_hint": "web",
+      "attempts": 0,
+      "ok": 0,
+      "ok_per_round": {
+        "r01": 0,
+        "r02": 0,
+        "r03": 0
+      },
+      "quarantined": {},
+      "quarantine_rate": null,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 0
+      },
+      "duration_s": {
+        "n": 0
+      },
+      "bytes_in": {
+        "n": 0
+      },
+      "load_event_s": {
+        "n": 0
+      }
+    },
+    {
+      "site_id": "xkcd",
+      "kind": "unmonitored",
+      "in_config": true,
+      "group_hint": "web",
+      "attempts": 0,
+      "ok": 0,
+      "ok_per_round": {
+        "r01": 0,
+        "r02": 0,
+        "r03": 0
+      },
+      "quarantined": {},
+      "quarantine_rate": null,
+      "cap_hit": 0,
+      "n_packets": {
+        "n": 0
+      },
+      "duration_s": {
+        "n": 0
+      },
+      "bytes_in": {
+        "n": 0
+      },
+      "load_event_s": {
+        "n": 0
+      }
+    }
+  ],
+  "figures": [
+    "results/dataset/report_m2-3425320e_ok_by_site_round.png",
+    "results/dataset/report_m2-3425320e_quarantine_reasons.png",
+    "results/dataset/report_m2-3425320e_packets.png",
+    "results/dataset/report_m2-3425320e_duration.png"
+  ]
+}
