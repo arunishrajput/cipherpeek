@@ -144,15 +144,20 @@ GitHub refuses to start Actions jobs on private repos while the account has a fa
 - **Integration tests switch modes:** `tests/integration/test_mode_switching.py` puts the tunnel back in Mode 0 when it finishes. Don't run them during a collection.
 - **Mode 0 regression evidence:** `uv run python scripts/shaper_regression.py capture --label pre-a|pre-b|post` + `… compare` (needs the test origin) → `results/phase7/mode0_regression.json`.
 
-## 5. Fresh-machine quickstart (finalized in Phase 11)
+## 5. Fresh-machine quickstart (final, Phase 11)
+The README's "Fresh machine setup" is the source of truth. Verified in P11 (2026-12-14): a fresh clone from GitHub in a temp dir → `make setup` + `make test` green (the one skip is the Mode 2 book test until `cipherpeek mode2 build` has run).
 ```bash
-# prerequisites: Docker Desktop running, gh logged in
-git clone https://github.com/<you>/cipherpeek.git && cd cipherpeek
+# prerequisites: Docker Desktop running, gh logged in (§3A, §3C)
+git clone https://github.com/arunishrajput/cipherpeek.git && cd cipherpeek
 make setup          # uv sync + Playwright Chromium
+make test           # unit + threat-model tests
 make doctor         # all PASS
-make certs          # tunnel TLS certificate (P1+)
-make up             # client + exit containers, returns once the tunnel is up (observer from P2)
-# restore datasets / models from GitHub releases (see docs/DATASET.md §9)
+make restore-data   # every dataset release -> data/ (DATASET §9)
+make eval           # trains the live models + regenerates results/ (~30 min the first time)
+uv run cipherpeek mode2 build   # Mode 2 template books (artifacts/mode2/)
+make certs && make up
+make web && make playlists
+make console        # keep open; then in a second terminal:
 make preflight      # demo readiness (P11)
 ```
 

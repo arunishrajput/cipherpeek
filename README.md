@@ -57,6 +57,7 @@ make doctor         # toolchain and Docker health
 make restore-data   # every dataset release -> data/ (sha256-verified)
 make eval           # trains the live models a fresh clone lacks, regenerates results/
                     #   (the first run also recomputes the Mode 2 sweep cache: allow ~30 min)
+uv run cipherpeek mode2 build   # Mode 2 template books the tunnel loads (seconds; not in git)
 make certs && make up   # tunnel client + exit + observer, returns once healthy (first build: minutes)
 make web            # build the dashboard
 make playlists      # replay playlists of the three acts
