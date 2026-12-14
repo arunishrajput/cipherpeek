@@ -37,10 +37,10 @@
 
 ## Handoff notes for next session
 - **P9 in progress (2026-12-14).** Done and committed: 9.1–9.4 (Mode 2 live in the tunnel, tests, operator line + mean-hold gauge), the collector's m2 tags + `collect overhead` (9.5b code), the Exp 3 LIVE harness (`cipherpeek eval exp3`, 9.6 code), `scripts/dashboard_screens.py --act3` (9.8 code), docs (ADR-017, ARCHITECTURE §6.3–§6.6, DATASET §7–§8, EXPERIMENTS Exp 3 + §3.4, THREAT_MODEL §7, DEMO_RUNBOOK Act 3, CLAUDE.md commands).
-  - **Running in the background: the primary Mode 2 dataset** (`m2-794bb4c0` = point K3-P2-D500-q1, book `273e37b1`), started 2026-12-14 12:39 IST:
-    `caffeinate -i ./scripts/collect_resilient.sh --env home-wifi --mode-tag m2-794bb4c0 --rounds 5 --visits 6 --unmonitored-visits 1 > logs/collect-m2-794bb4c0.log 2>&1` (~2 visits/min, ~3.8 h).
-  - **Resume:** re-run the same command (resumable from `data/index.jsonl`). Exit 2 = slots exhausted or a site blocked: diagnose, then add `--retry-exhausted`. Nothing else may use the tunnel meanwhile (no `make up`, `make test-int`, live tests, judge visits).
-  - **Watch:** ubuntu.com loads very slowly in Mode 2 (closed loop + its server stalls): its first 2 attempts were quarantined (nav timeout at 45 s; cut_before_load with the load event at 40.7 s). If its yield stays low, decide with the user before changing collector rules.
+  - **Running in the background: the primary Mode 2 dataset** (`m2-794bb4c0` = point K3-P2-D500-q1, book `273e37b1`). Round r01 finished 13:15 IST (92/92 OK, 35 min). An **internet outage (~13:42–15:03 IST)** then failed every visit (271 × `net::ERR_SOCKS_CONNECTION_FAILED`, the exit's opens failed; the tunnel stayed up) and blocked all 12 sites. Fixed in `8c12adc` (outage guard: `offline` attempts don't count, the run waits for the internet). Resumed 15:40 IST:
+    `caffeinate -i ./scripts/collect_resilient.sh --env home-wifi --mode-tag m2-794bb4c0 --rounds 5 --visits 6 --unmonitored-visits 1 --retry-exhausted > logs/collect-m2-794bb4c0-resume.log 2>&1` (~294 slots, ~2 h).
+  - **Resume:** re-run the same command (resumable from `data/index.jsonl`). Nothing else may use the tunnel meanwhile (no `make up`, `make test-int`, live tests, judge visits).
+  - ubuntu.com loads slowly in Mode 2 (closed loop + its server stalls): in r01 it needed 2 retries (nav timeout; cut_before_load), then 6/6 OK, loads ~6 s or ~25 s.
   - **Then, in order:**
     1. `uv run cipherpeek train --env home-wifi --mode-tag m2-794bb4c0` (registers the aware Mode 2 models in `configs/live.yaml`), `make up` (the observer loads them), `make web`;
     2. Act 3 rehearsal: `uv run python scripts/dashboard_screens.py --act3 github,python` → `results/phase9/act3_rehearsal.json` + `docs/screenshots/p9-*`;
@@ -334,6 +334,7 @@
   - Offloads off (`tso gso gro off` on both containers): max frame.len 1514, max tcp.len 1448 in both directions; tshark dropped 0 packets. iperf3 throughput 9.12 Gbit/s (b→a) and 9.04 Gbit/s (a→b), versus 82.39 / 80.25 Gbit/s with default offloads.
 
 ## Known issues / tech debt
+- **Internet outage during the primary Mode 2 run (P9).** ~13:42–15:03 IST on 2026-12-14 every exit connect failed (271 visits quarantined as `nav_error` / `net::ERR_SOCKS_CONNECTION_FAILED`, kept in the index as they happened). The run blocked all 12 sites and spent rounds r03–r05's attempts. The collector now detects an outage (this Mac can't reach the site either), records `offline`, doesn't count it, and waits (`outage` in `configs/collector.yaml`, `8c12adc`). The rest was collected with `--retry-exhausted`.
 - **Mode 2 numbers are SIMULATED until P9 (P8).** The simulator approximations are listed in every file:
   - packets, not frames;
   - open loop: a delayed request doesn't delay its response, so TO is a lower bound;
