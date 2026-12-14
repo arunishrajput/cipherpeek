@@ -1,0 +1,686 @@
+{
+  "provenance": {
+    "experiment": "clean_room",
+    "created_at": "2026-12-14T17:16:11+00:00",
+    "git_sha": "b9c003929ee6bb986473d81802abb9ce7df92bdf-dirty"
+  },
+  "source": {
+    "git_sha": "b8bc443c2cd7c7af82af9d546c8936f38ea8b273",
+    "pushed_to_origin_main": true,
+    "clone": "git clone --no-local"
+  },
+  "workdir": "cleanroom-20261214T164553Z",
+  "releases": [
+    "data-m0-home-wifi-20261213",
+    "data-m1-62992b9a-home-wifi-20261213",
+    "data-m2-794bb4c0-home-wifi-20261214",
+    "data-m2-8a00befa-home-wifi-20261214",
+    "data-m2-3425320e-home-wifi-20261214",
+    "data-overhead-home-wifi-20261214",
+    "data-parity-m0-home-wifi-20261214"
+  ],
+  "archives": [
+    {
+      "file": "cipherpeek-data-m0-home-wifi-20261213.tar.zst",
+      "bytes": 3271730
+    },
+    {
+      "file": "cipherpeek-data-m1-62992b9a-home-wifi-20261213.tar.zst",
+      "bytes": 2635479
+    },
+    {
+      "file": "cipherpeek-data-m2-3425320e-home-wifi-20261214.tar.zst",
+      "bytes": 5201004
+    },
+    {
+      "file": "cipherpeek-data-m2-794bb4c0-home-wifi-20261214.tar.zst",
+      "bytes": 18449828
+    },
+    {
+      "file": "cipherpeek-data-m2-8a00befa-home-wifi-20261214.tar.zst",
+      "bytes": 1966039
+    },
+    {
+      "file": "cipherpeek-data-overhead-m0-home-wifi-20261214.tar.zst",
+      "bytes": 707150
+    },
+    {
+      "file": "cipherpeek-data-overhead-m1-62992b9a-home-wifi-20261214.tar.zst",
+      "bytes": 735559
+    },
+    {
+      "file": "cipherpeek-data-overhead-m2-794bb4c0-home-wifi-20261214.tar.zst",
+      "bytes": 2984996
+    },
+    {
+      "file": "cipherpeek-data-parity-m0-home-wifi-20261214.tar.zst",
+      "bytes": 410755
+    }
+  ],
+  "clean_room_eval": {
+    "provenance": {
+      "experiment": "eval_all",
+      "created_at": "2026-12-14T17:16:10+00:00",
+      "git_sha": "b8bc443c2cd7c7af82af9d546c8936f38ea8b273"
+    },
+    "machine": {
+      "system": "Darwin",
+      "machine": "arm64",
+      "python": "3.12.14",
+      "cpu_count": 12
+    },
+    "models_trained_for": [
+      "m0",
+      "m1-62992b9a",
+      "m2-794bb4c0"
+    ],
+    "exp3_sim_cache_files": {
+      "before": 0,
+      "after": 75
+    },
+    "steps": [
+      {
+        "command": "cipherpeek train --env home-wifi --mode-tag m0",
+        "why": "models for live.yaml",
+        "seconds": 25.7
+      },
+      {
+        "command": "cipherpeek train --env home-wifi --mode-tag m1-62992b9a",
+        "why": "models for live.yaml",
+        "seconds": 19.8
+      },
+      {
+        "command": "cipherpeek train --env home-wifi --mode-tag m2-794bb4c0",
+        "why": "models for live.yaml",
+        "seconds": 13.6
+      },
+      {
+        "command": "cipherpeek mode2 sets",
+        "why": "mode2_sets",
+        "seconds": 14.6
+      },
+      {
+        "command": "cipherpeek data report --mode-tag m0",
+        "why": "dataset_m0",
+        "seconds": 1.0
+      },
+      {
+        "command": "cipherpeek data report --mode-tag m1-62992b9a --env home-wifi",
+        "why": "dataset_m1",
+        "seconds": 0.8
+      },
+      {
+        "command": "cipherpeek data report --mode-tag m2-794bb4c0",
+        "why": "dataset_m2_primary",
+        "seconds": 0.8
+      },
+      {
+        "command": "cipherpeek data report --mode-tag m2-8a00befa --min-ok 12",
+        "why": "dataset_m2_k2",
+        "seconds": 0.5
+      },
+      {
+        "command": "cipherpeek data report --mode-tag m2-3425320e --min-ok 12",
+        "why": "dataset_m2_k6",
+        "seconds": 0.5
+      },
+      {
+        "command": "cipherpeek eval baselines",
+        "why": "baselines",
+        "seconds": 0.1
+      },
+      {
+        "command": "cipherpeek eval exp1",
+        "why": "exp1",
+        "seconds": 57.7
+      },
+      {
+        "command": "cipherpeek eval exp4",
+        "why": "exp4",
+        "seconds": 51.5
+      },
+      {
+        "command": "cipherpeek eval exp2",
+        "why": "exp2",
+        "seconds": 49.2
+      },
+      {
+        "command": "cipherpeek eval size-hist",
+        "why": "size_hist",
+        "seconds": 0.7
+      },
+      {
+        "command": "cipherpeek eval sim-validity",
+        "why": "sim_validity",
+        "seconds": 59.0
+      },
+      {
+        "command": "cipherpeek eval exp3-sim",
+        "why": "exp3_sim",
+        "seconds": 1370.9
+      },
+      {
+        "command": "cipherpeek eval exp3",
+        "why": "exp3",
+        "seconds": 24.6
+      },
+      {
+        "command": "cipherpeek eval parity",
+        "why": "parity",
+        "seconds": 1.7
+      },
+      {
+        "command": "cipherpeek eval latency",
+        "why": "latency",
+        "seconds": 12.4
+      }
+    ],
+    "total_seconds": 1705.1
+  },
+  "timings_s": {
+    "clone": 0.3,
+    "checkout": 0.0,
+    "make setup": 3.1,
+    "download": 76.3,
+    "unpack": 31.200000000000003,
+    "make eval": 1706.7
+  },
+  "total_seconds": 1817.8,
+  "files": [
+    {
+      "path": "results/exp3_sim/sets.json",
+      "policy": "exact",
+      "committed_sha256": "794b3b2621fd7b94cca99390ce6a9c85cbc47a42c996eff8493dce36ca1ccf61",
+      "clean_room_sha256": "794b3b2621fd7b94cca99390ce6a9c85cbc47a42c996eff8493dce36ca1ccf61",
+      "match": true,
+      "group": "mode2_sets"
+    },
+    {
+      "path": "results/dataset/report_m0.json",
+      "policy": "exact",
+      "committed_sha256": "f2741e5899b2cb5aaf6b6bc8b9364ab044fd85b461ec2b9662f0d9ab58ddb760",
+      "clean_room_sha256": "f2741e5899b2cb5aaf6b6bc8b9364ab044fd85b461ec2b9662f0d9ab58ddb760",
+      "match": true,
+      "group": "dataset_m0"
+    },
+    {
+      "path": "results/dataset/report_m1-62992b9a.json",
+      "policy": "exact",
+      "committed_sha256": "608da22df11a12388cb90098158d8549c92241f48510deb74b10795295c684b6",
+      "clean_room_sha256": "608da22df11a12388cb90098158d8549c92241f48510deb74b10795295c684b6",
+      "match": true,
+      "group": "dataset_m1"
+    },
+    {
+      "path": "results/dataset/report_m2-794bb4c0.json",
+      "policy": "exact",
+      "committed_sha256": "01f194e2da63c3da827674a689956c725a545d9b6cf89d20f1c234a10fab712f",
+      "clean_room_sha256": "01f194e2da63c3da827674a689956c725a545d9b6cf89d20f1c234a10fab712f",
+      "match": true,
+      "group": "dataset_m2_primary"
+    },
+    {
+      "path": "results/dataset/report_m2-8a00befa.json",
+      "policy": "exact",
+      "committed_sha256": "a55818641f20af0d9e36c353e6083beda81c94a28389b37460cd560323fbdb69",
+      "clean_room_sha256": "a55818641f20af0d9e36c353e6083beda81c94a28389b37460cd560323fbdb69",
+      "match": true,
+      "group": "dataset_m2_k2"
+    },
+    {
+      "path": "results/dataset/report_m2-3425320e.json",
+      "policy": "exact",
+      "committed_sha256": "b576b054a7e935c5420756a45b3dbdfbcff96e6a3781a6e36f14bdbcf4655914",
+      "clean_room_sha256": "b576b054a7e935c5420756a45b3dbdfbcff96e6a3781a6e36f14bdbcf4655914",
+      "match": true,
+      "group": "dataset_m2_k6"
+    },
+    {
+      "path": "results/baselines/page_load_m0.json",
+      "policy": "exact",
+      "committed_sha256": "aaf647f5370683845823dd318e462c50a3a4a0dfbeb56e8bf8272f42662d4a29",
+      "clean_room_sha256": "aaf647f5370683845823dd318e462c50a3a4a0dfbeb56e8bf8272f42662d4a29",
+      "match": true,
+      "group": "baselines"
+    },
+    {
+      "path": "results/exp1/metrics.json",
+      "policy": "exact",
+      "committed_sha256": "b2b096fd8880ea5d406f2636948cd9f367a9a546645e917e92d930ac40f18867",
+      "clean_room_sha256": "b2b096fd8880ea5d406f2636948cd9f367a9a546645e917e92d930ac40f18867",
+      "match": true,
+      "group": "exp1"
+    },
+    {
+      "path": "results/exp1/feature_importance_rf.json",
+      "policy": "exact",
+      "committed_sha256": "aab61bcb36963bf05db3c0a3dc474f5af828fc12ebff74979e7d5a529fe5a87f",
+      "clean_room_sha256": "aab61bcb36963bf05db3c0a3dc474f5af828fc12ebff74979e7d5a529fe5a87f",
+      "match": true,
+      "group": "exp1"
+    },
+    {
+      "path": "results/exp1/feature_importance_xgb.json",
+      "policy": "exact",
+      "committed_sha256": "0f90b4c4cf2f3980e9e5b747354911c7ba47a296f075b30e5cf53334668f8107",
+      "clean_room_sha256": "0f90b4c4cf2f3980e9e5b747354911c7ba47a296f075b30e5cf53334668f8107",
+      "match": true,
+      "group": "exp1"
+    },
+    {
+      "path": "results/exp4/metrics.json",
+      "policy": "exact",
+      "committed_sha256": "c75ce313cd53ab3429f27bdcd8edb78da96f8b11b331823fb44a3c00217d474d",
+      "clean_room_sha256": "c75ce313cd53ab3429f27bdcd8edb78da96f8b11b331823fb44a3c00217d474d",
+      "match": true,
+      "group": "exp4"
+    },
+    {
+      "path": "results/exp2/metrics.json",
+      "policy": "exact",
+      "committed_sha256": "9e2814db07fec8879a4ca5713957cac768e16b07b5ccae9c63370c5c8056d46f",
+      "clean_room_sha256": "9e2814db07fec8879a4ca5713957cac768e16b07b5ccae9c63370c5c8056d46f",
+      "match": true,
+      "group": "exp2"
+    },
+    {
+      "path": "results/exp2/feature_importance_rf.json",
+      "policy": "exact",
+      "committed_sha256": "57651f07b86181a3c934af961207f0c4ac61f759261ab7a211f033b42e94fd35",
+      "clean_room_sha256": "57651f07b86181a3c934af961207f0c4ac61f759261ab7a211f033b42e94fd35",
+      "match": true,
+      "group": "exp2"
+    },
+    {
+      "path": "results/exp2/feature_importance_xgb.json",
+      "policy": "exact",
+      "committed_sha256": "ed39eb4a485aef7ae391355d1c62fa7ba2418564070ad3c1d04578e70c90111f",
+      "clean_room_sha256": "ed39eb4a485aef7ae391355d1c62fa7ba2418564070ad3c1d04578e70c90111f",
+      "match": true,
+      "group": "exp2"
+    },
+    {
+      "path": "results/exp2/overhead_m1.json",
+      "policy": "exact",
+      "committed_sha256": "afad28f7028fb3957655805b82f60ae6aaea582219555d53cc96f155486b0e54",
+      "clean_room_sha256": "afad28f7028fb3957655805b82f60ae6aaea582219555d53cc96f155486b0e54",
+      "match": true,
+      "group": "exp2"
+    },
+    {
+      "path": "results/phase7/mode1_size_hist.json",
+      "policy": "exact",
+      "committed_sha256": "55c10632b88b44e170776b21f1bca1b4a7b27a07c64cd0f905a6c3b8ba6fecda",
+      "clean_room_sha256": "55c10632b88b44e170776b21f1bca1b4a7b27a07c64cd0f905a6c3b8ba6fecda",
+      "match": true,
+      "group": "size_hist"
+    },
+    {
+      "path": "results/exp3_sim/sim_validity.json",
+      "policy": "exact",
+      "committed_sha256": "5eb833689d81db34de5c2cd43abd6afd665484d5c9433f933031cec9d25e9d39",
+      "clean_room_sha256": "5eb833689d81db34de5c2cd43abd6afd665484d5c9433f933031cec9d25e9d39",
+      "match": true,
+      "group": "sim_validity"
+    },
+    {
+      "path": "results/exp3_sim/pareto.json",
+      "policy": "exact",
+      "committed_sha256": "c6c65ea490a868205081eadd272d1f4da48c5054bd039f052e9ae0cede8431d2",
+      "clean_room_sha256": "c6c65ea490a868205081eadd272d1f4da48c5054bd039f052e9ae0cede8431d2",
+      "match": true,
+      "group": "exp3_sim"
+    },
+    {
+      "path": "configs/mode2_points.yaml",
+      "policy": "exact",
+      "committed_sha256": "cb11845500cec9c299000c585f44cdb08f138ec50d93c4520041b44d895cb468",
+      "clean_room_sha256": "cb11845500cec9c299000c585f44cdb08f138ec50d93c4520041b44d895cb468",
+      "match": true,
+      "group": "exp3_sim"
+    },
+    {
+      "path": "results/exp3/metrics.json",
+      "policy": "exact",
+      "committed_sha256": "5d2f627ee9d6cf087f5cd91150ef30fc95f68e8d69689ef902562e9a37334de5",
+      "clean_room_sha256": "5d2f627ee9d6cf087f5cd91150ef30fc95f68e8d69689ef902562e9a37334de5",
+      "match": true,
+      "group": "exp3"
+    },
+    {
+      "path": "results/exp3/overhead_interleaved.json",
+      "policy": "exact",
+      "committed_sha256": "950bd3f9338742864bb3c040c1f781e746e1e8719556d63c792ea9d39389151d",
+      "clean_room_sha256": "950bd3f9338742864bb3c040c1f781e746e1e8719556d63c792ea9d39389151d",
+      "match": true,
+      "group": "exp3"
+    },
+    {
+      "path": "results/phase5/parity_check.json",
+      "policy": "exact",
+      "committed_sha256": "4334bd6f72d806174f58da29d432c5d990735be1710a4d0acbe6c604c9dcdb07",
+      "clean_room_sha256": "4334bd6f72d806174f58da29d432c5d990735be1710a4d0acbe6c604c9dcdb07",
+      "match": true,
+      "group": "parity"
+    },
+    {
+      "path": "results/perf/inference_latency.json",
+      "policy": "remeasured",
+      "committed_sha256": "85a4755712c25cee95b4acd32fc314495d7a55e508c6d4187264f4996513a607",
+      "clean_room_sha256": "a871f88e14409760c1d93fe45c9ce4686b3e64aeed9c87646f0d604f514f527b",
+      "inputs_match": true,
+      "match": null,
+      "group": "latency"
+    },
+    {
+      "path": "results/index.json",
+      "policy": "exact",
+      "committed_sha256": "357150ce447388b24f58c49805ecea64ed012b801807ca3a951719a4ac949760",
+      "clean_room_sha256": "357150ce447388b24f58c49805ecea64ed012b801807ca3a951719a4ac949760",
+      "match": true,
+      "group": "index"
+    },
+    {
+      "path": "configs/live.yaml",
+      "policy": "exact",
+      "committed_sha256": "c2ce310ba22e20150df8f3e13085a7ef2764bfad9ed41bb14e1b90894cd86ddf",
+      "clean_room_sha256": "c2ce310ba22e20150df8f3e13085a7ef2764bfad9ed41bb14e1b90894cd86ddf",
+      "match": true,
+      "group": "train"
+    }
+  ],
+  "figures": [
+    {
+      "path": "results/dataset/report_m0_duration.png",
+      "policy": "exact",
+      "committed_sha256": "4b6da98d76a4b963630df51115b7a7d44a5c3c29a653838e63ea4a18de9d9a70",
+      "clean_room_sha256": "4b6da98d76a4b963630df51115b7a7d44a5c3c29a653838e63ea4a18de9d9a70",
+      "match": true,
+      "group": "dataset_m0"
+    },
+    {
+      "path": "results/dataset/report_m0_ok_by_site_round.png",
+      "policy": "exact",
+      "committed_sha256": "2eaa144ec87f61d5694dc567a5165005fddad4a462e221a681f1e75bc337eeeb",
+      "clean_room_sha256": "2eaa144ec87f61d5694dc567a5165005fddad4a462e221a681f1e75bc337eeeb",
+      "match": true,
+      "group": "dataset_m0"
+    },
+    {
+      "path": "results/dataset/report_m0_packets.png",
+      "policy": "exact",
+      "committed_sha256": "e95d43d53d76eca9403e6e35e810c1ab9505e6719540eae7e78c2b452c9fd9a6",
+      "clean_room_sha256": "e95d43d53d76eca9403e6e35e810c1ab9505e6719540eae7e78c2b452c9fd9a6",
+      "match": true,
+      "group": "dataset_m0"
+    },
+    {
+      "path": "results/dataset/report_m0_quarantine_reasons.png",
+      "policy": "exact",
+      "committed_sha256": "710da0ab14e4a2274a21c22ebe80f8c9c927918fd50dcabd55ed0d1513a84dba",
+      "clean_room_sha256": "710da0ab14e4a2274a21c22ebe80f8c9c927918fd50dcabd55ed0d1513a84dba",
+      "match": true,
+      "group": "dataset_m0"
+    },
+    {
+      "path": "results/dataset/report_m1-62992b9a_duration.png",
+      "policy": "exact",
+      "committed_sha256": "d5c01fa8aabb92f24a68fd63633add3f9f68f9626d167c162eb8c8e6ffd53f6c",
+      "clean_room_sha256": "d5c01fa8aabb92f24a68fd63633add3f9f68f9626d167c162eb8c8e6ffd53f6c",
+      "match": true,
+      "group": "dataset_m1"
+    },
+    {
+      "path": "results/dataset/report_m1-62992b9a_ok_by_site_round.png",
+      "policy": "exact",
+      "committed_sha256": "5fb7f2d215525cf7cebe07274a0f41c016e7ad28e1817ab7a17c77f8eae6c947",
+      "clean_room_sha256": "5fb7f2d215525cf7cebe07274a0f41c016e7ad28e1817ab7a17c77f8eae6c947",
+      "match": true,
+      "group": "dataset_m1"
+    },
+    {
+      "path": "results/dataset/report_m1-62992b9a_packets.png",
+      "policy": "exact",
+      "committed_sha256": "aca8164fce2384c54d5f99954827bb14f0978e90dd44efa7d42ea7a7790d356c",
+      "clean_room_sha256": "aca8164fce2384c54d5f99954827bb14f0978e90dd44efa7d42ea7a7790d356c",
+      "match": true,
+      "group": "dataset_m1"
+    },
+    {
+      "path": "results/dataset/report_m1-62992b9a_quarantine_reasons.png",
+      "policy": "exact",
+      "committed_sha256": "4b9c6a8ff83763abdd06e24b8397d0dba7b24a18aedbe68b158e8a894195bb40",
+      "clean_room_sha256": "4b9c6a8ff83763abdd06e24b8397d0dba7b24a18aedbe68b158e8a894195bb40",
+      "match": true,
+      "group": "dataset_m1"
+    },
+    {
+      "path": "results/dataset/report_m2-794bb4c0_duration.png",
+      "policy": "exact",
+      "committed_sha256": "cfb77b9ebd02cc0f1de4cb8c889ec76fe92f8f9efb4b88a48286a7b529250b4c",
+      "clean_room_sha256": "cfb77b9ebd02cc0f1de4cb8c889ec76fe92f8f9efb4b88a48286a7b529250b4c",
+      "match": true,
+      "group": "dataset_m2_primary"
+    },
+    {
+      "path": "results/dataset/report_m2-794bb4c0_ok_by_site_round.png",
+      "policy": "exact",
+      "committed_sha256": "d596951e4633ab19b5e7dcc71692717ffe57f693273f615beea559a8c501f29b",
+      "clean_room_sha256": "d596951e4633ab19b5e7dcc71692717ffe57f693273f615beea559a8c501f29b",
+      "match": true,
+      "group": "dataset_m2_primary"
+    },
+    {
+      "path": "results/dataset/report_m2-794bb4c0_packets.png",
+      "policy": "exact",
+      "committed_sha256": "75af0b7da83bcf2cd707c23b68bfab9541eb272af7f2b195c4adce5ca8656acb",
+      "clean_room_sha256": "75af0b7da83bcf2cd707c23b68bfab9541eb272af7f2b195c4adce5ca8656acb",
+      "match": true,
+      "group": "dataset_m2_primary"
+    },
+    {
+      "path": "results/dataset/report_m2-794bb4c0_quarantine_reasons.png",
+      "policy": "exact",
+      "committed_sha256": "97e74c391720ad04312716354f6be37c6678dfc6bfecec74ae8a78a0e6913dcc",
+      "clean_room_sha256": "97e74c391720ad04312716354f6be37c6678dfc6bfecec74ae8a78a0e6913dcc",
+      "match": true,
+      "group": "dataset_m2_primary"
+    },
+    {
+      "path": "results/dataset/report_m2-8a00befa_duration.png",
+      "policy": "exact",
+      "committed_sha256": "c8e0d5a82a0df159d105c82b5f9a52a1cc548ccbbf9c0e7d48eaa3ca7c2b0218",
+      "clean_room_sha256": "c8e0d5a82a0df159d105c82b5f9a52a1cc548ccbbf9c0e7d48eaa3ca7c2b0218",
+      "match": true,
+      "group": "dataset_m2_k2"
+    },
+    {
+      "path": "results/dataset/report_m2-8a00befa_ok_by_site_round.png",
+      "policy": "exact",
+      "committed_sha256": "187821269916e74031019064b144037413f8a5df5508c9c2f3c9369f3b29a83f",
+      "clean_room_sha256": "187821269916e74031019064b144037413f8a5df5508c9c2f3c9369f3b29a83f",
+      "match": true,
+      "group": "dataset_m2_k2"
+    },
+    {
+      "path": "results/dataset/report_m2-8a00befa_packets.png",
+      "policy": "exact",
+      "committed_sha256": "c86aa3e69e86547587648beff458ef393d733e50ab84b1c07138b13ee6c0bcc3",
+      "clean_room_sha256": "c86aa3e69e86547587648beff458ef393d733e50ab84b1c07138b13ee6c0bcc3",
+      "match": true,
+      "group": "dataset_m2_k2"
+    },
+    {
+      "path": "results/dataset/report_m2-8a00befa_quarantine_reasons.png",
+      "policy": "exact",
+      "committed_sha256": "4bc1455bc87bcf5c0bfb2eee5e2e9669f6323cdfd81242ff9bfc29474a3ab883",
+      "clean_room_sha256": "4bc1455bc87bcf5c0bfb2eee5e2e9669f6323cdfd81242ff9bfc29474a3ab883",
+      "match": true,
+      "group": "dataset_m2_k2"
+    },
+    {
+      "path": "results/dataset/report_m2-3425320e_duration.png",
+      "policy": "exact",
+      "committed_sha256": "37b01900e8092288e0169cc640e04af5f2d47890e7850b5cdf189a9939789265",
+      "clean_room_sha256": "37b01900e8092288e0169cc640e04af5f2d47890e7850b5cdf189a9939789265",
+      "match": true,
+      "group": "dataset_m2_k6"
+    },
+    {
+      "path": "results/dataset/report_m2-3425320e_ok_by_site_round.png",
+      "policy": "exact",
+      "committed_sha256": "c4f94fc126e8ecfff35faa402f41f2684187bb3011870357ff2d2a2d622797e6",
+      "clean_room_sha256": "c4f94fc126e8ecfff35faa402f41f2684187bb3011870357ff2d2a2d622797e6",
+      "match": true,
+      "group": "dataset_m2_k6"
+    },
+    {
+      "path": "results/dataset/report_m2-3425320e_packets.png",
+      "policy": "exact",
+      "committed_sha256": "55964fc76f01838759d187a21200f8344db7eaf590380aee0532f5eaa9fba1b5",
+      "clean_room_sha256": "55964fc76f01838759d187a21200f8344db7eaf590380aee0532f5eaa9fba1b5",
+      "match": true,
+      "group": "dataset_m2_k6"
+    },
+    {
+      "path": "results/dataset/report_m2-3425320e_quarantine_reasons.png",
+      "policy": "exact",
+      "committed_sha256": "5790d15c03c895e4f20e9fdedfba663b9cd0d1c0f8f25de05a907baa617450d5",
+      "clean_room_sha256": "5790d15c03c895e4f20e9fdedfba663b9cd0d1c0f8f25de05a907baa617450d5",
+      "match": true,
+      "group": "dataset_m2_k6"
+    },
+    {
+      "path": "results/exp1/confusion_rf.png",
+      "policy": "exact",
+      "committed_sha256": "929bda2ac036d1253f594fc1602baa684aac9610b7b7e4a3780bf975740eaf44",
+      "clean_room_sha256": "929bda2ac036d1253f594fc1602baa684aac9610b7b7e4a3780bf975740eaf44",
+      "match": true,
+      "group": "exp1"
+    },
+    {
+      "path": "results/exp1/confusion_xgb.png",
+      "policy": "exact",
+      "committed_sha256": "aff06090bde67193143f99c2dc636ef874f92a088a9a817545f798fa5862b83e",
+      "clean_room_sha256": "aff06090bde67193143f99c2dc636ef874f92a088a9a817545f798fa5862b83e",
+      "match": true,
+      "group": "exp1"
+    },
+    {
+      "path": "results/exp1/feature_importance_rf.png",
+      "policy": "exact",
+      "committed_sha256": "29864205258108f78814461fbd9558c9d0509f5a35b84b9044efa76aee369a94",
+      "clean_room_sha256": "29864205258108f78814461fbd9558c9d0509f5a35b84b9044efa76aee369a94",
+      "match": true,
+      "group": "exp1"
+    },
+    {
+      "path": "results/exp1/feature_importance_xgb.png",
+      "policy": "exact",
+      "committed_sha256": "81e994fafb589db510c6abb81316bb18d7b8c72b53f8d83cc75edb5a9c2a9412",
+      "clean_room_sha256": "81e994fafb589db510c6abb81316bb18d7b8c72b53f8d83cc75edb5a9c2a9412",
+      "match": true,
+      "group": "exp1"
+    },
+    {
+      "path": "results/exp4/pr_curve_rf.png",
+      "policy": "exact",
+      "committed_sha256": "80a057d418f3ad37a2d251503b9a98a787e53ab3224d4e561c2ccdefd73f3bc8",
+      "clean_room_sha256": "80a057d418f3ad37a2d251503b9a98a787e53ab3224d4e561c2ccdefd73f3bc8",
+      "match": true,
+      "group": "exp4"
+    },
+    {
+      "path": "results/exp4/pr_curve_xgb.png",
+      "policy": "exact",
+      "committed_sha256": "e6f20ade9adc7acce198192ffefe9993f282e3e288f29e65b23b1890a0f55796",
+      "clean_room_sha256": "e6f20ade9adc7acce198192ffefe9993f282e3e288f29e65b23b1890a0f55796",
+      "match": true,
+      "group": "exp4"
+    },
+    {
+      "path": "results/exp2/accuracy_drop_rebound.png",
+      "policy": "exact",
+      "committed_sha256": "ae625f5765df82de3bbbe84529bac54438caa66a7afc4f7de8df356f73f08cc3",
+      "clean_room_sha256": "ae625f5765df82de3bbbe84529bac54438caa66a7afc4f7de8df356f73f08cc3",
+      "match": true,
+      "group": "exp2"
+    },
+    {
+      "path": "results/exp2/importance_shift.png",
+      "policy": "exact",
+      "committed_sha256": "bd94a540e4e22b50839bd986f304d1d8a0a1e844e0b6f48ec08e283051e5ef9f",
+      "clean_room_sha256": "bd94a540e4e22b50839bd986f304d1d8a0a1e844e0b6f48ec08e283051e5ef9f",
+      "match": true,
+      "group": "exp2"
+    },
+    {
+      "path": "results/phase7/mode1_size_hist.png",
+      "policy": "exact",
+      "committed_sha256": "6d7910b805ff5a10cdec75432ef55a12b5091a24a82f64578b54b46aee1eee14",
+      "clean_room_sha256": "6d7910b805ff5a10cdec75432ef55a12b5091a24a82f64578b54b46aee1eee14",
+      "match": true,
+      "group": "size_hist"
+    },
+    {
+      "path": "results/exp3_sim/pareto.png",
+      "policy": "exact",
+      "committed_sha256": "25aa3459cf5d0f652e848b772badbd627b012b58ba079b1634e1c851e3ca9505",
+      "clean_room_sha256": "25aa3459cf5d0f652e848b772badbd627b012b58ba079b1634e1c851e3ca9505",
+      "match": true,
+      "group": "exp3_sim"
+    },
+    {
+      "path": "results/exp3/confusion_K2-P4-D500-q0.9.png",
+      "policy": "exact",
+      "committed_sha256": "8854c2bd2502bcb9943f7e4686df72ae87110bc5bd443718ed2fe9e6ace065c2",
+      "clean_room_sha256": "8854c2bd2502bcb9943f7e4686df72ae87110bc5bd443718ed2fe9e6ace065c2",
+      "match": true,
+      "group": "exp3"
+    },
+    {
+      "path": "results/exp3/confusion_K3-P2-D500-q1.png",
+      "policy": "exact",
+      "committed_sha256": "b4ffa87827537ec540b86efd8f7bc1d27908d0801dc5b4e643245b33910dce1e",
+      "clean_room_sha256": "b4ffa87827537ec540b86efd8f7bc1d27908d0801dc5b4e643245b33910dce1e",
+      "match": true,
+      "group": "exp3"
+    },
+    {
+      "path": "results/exp3/confusion_K6-P4-D500-q1.png",
+      "policy": "exact",
+      "committed_sha256": "cf5e9d9409e4f08446fb97627dbc4425a51ba255a7b53f17f2343045d1019019",
+      "clean_room_sha256": "cf5e9d9409e4f08446fb97627dbc4425a51ba255a7b53f17f2343045d1019019",
+      "match": true,
+      "group": "exp3"
+    },
+    {
+      "path": "results/exp3/pareto_live_vs_sim.png",
+      "policy": "exact",
+      "committed_sha256": "bdbabada8a513748e2c7cad8613d6f969ea3b3849db2b663c0086df1d592eb75",
+      "clean_room_sha256": "bdbabada8a513748e2c7cad8613d6f969ea3b3849db2b663c0086df1d592eb75",
+      "match": true,
+      "group": "exp3"
+    },
+    {
+      "path": "results/exp3/within_set_vs_chance.png",
+      "policy": "exact",
+      "committed_sha256": "86260f2c3055a78d722d8e6428b7a496dd39ddbd12173626cc662921159832c6",
+      "clean_room_sha256": "86260f2c3055a78d722d8e6428b7a496dd39ddbd12173626cc662921159832c6",
+      "match": true,
+      "group": "exp3"
+    }
+  ],
+  "summary": {
+    "exact_compared": 24,
+    "exact_matched": 24,
+    "mismatched": [],
+    "remeasured": [
+      "results/perf/inference_latency.json"
+    ],
+    "remeasured_inputs_match": true,
+    "figures_identical": 35,
+    "figures_compared": 35,
+    "reproduced": true
+  }
+}

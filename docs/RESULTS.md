@@ -62,7 +62,8 @@ that interleaves the modes per site (fair, EXPERIMENTS §3.4). Mode 0 is the ref
 - **Mode 2** (Chameleon-inspired many-to-many morphing with radix-trie template synchronisation,
   adapted from Tor pluggable transports to an HTTPS tunnel) puts sites into anonymity sets of K
   and makes every load in a set follow one of the set's P shared templates of fixed-size cells,
-  holding real data at most D ms. A load is routed to its set by destination.
+  holding real data back for up to a delay budget of D ms (the measured holds are in Exp 3). A
+  load is routed to its set by destination.
 
 ## Datasets
 
@@ -328,7 +329,15 @@ budget, and every load lasts at least as long as the template it follows.
 - The last `make eval` took 266.4 s on Darwin
   arm64 (`results/repro/eval_runtime.json`; the SIMULATED sweep came from its
   cache when one existed).
-- **Clean-room check:** not run yet (`uv run cipherpeek eval clean-room`).
+- **Clean-room check** (`results/repro/clean_room.json`): a fresh clone of commit
+  `b8bc443`, datasets restored from their releases, `make setup eval` from
+  scratch (models trained and the SIMULATED sweep recomputed) reproduced
+  24 of 24 result files exactly
+  (timestamps and git shas excluded).
+  Re-measured timing files are checked for the same inputs only. Figures matched byte for byte:
+  35 of 35. The whole
+  check took 1817.8 s, of which `make eval` from scratch
+  1705.1 s.
 
 ## Limitations
 

@@ -1,8 +1,8 @@
 {
   "provenance": {
     "experiment": "results-index",
-    "created_at": "2026-12-14T16:43:18+00:00",
-    "git_sha": "41c9df7c0317e7559c4aaf5350b9173becf6d117",
+    "created_at": "2026-12-14T17:16:30+00:00",
+    "git_sha": "b9c003929ee6bb986473d81802abb9ce7df92bdf-dirty",
     "registry": "configs/results.yaml"
   },
   "labels_allowed": [
@@ -12,8 +12,8 @@
     "LIVE vs SIMULATED"
   ],
   "counts": {
-    "groups": 28,
-    "files": 78,
+    "groups": 29,
+    "files": 79,
     "figures": 39,
     "regenerated_by_make_eval": 57
   },
@@ -769,6 +769,28 @@
       "files": [
         {
           "path": "results/repro/eval_runtime.json",
+          "type": "json",
+          "label": null
+        }
+      ]
+    },
+    {
+      "id": "clean_room",
+      "title": "Clean-room reproducibility check",
+      "kind": "harness",
+      "command": "uv run cipherpeek eval clean-room",
+      "make_eval": false,
+      "compare": "none",
+      "label": null,
+      "primary": "results/repro/clean_room.json",
+      "provenance": {
+        "experiment": "clean_room",
+        "created_at": "2026-12-14T17:16:11+00:00",
+        "git_sha": "b9c003929ee6bb986473d81802abb9ce7df92bdf-dirty"
+      },
+      "files": [
+        {
+          "path": "results/repro/clean_room.json",
           "type": "json",
           "label": null
         }

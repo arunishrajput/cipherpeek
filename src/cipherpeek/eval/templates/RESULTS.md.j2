@@ -81,7 +81,8 @@ that interleaves the modes per site (fair, EXPERIMENTS §3.4). Mode 0 is the ref
 - **Mode 2** (Chameleon-inspired many-to-many morphing with radix-trie template synchronisation,
   adapted from Tor pluggable transports to an HTTPS tunnel) puts sites into anonymity sets of K
   and makes every load in a set follow one of the set's P shared templates of fixed-size cells,
-  holding real data at most D ms. A load is routed to its set by destination.
+  holding real data back for up to a delay budget of D ms (the measured holds are in Exp 3). A
+  load is routed to its set by destination.
 
 ## Datasets
 
@@ -357,7 +358,9 @@ budget, and every load lasts at least as long as the template it follows.
   {{ CR.summary.exact_matched | n }} of {{ CR.summary.exact_compared | n }} result files exactly
   (timestamps and git shas excluded){% if CR.summary.mismatched %}; mismatched: {% for m in CR.summary.mismatched %}`{{ m }}`{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}.
   Re-measured timing files are checked for the same inputs only. Figures matched byte for byte:
-  {{ CR.summary.figures_identical | n }} of {{ CR.summary.figures_compared | n }}.
+  {{ CR.summary.figures_identical | n }} of {{ CR.summary.figures_compared | n }}. The whole
+  check took {{ CR.total_seconds | f(1) }} s, of which `make eval` from scratch
+  {{ CR.clean_room_eval.total_seconds | f(1) }} s.
 {% else %}
 - **Clean-room check:** not run yet (`uv run cipherpeek eval clean-room`).
 {% endif %}
