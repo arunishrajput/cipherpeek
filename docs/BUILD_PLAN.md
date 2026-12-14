@@ -397,8 +397,8 @@ Repo on GitHub · `pyproject.toml`, `uv.lock`, `Makefile`, `scripts/doctor.sh`, 
 - [ ] **9.5 Mode 2 datasets** (background, resumable): primary point 5 rounds × 6; secondary points 3 rounds × 4 (labelled "reduced" in reports). Pack and release.
 - [ ] **9.5b Interleaved overhead run** (`kind: overhead`): modes m0 / m1 / m2-primary alternate per site in the same session (3 rounds × 3 visits per mode), so TO compares like with like (`EXPERIMENTS.md` §3.4). Pack and release.
 - [ ] **9.6 Exp 3 LIVE** (`cipherpeek eval exp3`): per operating point, defense-aware attacker (LORO) → within-set accuracy vs 1/K, set-level accuracy, overall top-1, BO, TO; plus a comparison with the SIMULATED values for the same configs (sim-vs-live gap) → `results/exp3/`.
-- [ ] **9.7 Register** the m2 aware models and update `configs/live.yaml`.
-- [ ] **9.8 Act 3 rehearsal** (full Acts 1→2→3 in one sitting, no restarts). Update DEMO_RUNBOOK.
+- [x] **9.7 Register** the m2 aware models and update `configs/live.yaml`.
+- [x] **9.8 Act 3 rehearsal** (full Acts 1→2→3 in one sitting, no restarts). Update DEMO_RUNBOOK.
 - [ ] **9.9 Docs:** ARCHITECTURE §6.6 (as built), DATASET (m2 tags), PROGRESS measured results.
 
 ### Acceptance criteria

@@ -51,7 +51,18 @@ Nothing is restarted. Act 3 follows Act 2 directly.
    - **TO** compares the load time with the Mode 0 median, and the caption now shows the **mean shaping hold per frame**. Mode 2 holds data for at most 500 ms.
    - The fair TO comes from the interleaved session (`results/exp3/overhead_interleaved.json`).
 5. Switching back to **0 · Off** with the defense-aware attacker selected moves the observer back to the baseline model, as in Act 2.
-6. **Rehearsed:** see `results/phase9/act3_rehearsal.json` (filled in at the end of Phase 9).
+6. **Rehearsed** (`results/phase9/act3_rehearsal.json`, LIVE, git `e6237d4`, Acts 1 → 2 → 3 in one sitting from the dashboard, nothing restarted, 0 browser console errors; screenshots `docs/screenshots/p9-*`). Small n, so this is rehearsal evidence, not an accuracy metric:
+
+   | act | attacker | github | python |
+   |---|---|---|---|
+   | 1 (m0) | baseline | github 93 % ✓ | python 64 % ✓ |
+   | 2a (m1) | baseline | UNKNOWN | UNKNOWN |
+   | 2b (m1) | defense-aware | github 98 % ✓ | UNKNOWN |
+   | 3a (m2) | baseline | UNKNOWN | UNKNOWN |
+   | 3b (m2) | defense-aware | UNKNOWN | codeberg 40 % (python's own set: codeberg 39.7 %, arxiv 34.0 %, python 26.3 %) |
+
+   - In Mode 2 the final came 17.52–21.27 s after the click (7.17–12.2 s in Modes 0 and 1). The gauges showed BO +584.0 % to +886.5 % and a mean hold of 28–271 ms per frame.
+   - What to say rests on Exp 3 LIVE (`results/exp3/metrics.json`), not on these four visits. The retrained attacker names the right *set* every time (set-level accuracy is reported), and inside a set it does better than chance where a site's own excess traffic shows (forced cells, the tail after the template, cap hits; per-site numbers in the file). Quote the file's numbers, never this table.
 
 ## 3. The 3-minute script
 | Time | Act | Operator does | Say (short) |
