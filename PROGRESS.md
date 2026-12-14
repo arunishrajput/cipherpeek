@@ -36,11 +36,17 @@
 - [ ] **Before demo day (Phase 11):** Docker Desktop → Settings → General → "Start Docker Desktop when you sign in" (currently off).
 
 ## Handoff notes for next session
-- **P9 in progress (2026-12-14). Background collection running:**
-  - **Primary Mode 2 dataset** (`m2-794bb4c0` = point K3-P2-D500-q1, book `273e37b1`), started 2026-12-14 ~12:42 IST:
-    `caffeinate -i ./scripts/collect_resilient.sh --env home-wifi --mode-tag m2-794bb4c0 --rounds 5 --visits 6 --unmonitored-visits 1 > logs/collect-m2-794bb4c0.log 2>&1`
-  - **Resume:** re-run the same command (resumable from `data/index.jsonl`). Exit 2 = slots exhausted or a site blocked: diagnose, then add `--retry-exhausted`. Nothing else may use the tunnel meanwhile (no `make up`, `make test-int`, live tests, dashboard visits).
-  - **Then:** secondary points `m2-8a00befa` (K2-P4-D500-q0.9) and `m2-3425320e` (K6-P4-D500-q1), `--rounds 3 --visits 4 --unmonitored-visits 0`; then the interleaved overhead run (9.5b, collector support still to build).
+- **P9 in progress (2026-12-14).** Done and committed: 9.1–9.4 (Mode 2 live in the tunnel, tests, operator line + mean-hold gauge), the collector's m2 tags + `collect overhead` (9.5b code), the Exp 3 LIVE harness (`cipherpeek eval exp3`, 9.6 code), `scripts/dashboard_screens.py --act3` (9.8 code), docs (ADR-017, ARCHITECTURE §6.3–§6.6, DATASET §7–§8, EXPERIMENTS Exp 3 + §3.4, THREAT_MODEL §7, DEMO_RUNBOOK Act 3, CLAUDE.md commands).
+  - **Running in the background: the primary Mode 2 dataset** (`m2-794bb4c0` = point K3-P2-D500-q1, book `273e37b1`), started 2026-12-14 12:39 IST:
+    `caffeinate -i ./scripts/collect_resilient.sh --env home-wifi --mode-tag m2-794bb4c0 --rounds 5 --visits 6 --unmonitored-visits 1 > logs/collect-m2-794bb4c0.log 2>&1` (~2 visits/min, ~3.8 h).
+  - **Resume:** re-run the same command (resumable from `data/index.jsonl`). Exit 2 = slots exhausted or a site blocked: diagnose, then add `--retry-exhausted`. Nothing else may use the tunnel meanwhile (no `make up`, `make test-int`, live tests, judge visits).
+  - **Watch:** ubuntu.com loads very slowly in Mode 2 (closed loop + its server stalls): its first 2 attempts were quarantined (nav timeout at 45 s; cut_before_load with the load event at 40.7 s). If its yield stays low, decide with the user before changing collector rules.
+  - **Then, in order:**
+    1. `uv run cipherpeek train --env home-wifi --mode-tag m2-794bb4c0` (registers the aware Mode 2 models in `configs/live.yaml`), `make up` (the observer loads them), `make web`;
+    2. Act 3 rehearsal: `uv run python scripts/dashboard_screens.py --act3 github,python` → `results/phase9/act3_rehearsal.json` + `docs/screenshots/p9-*`;
+    3. the rest of the collection: `caffeinate -i ./scripts/collect_p9_rest.sh > logs/collect-p9-rest.log 2>&1` (secondaries `m2-8a00befa`, `m2-3425320e` 3 × 4, then the overhead run; resumable);
+    4. `uv run cipherpeek eval exp3` → `results/exp3/`; then re-apply the Exp 3 LIVE result card (`logs/exp3_card.patch`, a `configs/console.yaml` diff: `git apply logs/exp3_card.patch`), which needs `results/exp3/metrics.json` to exist (test `test_every_configured_value_resolves_in_the_committed_results`);
+    5. `data report` / `data pack` + releases for `m2-794bb4c0`, the secondaries and the overhead tags; PROGRESS measured results; wrap-up.
   - Pilot `pilot-m2-794bb4c0` (4 visits: github, python, archlinux, bbc): 4/4 OK, every packet 1448 B, each load in its own set, github hit the 20 000-packet cap (`cap_hit`, kept), max hold ≤ 493 ms.
   - Mode 2 live mode tags: primary `m2-794bb4c0`, `m2-8a00befa` (K2-P4-D500-q0.9), `m2-3425320e` (K6-P4-D500-q1). `PUT /mode {"mode":2}` = primary; `{"mode":2,"config_id":"<id>"}` = a point.
 - **For P9 (Mode 2 live), from P8** (ADR-007, ARCHITECTURE §6.6, `configs/mode2.yaml`, `configs/mode2_points.yaml`):
