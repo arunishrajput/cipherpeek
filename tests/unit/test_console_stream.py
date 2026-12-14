@@ -164,6 +164,23 @@ def test_traffic_before_the_navigation_is_never_the_page_load() -> None:
     assert b.on_segment_start(4, now=61.0) is None
 
 
+def test_a_long_after_window_never_takes_the_next_visits_page_load() -> None:
+    # The window may outlast the quiet wait before the next visit (P11: 10 s), because the
+    # next visit re-arms the binder at its launch and binds its own page at its navigation.
+    b = TruthBinder(keep=16)
+    b.expect_launch(PY)
+    b.expect(PY)
+    assert b.on_segment_start(1, now=1.0) == PY
+    b.expect_close(Truth("python", AFTER_KIND, "visit", "v1"), until=14.0)
+    b.finish("v1")
+    assert b.on_segment_start(2, now=7.0).ref == "v1"  # stray traffic 6 s after: still `after`
+    go = Truth("go", "monitored", "visit", "v2")
+    b.expect_launch(go)
+    assert b.on_segment_start(3, now=8.0) == Truth("go", AFTER_KIND, "visit", "v2")
+    b.expect(go)
+    assert b.on_segment_start(4, now=9.0) == go  # inside v1's window, yet v2's page load
+
+
 def test_binder_forgets_old_segments() -> None:
     b = TruthBinder(keep=2)
     for seg in range(4):

@@ -27,11 +27,13 @@ stream:                          # the ONE UI WebSocket (/ws)
   history_segments: 20           # recent segments + predictions + truths kept for the same
   reconnect_min_s: 0.5           # observer WS reconnect backoff
   reconnect_max_s: 5
-  close_burst_window_s: 3        # segments of the demo browser after its page load (late requests
+  close_burst_window_s: 10       # segments of the demo browser after its page load (late requests
                                  #   while the visit runs, and any starting this soon after the
                                  #   browser closed) are tagged "after the page load", never shown
-                                 #   as a page load. Shorter than the quiet wait (2.5 s + margin)
-                                 #   before the next visit can start
+                                 #   as a page load. It may outlast the quiet wait before the next
+                                 #   visit: that visit binds its own page at its navigation. P11 dry
+                                 #   run: 3 s let a site's leftover traffic 4 s after the close take
+                                 #   the verdict panel
 
 ui:                              # read by the dashboard from /api/state
   waveform_window_s: 30          # rolling waveform width
