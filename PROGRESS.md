@@ -4,9 +4,9 @@
 > Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
 ## Current status
-- **Current phase:** none in progress. Phase 9 is ✅ (2026-12-14).
-- **Next action:** start **Phase 10 — Evaluation harness + results write-up** (`docs/BUILD_PLAN.md` → "Phase 10").
-- **Last updated:** 2026-12-14 (Phase 9 session)
+- **Current phase:** 🟡 Phase 10 — Evaluation harness + results write-up (started 2026-12-14).
+- **Next action:** continue Phase 10 from its first unchecked task in `docs/BUILD_PLAN.md`.
+- **Last updated:** 2026-12-14 (Phase 10 session)
 
 ## Phase tracker
 | Phase | Title | Status | Tag | Completed |
@@ -21,7 +21,7 @@
 | 7 | Shaping engine + Mode 1 + live switching + Exp 2 | ✅ | `phase-07-done` | 2026-12-14 |
 | 8 | Mode 2 design + offline simulator + templates | ✅ | `phase-08-done` | 2026-12-14 |
 | 9 | Mode 2 live + Exp 3 | ✅ | `phase-09-done` | 2026-12-14 |
-| 10 | Evaluation harness + results write-up | ⬜ | — | — |
+| 10 | Evaluation harness + results write-up | 🟡 | — | — |
 | 11 | Demo hardening & delivery | ⬜ | — | — |
 | S1 | Stretch: 1D-CNN (Deep Fingerprinting) | ⬜ | — | — |
 | S2 | Stretch: LLM track (Exp 5, self-hosted) | ⬜ | — | — |
