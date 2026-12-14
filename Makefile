@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint fmt test test-int test-live doctor clean certs dirs up up-offline down logs ps rebuild web web-dev console eval preflight playlists replay-host calibrate calibrate-apply models-no-timing
+.PHONY: help setup lint fmt test test-int test-live doctor clean certs dirs up up-offline down logs ps rebuild web web-dev console eval preflight playlists replay-host calibrate calibrate-apply models-no-timing restore-data
 
 COMPOSE = docker compose -f deploy/compose.yaml
 # Include the `test` profile (origin) so down/ps/logs see every service.
@@ -90,6 +90,9 @@ calibrate-apply: ## Put the home + venue models live (ENV=<venue>), then make up
 
 models-no-timing: ## The no-calibration option: timing-free home models live, then make up
 	uv run cipherpeek calibrate apply --no-timing
+
+restore-data: ## Download + unpack every dataset release (configs/results.yaml) into data/
+	./scripts/restore_data.sh
 
 doctor: ## Check the toolchain and Docker health
 	@./scripts/doctor.sh
