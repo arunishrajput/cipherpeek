@@ -1,6 +1,6 @@
 # CipherPeek — Demo Runbook
 
-> **Status: DRAFT.** Written from the brief (§2, §9, §10) during planning. Act 1 has the real UI steps since Phase 6 (rehearsed from the dashboard: `results/phase6/act1_rehearsal.json`), Act 2 since Phase 7 (`results/phase7/act2_rehearsal.json`); Phase 9 adds Act 3; Phase 11 finalizes it after a cold-start dry run.
+> **Status: DRAFT.** Written from the brief (§2, §9, §10) during planning. Act 1 has the real UI steps since Phase 6 (rehearsed from the dashboard: `results/phase6/act1_rehearsal.json`), Act 2 since Phase 7 (`results/phase7/act2_rehearsal.json`), Act 3 since Phase 9 (`results/phase9/act3_rehearsal.json`, the full show in one sitting); Phase 11 finalizes it after a cold-start dry run.
 > Every Q&A answer below must be **re-checked against what was actually built** before the expo (checkboxes in §6).
 
 ## 1. Before the demo (night before)
@@ -40,6 +40,18 @@ Nothing is restarted: the browser, tunnel, observer and console keep running thr
 5. After a visit, the demo browser's own traffic after the page load can show up as an extra segment: a site's late requests (github does this), then the browser closing. On the waveform it is labelled **"after load"**. It never replaces the page's verdict (ADR-016). If a judge asks, it is a classification of the leftover traffic, not of a page.
 6. Switching back to **0 · Off** with the defense-aware attacker selected moves the observer back to the baseline model, because in Mode 0 the baseline *is* the attacker trained on that traffic.
 7. **Rehearsed** (`results/phase7/act2_rehearsal.json`, screenshots `docs/screenshots/p7-act2*`): 2a baseline UNKNOWN on github and python; 2b defense-aware github 79 % and python 93 %, both match. The final guess came 5.58–9.02 s after the click. What to say rests on Exp 2 (`results/exp2/metrics.json`): the not-retrained attacker drops (RF 0.5278, XGB 0.1583 top-1); the retrained one recovers (RF 0.9889, XGB 0.9750); and in its models the cumulative-volume features carry more of the signal than in Mode 0 (`importance_shift.png`).
+
+### Act 3 on the dashboard (P9)
+Nothing is restarted. Act 3 follows Act 2 directly.
+1. **3a.** Select **Attacker → Baseline**, then click **Tunnel mode → 2 · Morphing**. The primary operating point (K3-P2-D500-q1, tag `m2-794bb4c0`) switches on at both ends. A line under the controls, marked **Mode 2 · operator only**, shows the point and, once a page loads, the template it plays (e.g. `s2p0`), how it was chosen (`destination`), the cells sent by each end and the longest hold. Only the operator sees this line: the observer panel never gets it.
+2. The judge picks a site. In Mode 2 **every packet is 1448 B**, so the waveform shows equal bars on a 50 ms beat. The load lasts as long as its template, not as long as the page: up to ~26 s for bitbucket, debian and github. **Wait for FINAL**: it comes after the template ends plus the 2.5 s quiet gap.
+3. **3b.** Click **Attacker → Defense-aware**. It enables itself once a model trained on this exact Mode 2 point is loaded (`m2-794bb4c0`). The judge picks again. Within a set of three look-alike sites, the retrained attacker's guess should land on a site of the right set, but which of the three is a coin toss. Say only what Exp 3 LIVE measured (`results/exp3/metrics.json`: within-set accuracy vs 1/3, and set-level accuracy, which leaks by design).
+4. Point at the gauges:
+   - **BO** is large in Mode 2: every load is padded up to its template.
+   - **TO** compares the load time with the Mode 0 median, and the caption now shows the **mean shaping hold per frame**. Mode 2 holds data for at most 500 ms.
+   - The fair TO comes from the interleaved session (`results/exp3/overhead_interleaved.json`).
+5. Switching back to **0 · Off** with the defense-aware attacker selected moves the observer back to the baseline model, as in Act 2.
+6. **Rehearsed:** see `results/phase9/act3_rehearsal.json` (filled in at the end of Phase 9).
 
 ## 3. The 3-minute script
 | Time | Act | Operator does | Say (short) |
