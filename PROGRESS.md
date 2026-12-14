@@ -4,9 +4,10 @@
 > Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
 ## Current status
-- **Current phase:** none in progress. Phase 10 is ✅ (2026-12-14).
-- **Next action:** start **Phase 11 — Demo hardening & delivery** (`docs/BUILD_PLAN.md` → "Phase 11").
-- **Last updated:** 2026-12-14 (Phase 10 session)
+- **Current phase:** 🟡 Phase 11 — Demo hardening & delivery (started 2026-12-14).
+- **Next action:** continue Phase 11 from its first unchecked task in `docs/BUILD_PLAN.md`.
+- **Kickoff answers (user, 2026-12-14):** venue network only on demo day (calibration is built and rehearsed at home; the timing-free model is the no-calibration option); phone hotspot available and testable now (rung A′); demo slot ~5 minutes; display unknown (document projector and laptop-only layouts).
+- **Last updated:** 2026-12-14 (Phase 11 session)
 
 ## Phase tracker
 | Phase | Title | Status | Tag | Completed |
@@ -22,7 +23,7 @@
 | 8 | Mode 2 design + offline simulator + templates | ✅ | `phase-08-done` | 2026-12-14 |
 | 9 | Mode 2 live + Exp 3 | ✅ | `phase-09-done` | 2026-12-14 |
 | 10 | Evaluation harness + results write-up | ✅ | `phase-10-done` | 2026-12-14 |
-| 11 | Demo hardening & delivery | ⬜ | — | — |
+| 11 | Demo hardening & delivery | 🟡 | — | — |
 | S1 | Stretch: 1D-CNN (Deep Fingerprinting) | ⬜ | — | — |
 | S2 | Stretch: LLM track (Exp 5, self-hosted) | ⬜ | — | — |
 | S3 | Stretch: leakage estimates + multi-tab | ⬜ | — | — |
