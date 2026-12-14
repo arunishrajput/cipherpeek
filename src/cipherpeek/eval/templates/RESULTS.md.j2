@@ -30,7 +30,7 @@
 > say so in their badge.
 >
 > **Scope.** These are measurements on our dataset: {{ D0.criteria.monitored_sites | n }}
-> monitored sites, one home network, one Chromium build and the site versions of the collection
+> monitored sites, one network (the same phone hotspot throughout), one Chromium build and the site versions of the collection
 > days. They are not general accuracy claims (see [Limitations](#limitations)).
 
 ## At a glance
@@ -339,6 +339,25 @@ budget, and every load lasts at least as long as the template it follows.
   {{ PA.flag_rule.flag_drop | f(2) }}, and the drop is {{ PA.flag_rule.drop | f }}
   (flagged: {{ "yes" if PA.flag_rule.flagged else "no" }}).
 
+{% if exists("results/calibration/calib-rehearsal.json") %}
+{% set CR = J("results/calibration/calib-rehearsal.json") %}
+- **Calibration rehearsal** (`results/calibration/calib-rehearsal.json`, {{ CR.provenance.label }},
+  the venue calibration workflow run over the same hotspot a day after training, env
+  `{{ CR.venue_env }}`): the last round is held out and each model's final verdicts are counted
+  at its own threshold.
+
+  | Mode | Held-out traces | Home | Home, no timing features | Home + new rounds | Collection | Through the tunnel |
+  |---|---|---|---|---|---|---|
+{% for tag, ev in CR.evaluation.items() %}
+{% if ev.variants is defined %}
+  | `{{ tag }}` | {{ ev.variants.home.n_monitored | n }} | {{ ev.variants.home.correct | f(3) }} | {{ ev.variants.home_no_timing.correct | f(3) }} | {{ ev.variants.calibrated.correct | f(3) }} | {{ CR.collection.by_mode[tag].wall_min | f(1) }} min | {{ CR.collection.by_mode[tag].mb_through_tunnel | f(1) }} MB |
+{% endif %}
+{% endfor %}
+
+  Recommendation by the configured rule: **{{ CR.recommendation.variant }}**
+  ({{ CR.recommendation.rule }}).
+
+{% endif %}
 ## Reproducibility
 
 - `make eval` (= `uv run cipherpeek eval all`) regenerates every result above from the stored

@@ -1,8 +1,8 @@
 {
   "provenance": {
     "experiment": "results-index",
-    "created_at": "2026-12-14T17:16:30+00:00",
-    "git_sha": "b9c003929ee6bb986473d81802abb9ce7df92bdf-dirty",
+    "created_at": "2026-12-14T19:44:00+00:00",
+    "git_sha": "67cafca009f185e0812db3fed8788e4b7e6b63c1-dirty",
     "registry": "configs/results.yaml"
   },
   "labels_allowed": [
@@ -12,8 +12,8 @@
     "LIVE vs SIMULATED"
   ],
   "counts": {
-    "groups": 29,
-    "files": 79,
+    "groups": 30,
+    "files": 80,
     "figures": 39,
     "regenerated_by_make_eval": 57
   },
@@ -888,6 +888,50 @@
       "files": [
         {
           "path": "results/phase9/act3_rehearsal.json",
+          "type": "json",
+          "label": "LIVE"
+        }
+      ]
+    },
+    {
+      "id": "calibration",
+      "title": "Venue calibration \u00b7 held-out round, collection time and data",
+      "kind": "live-check",
+      "command": "uv run cipherpeek calibrate fit --env <venue>",
+      "make_eval": false,
+      "compare": "none",
+      "label": "LIVE",
+      "primary": "results/calibration/calib-rehearsal.json",
+      "provenance": {
+        "experiment": "venue-calibration",
+        "label": "LIVE",
+        "created_at": "2026-12-14T19:43:58+00:00",
+        "git_sha": "67cafca009f185e0812db3fed8788e4b7e6b63c1-dirty",
+        "data_selector": {
+          "env": [
+            "home-wifi",
+            "calib-rehearsal"
+          ],
+          "mode_tag": [
+            "m0",
+            "m1-62992b9a",
+            "m2-794bb4c0"
+          ],
+          "kind": [
+            "monitored",
+            "unmonitored"
+          ],
+          "status": "ok"
+        },
+        "data_hash": {
+          "m0": "40b6d4243a0209c221ff1c9e5a39353b81745366cb531b6086f19b33858e6774",
+          "m1-62992b9a": "bb9eda96e2753fa6fb1929427ee14bda846d8d552aa2bae0bf0841c3564a160d",
+          "m2-794bb4c0": "0c07a37168102a7bce45bd081979744dfe59afaaf47933bed1a49da27191364c"
+        }
+      },
+      "files": [
+        {
+          "path": "results/calibration/calib-rehearsal.json",
           "type": "json",
           "label": "LIVE"
         }

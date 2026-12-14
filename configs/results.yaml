@@ -208,6 +208,13 @@ groups:
   make_eval: false
   compare: none
   files: [results/phase9/act3_rehearsal.json]
+- id: calibration
+  title: Venue calibration · held-out round, collection time and data
+  kind: live-check
+  command: calibrate fit --env <venue>   # after `make calibrate ENV=<venue>` collected (P11)
+  make_eval: false
+  compare: none
+  files: [results/calibration/*.json]
 - id: mode0_regression
   title: Mode 0 before/after the shaper refactor (test origin)
   kind: live-check

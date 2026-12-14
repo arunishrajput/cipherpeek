@@ -21,7 +21,7 @@ CFG = CalibrationConfig.model_validate(
     {
         "home_env": "home",
         "collect": {"modes": ["m0"], "rounds": 2, "visits": 2, "unmonitored_visits": 1},
-        "fit": {"algo": "rf", "no_timing_groups": ["timing"]},
+        "fit": {"algo": "rf", "no_timing_groups": ["timing"], "min_gain": 0.05},
     }
 )
 
@@ -99,6 +99,9 @@ def test_recommend_is_a_rule_over_the_measured_rates() -> None:
     pooled = recommend({"m0": ev(0.5, 0.6, 0.4), "m1": ev(0.5, 0.6, 1.0)})
     assert pooled["variant"] == "calibrated" and pooled["pooled_correct"]["calibrated"] == 0.7
     assert recommend({"m0": {"skipped": "x"}})["variant"] is None
+    # a gain below the margin keeps home: two traces of 108 are noise, not a reason to switch
+    assert recommend({"m0": ev(0.86, 0.88, 0.85)}, min_gain=0.05)["variant"] == "home"
+    assert recommend({"m0": ev(0.80, 0.90, 0.85)}, min_gain=0.05)["variant"] == "home_no_timing"
 
 
 def test_collection_summary_counts_every_attempt(world: Path) -> None:

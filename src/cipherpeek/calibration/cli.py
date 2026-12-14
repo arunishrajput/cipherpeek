@@ -38,7 +38,7 @@ def fit_command(
     col = doc["collection"]["total"]
     rec = doc["recommendation"]
     typer.echo(
-        f"\ncollection: {col['attempts']} attempts, {col['wall_s'] / 60:.1f} min, "
+        f"\ncollection: {col['attempts']} attempts, {col['wall_min']:.1f} min, "
         f"{col['mb_through_tunnel']:.0f} MB through the tunnel · fit {doc['fit_s']:.0f} s"
     )
     pooled = ", ".join(f"{k} {v:.3f}" for k, v in rec["pooled_correct"].items() if v is not None)

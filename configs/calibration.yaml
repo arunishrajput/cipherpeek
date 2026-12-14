@@ -13,3 +13,6 @@ collect:                             # step 1: a small collection on the venue n
 fit:                                 # step 2: evaluate on the held-out round, then (optionally) apply
   algo: rf                           # the live default (ADR-014)
   no_timing_groups: [timing]         # the "no calibration" variant drops these feature groups
+  min_gain: 0.05                     # recommend a change only if it adds at least this share of
+                                     #   correct final verdicts over home (pooled): a margin
+                                     #   against small-n noise, a choice, not a result

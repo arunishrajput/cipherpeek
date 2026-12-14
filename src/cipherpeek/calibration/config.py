@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from pydantic import NonNegativeInt, PositiveInt
+from pydantic import Field, NonNegativeInt, PositiveInt
 
 from cipherpeek.common.config import StrictModel, load_yaml
 from cipherpeek.features import tabular
@@ -19,6 +19,7 @@ class Collect(StrictModel):
 class Fit(StrictModel):
     algo: Algo
     no_timing_groups: tuple[str, ...]
+    min_gain: float = Field(ge=0, le=1)
 
     def kept_groups(self) -> tuple[str, ...]:
         """The feature groups of the timing-free variant (every group not dropped)."""

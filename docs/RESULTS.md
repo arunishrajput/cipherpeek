@@ -11,7 +11,7 @@
 > say so in their badge.
 >
 > **Scope.** These are measurements on our dataset: 12
-> monitored sites, one home network, one Chromium build and the site versions of the collection
+> monitored sites, one network (the same phone hotspot throughout), one Chromium build and the site versions of the collection
 > days. They are not general accuracy claims (see [Limitations](#limitations)).
 
 ## At a glance
@@ -320,6 +320,20 @@ budget, and every load lasts at least as long as the template it follows.
   traces; the rule fixed before collection flags a drop above
   0.10, and the drop is 0.0556
   (flagged: no).
+
+- **Calibration rehearsal** (`results/calibration/calib-rehearsal.json`, LIVE,
+  the venue calibration workflow run over the same hotspot a day after training, env
+  `calib-rehearsal`): the last round is held out and each model's final verdicts are counted
+  at its own threshold.
+
+  | Mode | Held-out traces | Home | Home, no timing features | Home + new rounds | Collection | Through the tunnel |
+  |---|---|---|---|---|---|---|
+  | `m0` | 36 | 1.000 | 1.000 | 1.000 | 28.5 min | 217.3 MB |
+  | `m1-62992b9a` | 36 | 1.000 | 0.972 | 1.000 | 29.5 min | 250.4 MB |
+  | `m2-794bb4c0` | 36 | 0.583 | 0.667 | 0.556 | 42.4 min | 1255.9 MB |
+
+  Recommendation by the configured rule: **home**
+  (most correct final verdicts on the held-out venue round, pooled over modes; a change from home must gain at least 0.05 of them, else home).
 
 ## Reproducibility
 

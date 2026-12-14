@@ -95,6 +95,7 @@ def collection_summary(records: list[index.IndexRecord], env: str, tag: str) -> 
         "rounds": sorted({r.round_id for r in rows}),
         "first_attempt_at": min(rows, key=lambda r: r.collected_at).collected_at,
         "wall_s": round(max(ends) - min(starts), 1),
+        "wall_min": round((max(ends) - min(starts)) / 60, 1),
         "visit_s_sum": round(sum(r.visit_s for r in rows), 1),
         "mb_through_tunnel": round(wire / MB, 1),
     }
@@ -144,9 +145,10 @@ def evaluate_mode(
     return out
 
 
-def recommend(evaluation: dict[str, Any]) -> dict[str, Any]:
-    """The variant with the most correct final verdicts (pooled over the evaluated modes); ties go
-    to the variant listed first (home: nothing to change). A rule over measured numbers."""
+def recommend(evaluation: dict[str, Any], min_gain: float = 0.0) -> dict[str, Any]:
+    """The variant with the most correct final verdicts (pooled over the evaluated modes), but a
+    change from home only if it gains at least `min_gain` of them; otherwise home (nothing to
+    change). A rule over measured numbers."""
     totals = {v: [0.0, 0] for v in VARIANTS}
     for ev in evaluation.values():
         for v, res in (ev.get("variants") or {}).items():
@@ -155,10 +157,15 @@ def recommend(evaluation: dict[str, Any]) -> dict[str, Any]:
     pooled = {v: (c / n if n else None) for v, (c, n) in totals.items()}
     scored = [v for v in VARIANTS if pooled[v] is not None]
     best = max(scored, key=lambda v: (pooled[v], -VARIANTS.index(v))) if scored else None
+    home = pooled["home"]
+    if best not in (None, "home") and home is not None and pooled[best] - home < min_gain:
+        best = "home"
     return {
         "rule": "most correct final verdicts on the held-out venue round, pooled over modes; "
-        "ties go to home",
+        f"a change from home must gain at least {min_gain:g} of them, else home",
+        "min_gain": min_gain,
         "pooled_correct": pooled,
+        "n_monitored": totals["home"][1],
         "variant": best,
     }
 
@@ -189,6 +196,7 @@ def fit(
     totals = {
         "attempts": sum(c["attempts"] for c in done),
         "wall_s": round(sum(c["wall_s"] for c in done), 1),
+        "wall_min": round(sum(c["wall_s"] for c in done) / 60, 1),
         "mb_through_tunnel": round(sum(c["mb_through_tunnel"] for c in done), 1),
     }
     return {
@@ -216,7 +224,7 @@ def fit(
         "config": cfg.model_dump(mode="json"),
         "collection": {"by_mode": collection, "total": totals},
         "evaluation": evaluation,
-        "recommendation": recommend(evaluation),
+        "recommendation": recommend(evaluation, cfg.fit.min_gain),
         "fit_s": round(time.monotonic() - t0, 1),
     }
 

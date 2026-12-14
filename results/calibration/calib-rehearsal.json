@@ -1,0 +1,752 @@
+{
+  "provenance": {
+    "experiment": "venue-calibration",
+    "label": "LIVE",
+    "created_at": "2026-12-14T19:43:58+00:00",
+    "git_sha": "67cafca009f185e0812db3fed8788e4b7e6b63c1-dirty",
+    "data_selector": {
+      "env": [
+        "home-wifi",
+        "calib-rehearsal"
+      ],
+      "mode_tag": [
+        "m0",
+        "m1-62992b9a",
+        "m2-794bb4c0"
+      ],
+      "kind": [
+        "monitored",
+        "unmonitored"
+      ],
+      "status": "ok"
+    },
+    "data_hash": {
+      "m0": "40b6d4243a0209c221ff1c9e5a39353b81745366cb531b6086f19b33858e6774",
+      "m1-62992b9a": "bb9eda96e2753fa6fb1929427ee14bda846d8d552aa2bae0bf0841c3564a160d",
+      "m2-794bb4c0": "0c07a37168102a7bce45bd081979744dfe59afaaf47933bed1a49da27191364c"
+    },
+    "versions": {
+      "cipherpeek": "0.1.0",
+      "sklearn": "1.10.0",
+      "xgboost": "3.4.1",
+      "numpy": "2.5.5"
+    },
+    "seeds": {
+      "cv": 0,
+      "search": 0,
+      "model": 0
+    }
+  },
+  "what": "Venue calibration (task 11.4): a small collection on the venue network; its last round is held out and scored with the home model, a timing-free home model and a home + venue model (open-world outcome at each model's own threshold)",
+  "venue_env": "calib-rehearsal",
+  "config": {
+    "home_env": "home-wifi",
+    "collect": {
+      "modes": [
+        "m0",
+        "m1-62992b9a",
+        "m2-794bb4c0"
+      ],
+      "rounds": 2,
+      "visits": 3,
+      "unmonitored_visits": 1
+    },
+    "fit": {
+      "algo": "rf",
+      "no_timing_groups": [
+        "timing"
+      ],
+      "min_gain": 0.05
+    }
+  },
+  "collection": {
+    "by_mode": {
+      "m0": {
+        "attempts": 127,
+        "ok": 112,
+        "ok_monitored": 72,
+        "ok_unmonitored": 40,
+        "rounds": [
+          "r01",
+          "r02"
+        ],
+        "first_attempt_at": "2026-12-14T17:59:48+00:00",
+        "wall_s": 1710.4,
+        "wall_min": 28.5,
+        "visit_s_sum": 1181.3,
+        "mb_through_tunnel": 217.3
+      },
+      "m1-62992b9a": {
+        "attempts": 118,
+        "ok": 112,
+        "ok_monitored": 72,
+        "ok_unmonitored": 40,
+        "rounds": [
+          "r01",
+          "r02"
+        ],
+        "first_attempt_at": "2026-12-14T18:28:23+00:00",
+        "wall_s": 1772.1,
+        "wall_min": 29.5,
+        "visit_s_sum": 1196.9,
+        "mb_through_tunnel": 250.4
+      },
+      "m2-794bb4c0": {
+        "attempts": 114,
+        "ok": 112,
+        "ok_monitored": 72,
+        "ok_unmonitored": 40,
+        "rounds": [
+          "r01",
+          "r02"
+        ],
+        "first_attempt_at": "2026-12-14T18:58:00+00:00",
+        "wall_s": 2546.6,
+        "wall_min": 42.4,
+        "visit_s_sum": 2013.0,
+        "mb_through_tunnel": 1255.9
+      }
+    },
+    "total": {
+      "attempts": 359,
+      "wall_s": 6029.1,
+      "wall_min": 100.5,
+      "mb_through_tunnel": 1723.6
+    }
+  },
+  "evaluation": {
+    "m0": {
+      "venue_rounds": [
+        "calib-rehearsal/r01",
+        "calib-rehearsal/r02"
+      ],
+      "n_venue_traces": 112,
+      "held_out_round": "calib-rehearsal/r02",
+      "home_data_hash": "54f5a23c752d9b2e3b263af649eb5766b8b7b77730bacfe2836346e9ab05627c",
+      "data_hash": "40b6d4243a0209c221ff1c9e5a39353b81745366cb531b6086f19b33858e6774",
+      "variants": {
+        "home": {
+          "threshold": 0.6359058441558442,
+          "n_monitored": 36,
+          "n_unmonitored": 20,
+          "top1_monitored": 1.0,
+          "correct": 1.0,
+          "unknown": 0.0,
+          "wrong_site": 0.0,
+          "fpr": 0.0,
+          "correct_by_site": {
+            "archive": {
+              "correct": 3,
+              "n": 3
+            },
+            "archlinux": {
+              "correct": 3,
+              "n": 3
+            },
+            "arxiv": {
+              "correct": 3,
+              "n": 3
+            },
+            "bitbucket": {
+              "correct": 3,
+              "n": 3
+            },
+            "codeberg": {
+              "correct": 3,
+              "n": 3
+            },
+            "debian": {
+              "correct": 3,
+              "n": 3
+            },
+            "github": {
+              "correct": 3,
+              "n": 3
+            },
+            "go": {
+              "correct": 3,
+              "n": 3
+            },
+            "python": {
+              "correct": 3,
+              "n": 3
+            },
+            "rust": {
+              "correct": 3,
+              "n": 3
+            },
+            "ubuntu": {
+              "correct": 3,
+              "n": 3
+            },
+            "wikipedia": {
+              "correct": 3,
+              "n": 3
+            }
+          },
+          "n_train": 560,
+          "train_s": 5.6
+        },
+        "home_no_timing": {
+          "threshold": 0.6839298941798941,
+          "n_monitored": 36,
+          "n_unmonitored": 20,
+          "top1_monitored": 1.0,
+          "correct": 1.0,
+          "unknown": 0.0,
+          "wrong_site": 0.0,
+          "fpr": 0.0,
+          "correct_by_site": {
+            "archive": {
+              "correct": 3,
+              "n": 3
+            },
+            "archlinux": {
+              "correct": 3,
+              "n": 3
+            },
+            "arxiv": {
+              "correct": 3,
+              "n": 3
+            },
+            "bitbucket": {
+              "correct": 3,
+              "n": 3
+            },
+            "codeberg": {
+              "correct": 3,
+              "n": 3
+            },
+            "debian": {
+              "correct": 3,
+              "n": 3
+            },
+            "github": {
+              "correct": 3,
+              "n": 3
+            },
+            "go": {
+              "correct": 3,
+              "n": 3
+            },
+            "python": {
+              "correct": 3,
+              "n": 3
+            },
+            "rust": {
+              "correct": 3,
+              "n": 3
+            },
+            "ubuntu": {
+              "correct": 3,
+              "n": 3
+            },
+            "wikipedia": {
+              "correct": 3,
+              "n": 3
+            }
+          },
+          "n_train": 560,
+          "train_s": 3.9,
+          "feature_groups": [
+            "counts",
+            "bytes",
+            "sizes",
+            "bursts",
+            "cumul",
+            "early",
+            "ordering"
+          ]
+        },
+        "calibrated": {
+          "threshold": 0.663262885262885,
+          "n_monitored": 36,
+          "n_unmonitored": 20,
+          "top1_monitored": 1.0,
+          "correct": 1.0,
+          "unknown": 0.0,
+          "wrong_site": 0.0,
+          "fpr": 0.0,
+          "correct_by_site": {
+            "archive": {
+              "correct": 3,
+              "n": 3
+            },
+            "archlinux": {
+              "correct": 3,
+              "n": 3
+            },
+            "arxiv": {
+              "correct": 3,
+              "n": 3
+            },
+            "bitbucket": {
+              "correct": 3,
+              "n": 3
+            },
+            "codeberg": {
+              "correct": 3,
+              "n": 3
+            },
+            "debian": {
+              "correct": 3,
+              "n": 3
+            },
+            "github": {
+              "correct": 3,
+              "n": 3
+            },
+            "go": {
+              "correct": 3,
+              "n": 3
+            },
+            "python": {
+              "correct": 3,
+              "n": 3
+            },
+            "rust": {
+              "correct": 3,
+              "n": 3
+            },
+            "ubuntu": {
+              "correct": 3,
+              "n": 3
+            },
+            "wikipedia": {
+              "correct": 3,
+              "n": 3
+            }
+          },
+          "n_train": 616,
+          "train_s": 6.0
+        }
+      }
+    },
+    "m1-62992b9a": {
+      "venue_rounds": [
+        "calib-rehearsal/r01",
+        "calib-rehearsal/r02"
+      ],
+      "n_venue_traces": 112,
+      "held_out_round": "calib-rehearsal/r02",
+      "home_data_hash": "2f4b377a7860bcf7696bd1d90b3873041a389835b35057a4989b4a2ccc546e06",
+      "data_hash": "bb9eda96e2753fa6fb1929427ee14bda846d8d552aa2bae0bf0841c3564a160d",
+      "variants": {
+        "home": {
+          "threshold": 0.6733333333333333,
+          "n_monitored": 36,
+          "n_unmonitored": 20,
+          "top1_monitored": 1.0,
+          "correct": 1.0,
+          "unknown": 0.0,
+          "wrong_site": 0.0,
+          "fpr": 0.0,
+          "correct_by_site": {
+            "archive": {
+              "correct": 3,
+              "n": 3
+            },
+            "archlinux": {
+              "correct": 3,
+              "n": 3
+            },
+            "arxiv": {
+              "correct": 3,
+              "n": 3
+            },
+            "bitbucket": {
+              "correct": 3,
+              "n": 3
+            },
+            "codeberg": {
+              "correct": 3,
+              "n": 3
+            },
+            "debian": {
+              "correct": 3,
+              "n": 3
+            },
+            "github": {
+              "correct": 3,
+              "n": 3
+            },
+            "go": {
+              "correct": 3,
+              "n": 3
+            },
+            "python": {
+              "correct": 3,
+              "n": 3
+            },
+            "rust": {
+              "correct": 3,
+              "n": 3
+            },
+            "ubuntu": {
+              "correct": 3,
+              "n": 3
+            },
+            "wikipedia": {
+              "correct": 3,
+              "n": 3
+            }
+          },
+          "n_train": 460,
+          "train_s": 4.0
+        },
+        "home_no_timing": {
+          "threshold": 0.7378015873015875,
+          "n_monitored": 36,
+          "n_unmonitored": 20,
+          "top1_monitored": 1.0,
+          "correct": 0.9722222222222222,
+          "unknown": 0.027777777777777776,
+          "wrong_site": 0.0,
+          "fpr": 0.05,
+          "correct_by_site": {
+            "archive": {
+              "correct": 3,
+              "n": 3
+            },
+            "archlinux": {
+              "correct": 3,
+              "n": 3
+            },
+            "arxiv": {
+              "correct": 3,
+              "n": 3
+            },
+            "bitbucket": {
+              "correct": 3,
+              "n": 3
+            },
+            "codeberg": {
+              "correct": 3,
+              "n": 3
+            },
+            "debian": {
+              "correct": 3,
+              "n": 3
+            },
+            "github": {
+              "correct": 3,
+              "n": 3
+            },
+            "go": {
+              "correct": 3,
+              "n": 3
+            },
+            "python": {
+              "correct": 2,
+              "n": 3
+            },
+            "rust": {
+              "correct": 3,
+              "n": 3
+            },
+            "ubuntu": {
+              "correct": 3,
+              "n": 3
+            },
+            "wikipedia": {
+              "correct": 3,
+              "n": 3
+            }
+          },
+          "n_train": 460,
+          "train_s": 3.8,
+          "feature_groups": [
+            "counts",
+            "bytes",
+            "sizes",
+            "bursts",
+            "cumul",
+            "early",
+            "ordering"
+          ]
+        },
+        "calibrated": {
+          "threshold": 0.5266666666666666,
+          "n_monitored": 36,
+          "n_unmonitored": 20,
+          "top1_monitored": 1.0,
+          "correct": 1.0,
+          "unknown": 0.0,
+          "wrong_site": 0.0,
+          "fpr": 0.0,
+          "correct_by_site": {
+            "archive": {
+              "correct": 3,
+              "n": 3
+            },
+            "archlinux": {
+              "correct": 3,
+              "n": 3
+            },
+            "arxiv": {
+              "correct": 3,
+              "n": 3
+            },
+            "bitbucket": {
+              "correct": 3,
+              "n": 3
+            },
+            "codeberg": {
+              "correct": 3,
+              "n": 3
+            },
+            "debian": {
+              "correct": 3,
+              "n": 3
+            },
+            "github": {
+              "correct": 3,
+              "n": 3
+            },
+            "go": {
+              "correct": 3,
+              "n": 3
+            },
+            "python": {
+              "correct": 3,
+              "n": 3
+            },
+            "rust": {
+              "correct": 3,
+              "n": 3
+            },
+            "ubuntu": {
+              "correct": 3,
+              "n": 3
+            },
+            "wikipedia": {
+              "correct": 3,
+              "n": 3
+            }
+          },
+          "n_train": 516,
+          "train_s": 4.9
+        }
+      }
+    },
+    "m2-794bb4c0": {
+      "venue_rounds": [
+        "calib-rehearsal/r01",
+        "calib-rehearsal/r02"
+      ],
+      "n_venue_traces": 112,
+      "held_out_round": "calib-rehearsal/r02",
+      "home_data_hash": "f114f947bede621822e96fb0743715ca6ae101e5cebd4c6680b700dfec2ee50a",
+      "data_hash": "0c07a37168102a7bce45bd081979744dfe59afaaf47933bed1a49da27191364c",
+      "variants": {
+        "home": {
+          "threshold": 0.3466666666666667,
+          "n_monitored": 36,
+          "n_unmonitored": 20,
+          "top1_monitored": 0.5833333333333334,
+          "correct": 0.5833333333333334,
+          "unknown": 0.0,
+          "wrong_site": 0.4166666666666667,
+          "fpr": 0.0,
+          "correct_by_site": {
+            "archive": {
+              "correct": 2,
+              "n": 3
+            },
+            "archlinux": {
+              "correct": 2,
+              "n": 3
+            },
+            "arxiv": {
+              "correct": 0,
+              "n": 3
+            },
+            "bitbucket": {
+              "correct": 3,
+              "n": 3
+            },
+            "codeberg": {
+              "correct": 3,
+              "n": 3
+            },
+            "debian": {
+              "correct": 3,
+              "n": 3
+            },
+            "github": {
+              "correct": 2,
+              "n": 3
+            },
+            "go": {
+              "correct": 2,
+              "n": 3
+            },
+            "python": {
+              "correct": 1,
+              "n": 3
+            },
+            "rust": {
+              "correct": 1,
+              "n": 3
+            },
+            "ubuntu": {
+              "correct": 1,
+              "n": 3
+            },
+            "wikipedia": {
+              "correct": 1,
+              "n": 3
+            }
+          },
+          "n_train": 460,
+          "train_s": 3.1
+        },
+        "home_no_timing": {
+          "threshold": 0.3339055558278985,
+          "n_monitored": 36,
+          "n_unmonitored": 20,
+          "top1_monitored": 0.6666666666666666,
+          "correct": 0.6666666666666666,
+          "unknown": 0.0,
+          "wrong_site": 0.3333333333333333,
+          "fpr": 0.0,
+          "correct_by_site": {
+            "archive": {
+              "correct": 2,
+              "n": 3
+            },
+            "archlinux": {
+              "correct": 2,
+              "n": 3
+            },
+            "arxiv": {
+              "correct": 1,
+              "n": 3
+            },
+            "bitbucket": {
+              "correct": 3,
+              "n": 3
+            },
+            "codeberg": {
+              "correct": 3,
+              "n": 3
+            },
+            "debian": {
+              "correct": 1,
+              "n": 3
+            },
+            "github": {
+              "correct": 2,
+              "n": 3
+            },
+            "go": {
+              "correct": 2,
+              "n": 3
+            },
+            "python": {
+              "correct": 2,
+              "n": 3
+            },
+            "rust": {
+              "correct": 3,
+              "n": 3
+            },
+            "ubuntu": {
+              "correct": 2,
+              "n": 3
+            },
+            "wikipedia": {
+              "correct": 1,
+              "n": 3
+            }
+          },
+          "n_train": 460,
+          "train_s": 2.6,
+          "feature_groups": [
+            "counts",
+            "bytes",
+            "sizes",
+            "bursts",
+            "cumul",
+            "early",
+            "ordering"
+          ]
+        },
+        "calibrated": {
+          "threshold": 0.357486111111111,
+          "n_monitored": 36,
+          "n_unmonitored": 20,
+          "top1_monitored": 0.5833333333333334,
+          "correct": 0.5555555555555556,
+          "unknown": 0.027777777777777776,
+          "wrong_site": 0.4166666666666667,
+          "fpr": 0.0,
+          "correct_by_site": {
+            "archive": {
+              "correct": 2,
+              "n": 3
+            },
+            "archlinux": {
+              "correct": 2,
+              "n": 3
+            },
+            "arxiv": {
+              "correct": 1,
+              "n": 3
+            },
+            "bitbucket": {
+              "correct": 3,
+              "n": 3
+            },
+            "codeberg": {
+              "correct": 2,
+              "n": 3
+            },
+            "debian": {
+              "correct": 3,
+              "n": 3
+            },
+            "github": {
+              "correct": 2,
+              "n": 3
+            },
+            "go": {
+              "correct": 2,
+              "n": 3
+            },
+            "python": {
+              "correct": 1,
+              "n": 3
+            },
+            "rust": {
+              "correct": 0,
+              "n": 3
+            },
+            "ubuntu": {
+              "correct": 2,
+              "n": 3
+            },
+            "wikipedia": {
+              "correct": 0,
+              "n": 3
+            }
+          },
+          "n_train": 516,
+          "train_s": 4.2
+        }
+      }
+    }
+  },
+  "recommendation": {
+    "rule": "most correct final verdicts on the held-out venue round, pooled over modes; a change from home must gain at least 0.05 of them, else home",
+    "min_gain": 0.05,
+    "pooled_correct": {
+      "home": 0.8611111111111112,
+      "home_no_timing": 0.8796296296296297,
+      "calibrated": 0.8518518518518519
+    },
+    "n_monitored": 108,
+    "variant": "home"
+  },
+  "fit_s": 38.7
+}
