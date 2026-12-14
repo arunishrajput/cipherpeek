@@ -100,6 +100,26 @@ export interface ModelEntry {
   final: { model_id: string; threshold: number } | null;
 }
 
+// Mode 2 (operator side only, never the observer's): the current page load at one tunnel end.
+export interface Mode2Load {
+  load: number;
+  template: string | null; // a set-and-pool index ("s2p0"), or "global" before a trie decision
+  routed: "destination" | "trie" | "tail";
+  slot: number;
+  plan_slots: number;
+  awaiting: boolean;
+  tail_on: boolean;
+  cells: { scheduled: number; forced: number; tail: number };
+  max_delay_ms: number;
+}
+
+export interface Mode2Status {
+  point: string;
+  loads: number;
+  queued_frames: number;
+  current: Mode2Load | null;
+}
+
 export interface Status {
   type: "status";
   t: number;
@@ -114,8 +134,10 @@ export interface Status {
     connects: number;
     streams_active: number;
     counters: Record<string, number>;
+    variants: { mode: number; config_id: string; mode_tag: string; point: string | null; default: boolean }[];
+    mode2: Mode2Status | null;
   } | null;
-  exit: { sessions_active: number; streams_active: number } | null;
+  exit: { sessions_active: number; streams_active: number; mode2: Mode2Status | null } | null;
   observer: {
     source: Source;
     capturing: boolean;
@@ -147,7 +169,13 @@ export interface Status {
   models: { active: ModelPair | null; models: ModelEntry[] } | null;
   gauges: {
     bo: Gauge & { live: boolean };
-    to: Gauge & { page_load_ms: number | null; baseline_ms: number | null; shaping_delay_ms: number | null; mode: number | null };
+    to: Gauge & {
+      page_load_ms: number | null;
+      baseline_ms: number | null;
+      shaping_delay_ms: number | null; // summed over held frames, both ends
+      shaping_delay_mean_ms: number | null; // per held frame (Mode 2)
+      mode: number | null;
+    };
   };
   visit: Visit | null;
   ui: { clients: number; thinned: number; dropped: number };

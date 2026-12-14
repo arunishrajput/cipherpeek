@@ -58,7 +58,9 @@ export function Gauges({ status }: { status: Status | null }) {
             : g?.to.source
               ? "page-load time vs this site's Mode 0 median, after a visit"
               : "no Mode 0 baseline yet (cipherpeek eval baselines)"}
-          {" · shaping delay "}{ms(g?.to.shaping_delay_ms ?? null)}
+          {isNum(g?.to.shaping_delay_mean_ms ?? null)
+            ? ` · shaping hold ${ms(g!.to.shaping_delay_mean_ms)} per frame on average`
+            : ` · shaping delay ${ms(g?.to.shaping_delay_ms ?? null)}`}
         </p>
       </div>
     </section>

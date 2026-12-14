@@ -28,6 +28,7 @@ from cipherpeek.console.stream import (
     TruthBinder,
     bo_live,
     delay_live,
+    delay_mean_live,
     to_live,
     with_shaping_delay,
 )
@@ -230,6 +231,7 @@ class Hub:
                 "baseline_ms": base,
                 "source": self.baseline.path if self.baseline else None,
                 "shaping_delay_ms": delay_live(before, after),  # client up + exit down
+                "shaping_delay_mean_ms": delay_mean_live(before, after),  # per held frame
             },
         }
 
@@ -328,6 +330,10 @@ def _slim_client(d: dict[str, Any] | None) -> dict[str, Any] | None:
         "connects": d["tunnel"]["connects"],
         "streams_active": d["streams"]["active"],
         "counters": d["counters"],
+        # Operator-side only (the operator panel; never sent to the observer): the Mode 2 point
+        # and the current page load's template, routing and cells.
+        "variants": d.get("variants", []),
+        "mode2": d.get("mode2"),
     }
 
 
@@ -338,6 +344,7 @@ def _slim_exit(d: dict[str, Any] | None) -> dict[str, Any] | None:
         "sessions_active": d["sessions"]["active"],
         "streams_active": d["streams"]["active"],
         "counters": d["counters"],
+        "mode2": (d.get("mode2") or [None])[0],  # operator-side, as for the client
     }
 
 

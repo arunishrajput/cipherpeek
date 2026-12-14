@@ -19,6 +19,7 @@ from cipherpeek.console.stream import (
     attacker_mode_tag,
     bo_live,
     delay_live,
+    delay_mean_live,
     thin,
     to_live,
     with_shaping_delay,
@@ -184,6 +185,17 @@ def test_shaping_delay_sums_both_ends_and_is_unknown_without_the_exit() -> None:
     assert delay_live(before, after) == 3.5
     assert delay_live(before, with_shaping_delay(c, None)) is None
     assert delay_live(None, after) is None
+    assert delay_mean_live(before, after) is None  # no frame held (Modes 0 and 1)
+
+
+def test_mean_shaping_hold_is_per_held_frame() -> None:
+    c = {"up_delay_ms": 0.0, "up_held": 0}
+    before = with_shaping_delay(c, {"down_delay_ms": 0.0, "down_held": 0})
+    after = with_shaping_delay(
+        {"up_delay_ms": 300.0, "up_held": 4}, {"down_delay_ms": 900.0, "down_held": 8}
+    )
+    assert after["shaping_held"] == 12
+    assert delay_live(before, after) == 1200.0 and delay_mean_live(before, after) == 100.0
 
 
 # --- hub -------------------------------------------------------------------------------------
@@ -367,3 +379,41 @@ async def test_ui_client_queue_is_an_asyncio_queue() -> None:
     assert await asyncio.wait_for(c.queue.get(), 1) == {"type": "x"}
     hub.remove_client(c)
     assert not hub.clients
+
+
+async def test_mode2_details_reach_the_operator_status_but_never_the_observer_panel() -> None:
+    """Task 9.4: the template id is shown in the operator panel only."""
+    hub = make_hub()
+    mode2 = {
+        "point": "K3-P2-D500-q1",
+        "loads": 3,
+        "queued_frames": 0,
+        "current": {"load": 3, "template": "s2p0", "routed": "destination"},
+    }
+    hub.set_component(
+        "client",
+        {
+            "mode": 2,
+            "mode_tag": "m2-794bb4c0",
+            "tunnel": {"state": "connected", "connects": 1},
+            "streams": {"active": 0},
+            "counters": C0,
+            "mode2": mode2,
+        },
+        None,
+    )
+    hub.set_component(
+        "exit",
+        {"sessions": {"active": 1}, "streams": {"active": 0}, "counters": C0, "mode2": [mode2]},
+        None,
+    )
+    hub.set_component(
+        "observer",
+        {"now": 1.0, "source": "live", "capturing": True, "segmenter": {}, "capture": {}},
+        None,
+    )
+    st = hub.status_message()
+    assert st["client"]["mode2"]["current"]["template"] == "s2p0"
+    assert st["exit"]["mode2"]["current"]["template"] == "s2p0"
+    observer_panel = repr(st["observer"])
+    assert "s2p0" not in observer_panel and "template" not in observer_panel

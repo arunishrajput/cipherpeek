@@ -1031,3 +1031,14 @@ select {
     transition: none;
   }
 }
+
+/* Mode 2 operator line under the controls (task 9.4): operator side only */
+.mode2-line {
+  margin: 0.25rem 0 0;
+  font-size: 0.8rem;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+.mode2-line .ctl-label {
+  margin-right: 0.4rem;
+}

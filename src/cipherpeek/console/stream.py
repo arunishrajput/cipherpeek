@@ -202,16 +202,19 @@ def bo_live(before: Mapping[str, int], after: Mapping[str, int]) -> float | None
 
 
 SHAPING_DELAY = "shaping_delay_ms"
+SHAPING_HELD = "shaping_held"
 
 
 def with_shaping_delay(
     client_counters: Mapping[str, Any], exit_counters: Mapping[str, Any] | None
 ) -> dict[str, Any]:
-    """The client's counters plus the delay both shapers have added so far (each end holds back
-    only what it sends: client up + exit down). Left out when the exit can't be read."""
+    """The client's counters plus the delay both shapers have added so far and the frames they
+    held (each end holds back only what it sends: client up + exit down). Left out when the exit
+    can't be read."""
     out = dict(client_counters)
     if exit_counters is not None and "up_delay_ms" in out and "down_delay_ms" in exit_counters:
         out[SHAPING_DELAY] = float(out["up_delay_ms"]) + float(exit_counters["down_delay_ms"])
+        out[SHAPING_HELD] = int(out.get("up_held", 0)) + int(exit_counters.get("down_held", 0))
     return out
 
 
@@ -220,6 +223,17 @@ def delay_live(before: Mapping[str, Any] | None, after: Mapping[str, Any] | None
     if not before or not after or SHAPING_DELAY not in before or SHAPING_DELAY not in after:
         return None
     return round(float(after[SHAPING_DELAY]) - float(before[SHAPING_DELAY]), 3)
+
+
+def delay_mean_live(
+    before: Mapping[str, Any] | None, after: Mapping[str, Any] | None
+) -> float | None:
+    """Mean hold per held frame between two readings (Mode 2); None if no frame was held."""
+    total = delay_live(before, after)
+    if total is None or not before or not after or SHAPING_HELD not in after:
+        return None
+    held = int(after[SHAPING_HELD]) - int(before.get(SHAPING_HELD, 0))
+    return round(total / held, 3) if held > 0 else None
 
 
 def to_live(page_load_ms: float | None, baseline_ms: float | None) -> float | None:

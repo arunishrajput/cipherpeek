@@ -4,12 +4,12 @@
 
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
-import type { ModelPair, Status } from "../lib/types";
+import type { Mode2Status, ModelPair, Status } from "../lib/types";
 
 const MODES = [
   { mode: 0, name: "Off", later: "" },
   { mode: 1, name: "Padding", later: "Mode 1 (naive padding) is not available on this tunnel" },
-  { mode: 2, name: "Morphing", later: "Mode 2 (morphing) is built in Phase 9" },
+  { mode: 2, name: "Morphing", later: "Mode 2 needs the template books (cipherpeek mode2 build)" },
 ];
 
 interface Props {
@@ -48,6 +48,27 @@ function Seg<T extends string | number>(props: {
   );
 }
 
+// Operator side only: which Mode 2 point is on and the template the current page load plays at
+// each end. It never goes to the observer, whose panel shows only (t, direction, length).
+function Mode2Line({ client, exit }: { client: Mode2Status | null; exit: Mode2Status | null }) {
+  if (!client) return null;
+  const c = client.current;
+  const e = exit?.current ?? null;
+  const cells = (x: typeof c) =>
+    x ? `${x.cells.scheduled + x.cells.forced + x.cells.tail} cells (${x.cells.forced} forced, ${x.cells.tail} tail)` : "—";
+  return (
+    <p className="mode2-line" aria-label="Mode 2 (operator only)">
+      <span className="ctl-label">Mode 2 · operator only</span>
+      {` point ${client.point}`}
+      {c && c.load > 0
+        ? ` · load ${c.load}: template ${c.template ?? "—"} (${c.routed}${c.awaiting ? ", deciding" : ""})` +
+          ` · client ${cells(c)}, exit ${cells(e)}` +
+          ` · max hold ${Math.round(Math.max(c.max_delay_ms, e?.max_delay_ms ?? 0))} ms`
+        : " · no page load yet"}
+    </p>
+  );
+}
+
 export function ControlStrip({ status, model, replaySpeeds, onError }: Props) {
   const [playlists, setPlaylists] = useState<string[]>([]);
   const [playlist, setPlaylist] = useState("");
@@ -83,6 +104,7 @@ export function ControlStrip({ status, model, replaySpeeds, onError }: Props) {
   const algos = model ? loaded(model.mode_tag, model.attacker).map((m) => m.algo) : [];
 
   return (
+    <>
     <div className="controls" aria-label="Controls">
       <Seg
         label={syncing ? "Tunnel mode · exit syncing…" : "Tunnel mode"}
@@ -147,5 +169,7 @@ export function ControlStrip({ status, model, replaySpeeds, onError }: Props) {
         )}
       </div>
     </div>
+    {client?.mode === 2 && <Mode2Line client={client.mode2} exit={status?.exit?.mode2 ?? null} />}
+    </>
   );
 }
