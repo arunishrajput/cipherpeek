@@ -12,7 +12,7 @@ Encryption hides *what* is inside packets, but not the *shape* of the traffic: p
    |---|---|
    | 0 · Off | Plain encrypted tunnel (the baseline the attacker trains on) |
    | 1 · Padding | Every frame padded to one of three sizes, random dummy frames while data flows |
-   | 2 · Morphing | Chameleon-inspired many-to-many morphing: look-alike sites share traffic templates, so a page load is reshaped into a template shared by its group (fixed-size cells on a 50 ms beat, at most 500 ms of delay) |
+   | 2 · Morphing | Chameleon-inspired many-to-many morphing: look-alike sites share traffic templates, so a page load is reshaped into a template shared by its group (fixed-size cells on a 50 ms beat, a 500 ms delay budget) |
 
    Each defense is evaluated against an attacker that **retrains on defended traffic**, and its bandwidth and time costs are measured.
 
