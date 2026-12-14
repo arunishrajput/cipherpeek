@@ -1,0 +1,336 @@
+{
+  "provenance": {
+    "experiment": "phase11-kiosk-rehearsal",
+    "label": "LIVE",
+    "created_at": "2026-12-14T19:58:15+00:00",
+    "git_sha": "8260319eca6426b62023f4f5aea3780e7eda92d4",
+    "n_visits": 10
+  },
+  "what": "The show the way DEMO_RUNBOOK \u00a73 runs it (task 11.5): each act through the dashboard's Act row (configs/demo.yaml order), the same sites picked in the site picker for every act, then Reset for the next judge. Seconds from the act click to the state taking effect (mode at both ends + model), and from each pick to the early and final guesses (DOM polled every 0.15 s). Small n: rehearsal evidence, not an accuracy metric",
+  "acts": [
+    {
+      "act": "act1",
+      "click_to_applied_s": 0.05
+    },
+    {
+      "act": "act2a",
+      "click_to_applied_s": 0.68
+    },
+    {
+      "act": "act2b",
+      "click_to_applied_s": 0.66
+    },
+    {
+      "act": "act3a",
+      "click_to_applied_s": 0.66
+    },
+    {
+      "act": "act3b",
+      "click_to_applied_s": 0.35
+    }
+  ],
+  "visits": [
+    {
+      "site_id": "github",
+      "click_to_early_s": 2.53,
+      "click_to_final_s": 7.94,
+      "final": {
+        "unknown": false,
+        "label": "github",
+        "confidence": "81%",
+        "truth_check": "match",
+        "truth_text": "GROUND TRUTH Judge opened github \u2713 match"
+      },
+      "page_load_ms": 1793.3999999761581,
+      "nav_error": null,
+      "tunnel_mode": 0,
+      "model": {
+        "mode_tag": "m0",
+        "attacker": "baseline",
+        "algo": "rf"
+      },
+      "screenshot": "docs/screenshots/p11-kiosk-act1-1-github-1920x1080.png",
+      "act": "act1",
+      "gauges": {
+        "bo": 0.0,
+        "to": -0.033181487382150376,
+        "shaping_delay_ms": 0.0,
+        "shaping_delay_mean_ms": null,
+        "baseline_ms": 1854.9499999955297
+      }
+    },
+    {
+      "site_id": "python",
+      "click_to_early_s": 1.31,
+      "click_to_final_s": 5.42,
+      "final": {
+        "unknown": false,
+        "label": "python",
+        "confidence": "95%",
+        "truth_check": "match",
+        "truth_text": "GROUND TRUTH Judge opened python \u2713 match"
+      },
+      "page_load_ms": 826.9000000059605,
+      "nav_error": null,
+      "tunnel_mode": 0,
+      "model": {
+        "mode_tag": "m0",
+        "attacker": "baseline",
+        "algo": "rf"
+      },
+      "screenshot": "docs/screenshots/p11-kiosk-act1-2-python-1920x1080.png",
+      "act": "act1",
+      "gauges": {
+        "bo": 0.0,
+        "to": -0.36335989528813045,
+        "shaping_delay_ms": 0.0,
+        "shaping_delay_mean_ms": null,
+        "baseline_ms": 1298.8500000014901
+      }
+    },
+    {
+      "site_id": "github",
+      "click_to_early_s": 1.64,
+      "click_to_final_s": 7.62,
+      "final": {
+        "unknown": true,
+        "label": null,
+        "confidence": null,
+        "truth_check": "miss",
+        "truth_text": "GROUND TRUTH Judge opened github \u2717 missed (unknown)"
+      },
+      "page_load_ms": 2121,
+      "nav_error": null,
+      "tunnel_mode": 1,
+      "model": {
+        "mode_tag": "m0",
+        "attacker": "baseline",
+        "algo": "rf"
+      },
+      "screenshot": "docs/screenshots/p11-kiosk-act2a-1-github-1920x1080.png",
+      "act": "act2a",
+      "gauges": {
+        "bo": 0.08067996035879081,
+        "to": 0.1434270465538756,
+        "shaping_delay_ms": 0.0,
+        "shaping_delay_mean_ms": null,
+        "baseline_ms": 1854.9499999955297
+      }
+    },
+    {
+      "site_id": "python",
+      "click_to_early_s": 1.14,
+      "click_to_final_s": 5.56,
+      "final": {
+        "unknown": true,
+        "label": null,
+        "confidence": null,
+        "truth_check": "miss",
+        "truth_text": "GROUND TRUTH Judge opened python \u2717 missed (unknown)"
+      },
+      "page_load_ms": 1019.6999999880791,
+      "nav_error": null,
+      "tunnel_mode": 1,
+      "model": {
+        "mode_tag": "m0",
+        "attacker": "baseline",
+        "algo": "rf"
+      },
+      "screenshot": "docs/screenshots/p11-kiosk-act2a-2-python-1920x1080.png",
+      "act": "act2a",
+      "gauges": {
+        "bo": 0.18451364823902444,
+        "to": -0.21492089156799538,
+        "shaping_delay_ms": 0.0,
+        "shaping_delay_mean_ms": null,
+        "baseline_ms": 1298.8500000014901
+      }
+    },
+    {
+      "site_id": "github",
+      "click_to_early_s": 1.31,
+      "click_to_final_s": 7.16,
+      "final": {
+        "unknown": false,
+        "label": "github",
+        "confidence": "77%",
+        "truth_check": "match",
+        "truth_text": "GROUND TRUTH Judge opened github \u2713 match"
+      },
+      "page_load_ms": 1948.300000011921,
+      "nav_error": null,
+      "tunnel_mode": 1,
+      "model": {
+        "mode_tag": "m1-62992b9a",
+        "attacker": "aware",
+        "algo": "rf"
+      },
+      "screenshot": "docs/screenshots/p11-kiosk-act2b-1-github-1920x1080.png",
+      "act": "act2b",
+      "gauges": {
+        "bo": 0.08128055346567983,
+        "to": 0.050324806607518396,
+        "shaping_delay_ms": 0.0,
+        "shaping_delay_mean_ms": null,
+        "baseline_ms": 1854.9499999955297
+      }
+    },
+    {
+      "site_id": "python",
+      "click_to_early_s": 1.14,
+      "click_to_final_s": 5.87,
+      "final": {
+        "unknown": false,
+        "label": "python",
+        "confidence": "98%",
+        "truth_check": "match",
+        "truth_text": "GROUND TRUTH Judge opened python \u2713 match"
+      },
+      "page_load_ms": 891.6000000238419,
+      "nav_error": null,
+      "tunnel_mode": 1,
+      "model": {
+        "mode_tag": "m1-62992b9a",
+        "attacker": "aware",
+        "algo": "rf"
+      },
+      "screenshot": "docs/screenshots/p11-kiosk-act2b-2-python-1920x1080.png",
+      "act": "act2b",
+      "gauges": {
+        "bo": 0.22188768886556362,
+        "to": -0.3135465988968557,
+        "shaping_delay_ms": 0.0,
+        "shaping_delay_mean_ms": null,
+        "baseline_ms": 1298.8500000014901
+      }
+    },
+    {
+      "site_id": "github",
+      "click_to_early_s": 1.62,
+      "click_to_final_s": 21.22,
+      "final": {
+        "unknown": true,
+        "label": null,
+        "confidence": null,
+        "truth_check": "miss",
+        "truth_text": "GROUND TRUTH Judge opened github \u2717 missed (unknown)"
+      },
+      "page_load_ms": 3554.7000000178814,
+      "nav_error": null,
+      "tunnel_mode": 2,
+      "model": {
+        "mode_tag": "m0",
+        "attacker": "baseline",
+        "algo": "rf"
+      },
+      "screenshot": "docs/screenshots/p11-kiosk-act3a-1-github-1920x1080.png",
+      "act": "act3a",
+      "gauges": {
+        "bo": 6.181379938706204,
+        "to": 0.9163319766174011,
+        "shaping_delay_ms": 24972.909,
+        "shaping_delay_mean_ms": 33.566,
+        "baseline_ms": 1854.9499999955297
+      }
+    },
+    {
+      "site_id": "python",
+      "click_to_early_s": 1.64,
+      "click_to_final_s": 17.88,
+      "final": {
+        "unknown": true,
+        "label": null,
+        "confidence": null,
+        "truth_check": "miss",
+        "truth_text": "GROUND TRUTH Judge opened python \u2717 missed (unknown)"
+      },
+      "page_load_ms": 2276.699999988079,
+      "nav_error": null,
+      "tunnel_mode": 2,
+      "model": {
+        "mode_tag": "m0",
+        "attacker": "baseline",
+        "algo": "rf"
+      },
+      "screenshot": "docs/screenshots/p11-kiosk-act3a-2-python-1920x1080.png",
+      "act": "act3a",
+      "gauges": {
+        "bo": 5.799679645145392,
+        "to": 0.7528582977137215,
+        "shaping_delay_ms": 10325.295,
+        "shaping_delay_mean_ms": 52.68,
+        "baseline_ms": 1298.8500000014901
+      }
+    },
+    {
+      "site_id": "github",
+      "click_to_early_s": 1.63,
+      "click_to_final_s": 21.01,
+      "final": {
+        "unknown": false,
+        "label": "github",
+        "confidence": "95%",
+        "truth_check": "match",
+        "truth_text": "GROUND TRUTH Judge opened github \u2713 match"
+      },
+      "page_load_ms": 2781.4000000059605,
+      "nav_error": null,
+      "tunnel_mode": 2,
+      "model": {
+        "mode_tag": "m2-794bb4c0",
+        "attacker": "aware",
+        "algo": "rf"
+      },
+      "screenshot": "docs/screenshots/p11-kiosk-act3b-1-github-1920x1080.png",
+      "act": "act3b",
+      "gauges": {
+        "bo": 6.395404926656768,
+        "to": 0.49944742446570717,
+        "shaping_delay_ms": 21858.029,
+        "shaping_delay_mean_ms": 28.798,
+        "baseline_ms": 1854.9499999955297
+      }
+    },
+    {
+      "site_id": "python",
+      "click_to_early_s": 1.94,
+      "click_to_final_s": 10.14,
+      "final": {
+        "unknown": false,
+        "label": "arxiv",
+        "confidence": "54%",
+        "truth_check": "miss",
+        "truth_text": "GROUND TRUTH Judge opened python \u2717 wrong site"
+      },
+      "page_load_ms": 2078.9000000059605,
+      "nav_error": null,
+      "tunnel_mode": 2,
+      "model": {
+        "mode_tag": "m2-794bb4c0",
+        "attacker": "aware",
+        "algo": "rf"
+      },
+      "screenshot": "docs/screenshots/p11-kiosk-act3b-2-python-1920x1080.png",
+      "act": "act3b",
+      "gauges": {
+        "bo": 3.8344886012379504,
+        "to": 0.6005697347681221,
+        "shaping_delay_ms": 9901.021,
+        "shaping_delay_mean_ms": 53.519,
+        "baseline_ms": 1298.8500000014901
+      }
+    }
+  ],
+  "after_reset": {
+    "mode": 0,
+    "model": {
+      "mode_tag": "m0",
+      "attacker": "baseline",
+      "algo": "rf"
+    },
+    "visit": null,
+    "recent_loads_shown": 0,
+    "act_highlighted": "Act 1"
+  },
+  "browser_console_errors": []
+}

@@ -208,6 +208,13 @@ groups:
   make_eval: false
   compare: none
   files: [results/phase9/act3_rehearsal.json]
+- id: kiosk
+  title: The show through the Act row, then the reset (P11)
+  kind: live-check
+  command: python scripts/dashboard_screens.py --kiosk github,python
+  make_eval: false
+  compare: none
+  files: [results/phase11/kiosk_rehearsal.json]
 - id: calibration
   title: Venue calibration · held-out round, collection time and data
   kind: live-check
