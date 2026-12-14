@@ -1,0 +1,410 @@
+{
+  "provenance": {
+    "experiment": "phase9-act3-rehearsal",
+    "label": "LIVE",
+    "created_at": "2026-12-14T12:06:13+00:00",
+    "git_sha": "e6237d458a811f838f8f39a39a235f0ee614f434-dirty",
+    "mode_tags": {
+      "1": "m0",
+      "2": "m1-62992b9a",
+      "3": "m2-794bb4c0"
+    },
+    "n_visits": 10
+  },
+  "what": "The full show from the dashboard in one sitting (task 9.8), nothing restarted: Act 1 Mode 0 + baseline; Act 2 Mode 1 (2a baseline, 2b defense-aware); Act 3 Mode 2 at the primary point (3a baseline, 3b defense-aware retrained on Mode 2); the same sites in each, picked in the site picker. Each verdict was read 4 s after the visit finished. Gauges and the operator's Mode 2 line as the dashboard showed them. Small n: rehearsal evidence, not an accuracy metric (Exp 3 is: results/exp3/metrics.json)",
+  "visits": [
+    {
+      "site_id": "github",
+      "click_to_early_s": 2.58,
+      "click_to_final_s": 7.96,
+      "final": {
+        "unknown": false,
+        "label": "github",
+        "confidence": "93%",
+        "truth_check": "match",
+        "truth_text": "GROUND TRUTH Judge opened github \u2713 match"
+      },
+      "page_load_ms": 1909.7999999821186,
+      "nav_error": null,
+      "tunnel_mode": 0,
+      "model": {
+        "mode_tag": "m0",
+        "attacker": "baseline",
+        "algo": "rf"
+      },
+      "screenshot": "docs/screenshots/p9-act1-1-github-1920x1080.png",
+      "phase": "1",
+      "gauges": {
+        "bo": 0.0,
+        "to": 0.029569530168856918,
+        "shaping_delay_ms": 0.0,
+        "shaping_delay_mean_ms": null,
+        "baseline_ms": 1854.9499999955297
+      },
+      "mode2": null
+    },
+    {
+      "site_id": "python",
+      "click_to_early_s": 3.88,
+      "click_to_final_s": 8.31,
+      "final": {
+        "unknown": false,
+        "label": "python",
+        "confidence": "64%",
+        "truth_check": "match",
+        "truth_text": "GROUND TRUTH Judge opened python \u2713 match"
+      },
+      "page_load_ms": 3771.0999999940395,
+      "nav_error": null,
+      "tunnel_mode": 0,
+      "model": {
+        "mode_tag": "m0",
+        "attacker": "baseline",
+        "algo": "rf"
+      },
+      "screenshot": "docs/screenshots/p9-act1-2-python-1920x1080.png",
+      "phase": "1",
+      "gauges": {
+        "bo": 0.0,
+        "to": 1.9034145590250706,
+        "shaping_delay_ms": 0.0,
+        "shaping_delay_mean_ms": null,
+        "baseline_ms": 1298.8500000014901
+      },
+      "mode2": null
+    },
+    {
+      "site_id": "github",
+      "click_to_early_s": 1.96,
+      "click_to_final_s": 12.2,
+      "final": {
+        "unknown": true,
+        "label": null,
+        "confidence": null,
+        "truth_check": "miss",
+        "truth_text": "GROUND TRUTH Judge opened github \u2717 missed (unknown)"
+      },
+      "page_load_ms": 2867.0999999940395,
+      "nav_error": null,
+      "tunnel_mode": 1,
+      "model": {
+        "mode_tag": "m0",
+        "attacker": "baseline",
+        "algo": "rf"
+      },
+      "screenshot": "docs/screenshots/p9-act2a-1-github-1920x1080.png",
+      "phase": "2a",
+      "gauges": {
+        "bo": 0.10119899686242871,
+        "to": 0.5456481306778884,
+        "shaping_delay_ms": 0.0,
+        "shaping_delay_mean_ms": null,
+        "baseline_ms": 1854.9499999955297
+      },
+      "mode2": null
+    },
+    {
+      "site_id": "python",
+      "click_to_early_s": 1.31,
+      "click_to_final_s": 6.51,
+      "final": {
+        "unknown": true,
+        "label": null,
+        "confidence": null,
+        "truth_check": "miss",
+        "truth_text": "GROUND TRUTH Judge opened python \u2717 missed (unknown)"
+      },
+      "page_load_ms": 1304,
+      "nav_error": null,
+      "tunnel_mode": 1,
+      "model": {
+        "mode_tag": "m0",
+        "attacker": "baseline",
+        "algo": "rf"
+      },
+      "screenshot": "docs/screenshots/p9-act2a-2-python-1920x1080.png",
+      "phase": "2a",
+      "gauges": {
+        "bo": 0.23943782934893965,
+        "to": 0.003965046001080937,
+        "shaping_delay_ms": 0.0,
+        "shaping_delay_mean_ms": null,
+        "baseline_ms": 1298.8500000014901
+      },
+      "mode2": null
+    },
+    {
+      "site_id": "github",
+      "click_to_early_s": 1.62,
+      "click_to_final_s": 7.17,
+      "final": {
+        "unknown": false,
+        "label": "github",
+        "confidence": "98%",
+        "truth_check": "match",
+        "truth_text": "GROUND TRUTH Judge opened github \u2713 match"
+      },
+      "page_load_ms": 1795,
+      "nav_error": null,
+      "tunnel_mode": 1,
+      "model": {
+        "mode_tag": "m1-62992b9a",
+        "attacker": "aware",
+        "algo": "rf"
+      },
+      "screenshot": "docs/screenshots/p9-act2b-1-github-1920x1080.png",
+      "phase": "2b",
+      "gauges": {
+        "bo": 0.07869997975133149,
+        "to": -0.03231893042705956,
+        "shaping_delay_ms": 0.0,
+        "shaping_delay_mean_ms": null,
+        "baseline_ms": 1854.9499999955297
+      },
+      "mode2": null
+    },
+    {
+      "site_id": "python",
+      "click_to_early_s": 1.32,
+      "click_to_final_s": 9.22,
+      "final": {
+        "unknown": true,
+        "label": null,
+        "confidence": null,
+        "truth_check": "miss",
+        "truth_text": "GROUND TRUTH Judge opened python \u2717 missed (unknown)"
+      },
+      "page_load_ms": 10788.5,
+      "nav_error": null,
+      "tunnel_mode": 1,
+      "model": {
+        "mode_tag": "m1-62992b9a",
+        "attacker": "aware",
+        "algo": "rf"
+      },
+      "screenshot": "docs/screenshots/p9-act2b-2-python-1920x1080.png",
+      "phase": "2b",
+      "gauges": {
+        "bo": 0.3227194492254733,
+        "to": 7.30619394078425,
+        "shaping_delay_ms": 0.0,
+        "shaping_delay_mean_ms": null,
+        "baseline_ms": 1298.8500000014901
+      },
+      "mode2": null
+    },
+    {
+      "site_id": "github",
+      "click_to_early_s": 1.61,
+      "click_to_final_s": 21.27,
+      "final": {
+        "unknown": true,
+        "label": null,
+        "confidence": null,
+        "truth_check": "miss",
+        "truth_text": "GROUND TRUTH Judge opened github \u2717 missed (unknown)"
+      },
+      "page_load_ms": 34863.5,
+      "nav_error": null,
+      "tunnel_mode": 2,
+      "model": {
+        "mode_tag": "m0",
+        "attacker": "baseline",
+        "algo": "rf"
+      },
+      "screenshot": "docs/screenshots/p9-act3a-1-github-1920x1080.png",
+      "phase": "3a",
+      "gauges": {
+        "bo": 8.86459477563491,
+        "to": 17.794846222315435,
+        "shaping_delay_ms": 171885.781,
+        "shaping_delay_mean_ms": 271.113,
+        "baseline_ms": 1854.9499999955297
+      },
+      "mode2": {
+        "client": {
+          "load": 1,
+          "template": "s3p0",
+          "routed": "destination",
+          "cells": {
+            "scheduled": 1535,
+            "forced": 23,
+            "tail": 193
+          },
+          "max_delay_ms": 498.94
+        },
+        "exit": {
+          "load": 1,
+          "template": "s3p0",
+          "routed": "destination",
+          "cells": {
+            "scheduled": 19669,
+            "forced": 968,
+            "tail": 1880
+          },
+          "max_delay_ms": 502.503
+        }
+      }
+    },
+    {
+      "site_id": "python",
+      "click_to_early_s": 1.32,
+      "click_to_final_s": 17.52,
+      "final": {
+        "unknown": true,
+        "label": null,
+        "confidence": null,
+        "truth_check": "miss",
+        "truth_text": "GROUND TRUTH Judge opened python \u2717 missed (unknown)"
+      },
+      "page_load_ms": 2263.7000000178814,
+      "nav_error": null,
+      "tunnel_mode": 2,
+      "model": {
+        "mode_tag": "m0",
+        "attacker": "baseline",
+        "algo": "rf"
+      },
+      "screenshot": "docs/screenshots/p9-act3a-2-python-1920x1080.png",
+      "phase": "3a",
+      "gauges": {
+        "bo": 5.840059679570902,
+        "to": 0.7428494437504595,
+        "shaping_delay_ms": 9633.528,
+        "shaping_delay_mean_ms": 50.437,
+        "baseline_ms": 1298.8500000014901
+      },
+      "mode2": {
+        "client": {
+          "load": 2,
+          "template": "s2p1",
+          "routed": "destination",
+          "cells": {
+            "scheduled": 211,
+            "forced": 0,
+            "tail": 8
+          },
+          "max_delay_ms": 140.676
+        },
+        "exit": {
+          "load": 2,
+          "template": "s2p1",
+          "routed": "destination",
+          "cells": {
+            "scheduled": 2883,
+            "forced": 0,
+            "tail": 64
+          },
+          "max_delay_ms": 256.349
+        }
+      }
+    },
+    {
+      "site_id": "github",
+      "click_to_early_s": 1.31,
+      "click_to_final_s": 20.41,
+      "final": {
+        "unknown": true,
+        "label": null,
+        "confidence": null,
+        "truth_check": "miss",
+        "truth_text": "GROUND TRUTH Judge opened github \u2717 missed (unknown)"
+      },
+      "page_load_ms": 3116.5999999940395,
+      "nav_error": null,
+      "tunnel_mode": 2,
+      "model": {
+        "mode_tag": "m2-794bb4c0",
+        "attacker": "aware",
+        "algo": "rf"
+      },
+      "screenshot": "docs/screenshots/p9-act3b-1-github-1920x1080.png",
+      "phase": "3b",
+      "gauges": {
+        "bo": 6.011151443688078,
+        "to": 0.6801531038580827,
+        "shaping_delay_ms": 21170.834,
+        "shaping_delay_mean_ms": 28.341,
+        "baseline_ms": 1854.9499999955297
+      },
+      "mode2": {
+        "client": {
+          "load": 3,
+          "template": "s3p0",
+          "routed": "destination",
+          "cells": {
+            "scheduled": 1416,
+            "forced": 0,
+            "tail": 0
+          },
+          "max_delay_ms": 198.199
+        },
+        "exit": {
+          "load": 3,
+          "template": "s3p0",
+          "routed": "destination",
+          "cells": {
+            "scheduled": 19467,
+            "forced": 0,
+            "tail": 0
+          },
+          "max_delay_ms": 63.579
+        }
+      }
+    },
+    {
+      "site_id": "python",
+      "click_to_early_s": 1.46,
+      "click_to_final_s": 17.85,
+      "final": {
+        "unknown": false,
+        "label": "codeberg",
+        "confidence": "40%",
+        "truth_check": "miss",
+        "truth_text": "GROUND TRUTH Judge opened python \u2717 wrong site"
+      },
+      "page_load_ms": 2317.5,
+      "nav_error": null,
+      "tunnel_mode": 2,
+      "model": {
+        "mode_tag": "m2-794bb4c0",
+        "attacker": "aware",
+        "algo": "rf"
+      },
+      "screenshot": "docs/screenshots/p9-act3b-2-python-1920x1080.png",
+      "phase": "3b",
+      "gauges": {
+        "bo": 5.844524096703078,
+        "to": 0.7842707010026879,
+        "shaping_delay_ms": 9514.949,
+        "shaping_delay_mean_ms": 51.432,
+        "baseline_ms": 1298.8500000014901
+      },
+      "mode2": {
+        "client": {
+          "load": 4,
+          "template": "s2p1",
+          "routed": "destination",
+          "cells": {
+            "scheduled": 211,
+            "forced": 0,
+            "tail": 8
+          },
+          "max_delay_ms": 144.764
+        },
+        "exit": {
+          "load": 4,
+          "template": "s2p1",
+          "routed": "destination",
+          "cells": {
+            "scheduled": 2883,
+            "forced": 0,
+            "tail": 64
+          },
+          "max_delay_ms": 257.749
+        }
+      }
+    }
+  ],
+  "browser_console_errors": []
+}
