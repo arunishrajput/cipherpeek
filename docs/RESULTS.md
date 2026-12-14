@@ -308,10 +308,10 @@ budget, and every load lasts at least as long as the template it follows.
 
   | Model | p50 | p95 | max |
   |---|---|---|---|
-  | `m0-baseline-rf-final-e9f480e2` | 10.14 ms | 11.01 ms | 26.96 ms |
-  | `m0-baseline-rf-early-0c0f0c43` | 10.02 ms | 10.65 ms | 11.76 ms |
-  | `m0-baseline-xgb-final-dc757ea8` | 0.33 ms | 0.54 ms | 0.71 ms |
-  | `m0-baseline-xgb-early-ccce2f5c` | 0.37 ms | 0.46 ms | 9.35 ms |
+  | `m0-baseline-rf-final-e9f480e2` | 9.99 ms | 10.78 ms | 19.75 ms |
+  | `m0-baseline-rf-early-0c0f0c43` | 10.02 ms | 10.60 ms | 12.56 ms |
+  | `m0-baseline-xgb-final-dc757ea8` | 0.33 ms | 0.54 ms | 0.62 ms |
+  | `m0-baseline-xgb-early-ccce2f5c` | 0.38 ms | 0.47 ms | 0.71 ms |
 
 - **Headed vs headless parity** (`results/phase5/parity_check.json`): the live RF final model is
   correct on 34 of 36 headed demo-browser
@@ -325,7 +325,7 @@ budget, and every load lasts at least as long as the template it follows.
 - `make eval` (= `uv run cipherpeek eval all`) regenerates every result above from the stored
   traces in the order of `configs/results.yaml`; `results/index.json` lists every file with its
   label, provenance and the command that writes it.
-- The last `make eval` took 259.4 s on Darwin
+- The last `make eval` took 266.4 s on Darwin
   arm64 (`results/repro/eval_runtime.json`; the SIMULATED sweep came from its
   cache when one existed).
 - **Clean-room check:** not run yet (`uv run cipherpeek eval clean-room`).

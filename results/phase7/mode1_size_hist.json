@@ -2,8 +2,8 @@
   "provenance": {
     "experiment": "phase7-mode1-size-hist",
     "label": "LIVE",
-    "created_at": "2026-12-13T19:26:17+00:00",
-    "git_sha": "4ec46a854aa6dec0297c746627d6cb9b33ac8d95",
+    "created_at": "2026-12-14T16:41:38+00:00",
+    "git_sha": "41c9df7c0317e7559c4aaf5350b9173becf6d117",
     "data_selector": {
       "m0": {
         "env": "home-wifi",
