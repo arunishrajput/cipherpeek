@@ -10,6 +10,7 @@ one exercised. Every page's browser console is watched; any error or warning fai
   uv run python scripts/dashboard_screens.py --act1 github,rust,debian   # task 6.6 rehearsal
   uv run python scripts/dashboard_screens.py --act2 github,python         # task 7.10 rehearsal
   uv run python scripts/dashboard_screens.py --act3 github,python         # task 9.8 rehearsal
+  uv run python scripts/dashboard_screens.py --kiosk github,python        # task 11.5 rehearsal
 
 `--act1` is the Act 1 rehearsal instead: each site is picked in the site picker, the time from
 the click to the early and final guesses is read off the dashboard (DOM polled every 0.15 s),
@@ -26,6 +27,12 @@ Act 2 (Mode 1: baseline, then defense-aware) and Act 3 (Mode 2 at the primary po
 attacker, then the defense-aware one retrained on Mode 2), the same sites in each, all through the
 dashboard's buttons. Verdicts, gauges, the operator's Mode 2 line and screenshots
 (docs/screenshots/p9-*) → results/phase9/act3_rehearsal.json.
+
+`--kiosk` (P11) is the show the way the runbook runs it: every act through the **Act** row
+(configs/demo.yaml order), the sites picked in the site picker for each, then **Reset for the next
+judge**, which must leave Mode 0, the baseline attacker and an empty dashboard. Per act: seconds
+from the act click to the state taking effect, then the timed visits →
+results/phase11/kiosk_rehearsal.json + docs/screenshots/p11-kiosk-*.
 
 `--results` (P10, no stack needed): the results view only. It checks that every figure listed in
 results/index.json is shown and loads, and keeps docs/screenshots/p10-results-*.
@@ -352,6 +359,79 @@ def act3(s: Shots, url: str, sites: list[str]) -> dict:
     }
 
 
+def kiosk(s: Shots, url: str, sites: list[str]) -> dict:
+    """Every act through the Act row, then the reset (task 11.5)."""
+    p = s.big
+    st = lambda: state(url)["status"]  # noqa: E731
+    acts = state(url)["acts"]
+    visits: list[dict] = []
+    switches: list[dict] = []
+
+    def applied(a: dict) -> bool:
+        c, m = st().get("client") or {}, (st().get("observer") or {}).get("model") or {}
+        tag = "m0" if a["attacker"] == "baseline" else c.get("mode_tag")
+        return (
+            c.get("mode") == a["mode"]
+            and bool(c.get("synced"))
+            and m.get("attacker") == a["attacker"]
+            and m.get("mode_tag") == tag
+        )
+
+    for a in acts:
+        wait_quiet(p)
+        t0 = time.time()
+        p.locator(".act", has_text=a["label"]).first.click()
+        wait_for(p, lambda _q, x=a: applied(x), 30, f"{a['id']} to take effect")
+        took = time.time() - t0
+        wait_for(
+            p,
+            lambda q, x=a: q.locator(".act.on", has_text=x["label"]).count() > 0,
+            10,
+            f"{a['id']} highlighted",
+        )
+        print(f"{a['label']} ({a['title']}): applied after {took:.2f} s")
+        switches.append({"act": a["id"], "click_to_applied_s": _r(took)})
+        for i, site in enumerate(sites, 1):
+            rec = timed_visit(s, url, site, f"kiosk-{a['id']}-{i}-{site}", settle_s=3.0)
+            rec |= {"act": a["id"], "gauges": gauges(url)}
+            visits.append(rec)
+    p.get_by_role("button", name="Reset for the next judge").click()
+    wait_for(
+        p,
+        lambda q: applied(acts[0]) and "No visit yet" in q.locator(".visit-line").inner_text(),
+        30,
+        "the reset",
+    )
+    time.sleep(1.0)
+    s.shoot("kiosk-after-reset", ("big",))
+    after = {
+        "mode": (st().get("client") or {}).get("mode"),
+        "model": (st().get("observer") or {}).get("model"),
+        "visit": st().get("visit"),
+        "recent_loads_shown": p.locator(".recent li").count(),
+        "act_highlighted": p.locator(".act.on").inner_text().splitlines()[0]
+        if p.locator(".act.on").count()
+        else None,
+    }
+    return {
+        "provenance": {
+            "experiment": "phase11-kiosk-rehearsal",
+            "label": "LIVE",
+            "created_at": utc_now(),
+            "git_sha": git_sha(),
+            "n_visits": len(visits),
+        },
+        "what": "The show the way DEMO_RUNBOOK §3 runs it (task 11.5): each act through the "
+        "dashboard's Act row (configs/demo.yaml order), the same sites picked in the site picker "
+        "for every act, then Reset for the next judge. Seconds from the act click to the state "
+        "taking effect (mode at both ends + model), and from each pick to the early and final "
+        "guesses (DOM polled every 0.15 s). Small n: rehearsal evidence, not an accuracy metric",
+        "acts": switches,
+        "visits": visits,
+        "after_reset": after,
+    }
+
+
 def act2(s: Shots, url: str, sites: list[str]) -> dict:
     p = s.big
     tag = lambda: (state(url)["status"]["client"] or {}).get("mode_tag")  # noqa: E731
@@ -454,6 +534,7 @@ def main() -> int:
     ap.add_argument("--act1", help="comma-separated site ids: run the Act 1 rehearsal only")
     ap.add_argument("--act2", help="comma-separated site ids: run the Act 2 rehearsal only")
     ap.add_argument("--act3", help="comma-separated site ids: run Acts 1 -> 2 -> 3 in one sitting")
+    ap.add_argument("--kiosk", help="comma-separated site ids: every act via the Act row + reset")
     ap.add_argument(
         "--results",
         action="store_true",
@@ -474,6 +555,20 @@ def main() -> int:
         if errors:
             print("browser console errors/warnings:", *errors, sep="\n  ")
         return 1 if errors or not shown else 0
+    if args.kiosk:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            with console(args.port) as url:
+                s = Shots(browser, url, prefix="p11")
+                report = kiosk(s, url, [x.strip() for x in args.kiosk.split(",") if x.strip()])
+                errors += s.errors
+                s.close()
+            browser.close()
+        report["browser_console_errors"] = errors
+        out = ROOT / "results" / "phase11" / "kiosk_rehearsal.json"
+        write_json(out, report)
+        print(f"wrote {out.relative_to(ROOT)}")
+        return 1 if errors else 0
     if args.act3:
         with sync_playwright() as pw:
             browser = pw.chromium.launch()
