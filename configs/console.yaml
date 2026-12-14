@@ -77,6 +77,17 @@ results:                         # the results view (FR-UI6): each card names it
     - {label: Upstream packets on a bucket size, pointer: /directions/up/m1/on_bucket, of: /directions/up/m1/packets, format: count}
     - {label: Distinct upstream lengths · Mode 0, pointer: /directions/up/m0/distinct_lengths, format: int}
     - {label: Distinct upstream lengths · Mode 1, pointer: /directions/up/m1/distinct_lengths, format: int}
+  - id: exp3
+    title: Exp 3 · Mode 2 morphing vs a retrained attacker (LIVE, primary point K3-P2-D500-q1)
+    json: results/exp3/metrics.json
+    images: [results/exp3/within_set_vs_chance.png, results/exp3/pareto_live_vs_sim.png]
+    values:
+    - {label: "Retrained attacker · top-1 (12 sites)", pointer: /points/K3-P2-D500-q1/privacy/top1, plus_minus: /points/K3-P2-D500-q1/privacy_std/top1, format: fixed3}
+    - {label: "Within-set accuracy", pointer: /points/K3-P2-D500-q1/privacy/within_set, plus_minus: /points/K3-P2-D500-q1/privacy_std/within_set, format: fixed3}
+    - {label: "Chance within its set (1/K)", pointer: /points/K3-P2-D500-q1/chance_within_set, format: fixed3}
+    - {label: "Set-level accuracy (leaks by design)", pointer: /points/K3-P2-D500-q1/privacy/set_level, format: fixed3}
+    - {label: "Bandwidth overhead vs Mode 0", pointer: /points/K3-P2-D500-q1/overhead_vs_m0/summary/bo_total/mean_over_sites, format: pct}
+    - {label: "Top-1 gap, live − simulated", pointer: /points/K3-P2-D500-q1/sim_vs_live_gap/top1, format: fixed3}
   - id: exp3_sim
     title: Exp 3 · Mode 2 morphing vs a retrained attacker (SIMULATED sweep)
     json: results/exp3_sim/pareto.json

@@ -36,10 +36,14 @@ from cipherpeek.common.paths import data_dir, resolve, results_dir
 from cipherpeek.common.provenance import git_sha, utc_now, write_json
 from cipherpeek.eval import plots
 from cipherpeek.eval.config import Exp3Config
-from cipherpeek.eval.exp3_sim import _loro
-from cipherpeek.eval.harness import provenance, rel
+from cipherpeek.eval.exp1 import _importance
+from cipherpeek.eval.exp3_sim import _set_scores
+from cipherpeek.eval.harness import mean_std, provenance, rel
+from cipherpeek.features import tabular
+from cipherpeek.models import cv, metrics
 from cipherpeek.models.config import ModelsConfig
 from cipherpeek.models.dataset import load, select_records
+from cipherpeek.models.search import Problem, nested_cv
 
 LIVE = "LIVE"
 QUESTION = (
@@ -138,6 +142,44 @@ def mode2_live(recs: list[IndexRecord], set_of_site: dict[str, int]) -> dict[str
     }
 
 
+def _attack(
+    X: np.ndarray,
+    labels: np.ndarray,
+    rounds: np.ndarray,
+    classes: tuple[str, ...],
+    algo: str,
+    mcfg: ModelsConfig,
+    set_of_class: np.ndarray,
+) -> dict[str, Any]:
+    """Nested LORO (inner LORO: search only), the same procedure and scores as the SIMULATED
+    sweep (`exp3_sim._loro`), plus what explains them: per-site top-1 / within-set accuracy and
+    the confusion matrix from the pooled out-of-fold predictions, and feature-group importance."""
+    p = Problem(X, np.searchsorted(classes, labels), classes, "closed")
+    outer = cv.loro_folds(rounds, labels)
+    res = nested_cv(p, outer, lambda o: cv.loro_folds(rounds, labels, subset=o.train), algo, mcfg)
+    folds, pooled = [], np.zeros((len(labels), len(classes)))
+    for o in res:
+        pooled[o.test] = o.proba
+        scores = _set_scores(p.y[o.test], o.proba, set_of_class)
+        folds.append({"fold": o.name, "n_test": len(o.test), **scores})
+    keys = [k for k in folds[0] if k not in ("fold", "n_test")]
+    per_site = {}
+    for i, c in enumerate(classes):
+        rows = p.y == i
+        per_site[c] = {"n": int(rows.sum()), **_set_scores(p.y[rows], pooled[rows], set_of_class)}
+    names = list(tabular.feature_names())
+    imp = _importance(names, np.vstack([o.importances for o in res]), algo)
+    return {
+        "folds": folds,
+        **mean_std([{k: f[k] for k in keys} for f in folds]),
+        "pooled": _set_scores(p.y, pooled, set_of_class),
+        "per_site": per_site,
+        "confusion": metrics.confusion(p.y, pooled, len(classes)).tolist(),
+        "importance_groups": imp["groups"],
+        "best_params": [o.search.best_params for o in res],
+    }
+
+
 def _sim_point(pareto: dict[str, Any], name: str) -> dict[str, Any] | None:
     for p in pareto.get("points", []):
         if p.get("name") == name:
@@ -173,7 +215,7 @@ def run_point(
     if missing:
         raise ValueError(f"{name}: sites {missing} are in no set of the point")
     set_of_class = np.array([set_of_site[c] for c in classes])
-    attack = {a: _loro(d.X, labels, d.rounds, classes, a, mcfg, set_of_class) for a in algos}
+    attack = {a: _attack(d.X, labels, d.rounds, classes, a, mcfg, set_of_class) for a in algos}
     strongest = max(algos, key=lambda a: attack[a]["mean"]["top1"])
     recs = select_records(data, sel.selector())
     over = overhead_vs_m0(recs, baseline_recs)
@@ -205,6 +247,9 @@ def run_point(
         },
         "overhead_vs_m0": over,
         "mode2_live": mode2_live(recs, set_of_site),
+        "mode2_live_per_site": {
+            c: mode2_live([r for r in recs if r.site_id == c], set_of_site) for c in classes
+        },
         "simulated": sim,
         "sim_vs_live_gap": None
         if sim is None
@@ -274,9 +319,15 @@ def run(
     missing: dict[str, str] = {}
     for name, sel in cfg.points.items():
         try:
-            select_records(data, sel.selector())
+            recs = select_records(data, sel.selector())
         except ValueError as exc:
             missing[name] = str(exc)
+            continue
+        rounds = sorted({r.round_id for r in recs})
+        sites_per_round = {rid: {r.site_id for r in recs if r.round_id == rid} for rid in rounds}
+        all_sites = {r.site_id for r in recs}
+        if len(rounds) < 2 or any(v != all_sites for v in sites_per_round.values()):
+            missing[name] = f"incomplete: rounds {rounds}, not every site in every round"
             continue
         reduced = name != points_doc["primary"]
         results[name] = run_point(
@@ -319,6 +370,19 @@ def run(
         else {m: v["summary"] for m, v in inter["modes"].items()},
     }
     figs = [_pareto_figure(report, pareto, out_dir), _within_figure(report, out_dir)]
+    for name, r in results.items():
+        a = r["attack"][r["strongest"]]
+        classes = list(a["per_site"])
+        path = plots.confusion(
+            np.array(a["confusion"]),
+            classes,
+            f"Exp 3 ({r['label']}) · {name} · retrained attacker ({r['strongest'].upper()})",
+            "pooled out-of-fold predictions, nested LORO · sets: "
+            + " | ".join(",".join(x) for x in r["sets"]),
+            LIVE,
+            out_dir / f"confusion_{name}.png",
+        )
+        figs.append(rel(Path(path)))
     report["figures"] = figs
     report["files"] = files
     write_json(out_dir / "metrics.json", report)

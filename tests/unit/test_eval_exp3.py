@@ -92,7 +92,12 @@ def run(tmp_path_factory: pytest.TempPathFactory):
 
 def test_outputs_labels_and_missing_points(run) -> None:
     root, report = run
-    for name in ["metrics.json", "pareto_live_vs_sim.png", "within_set_vs_chance.png"]:
+    for name in [
+        "metrics.json",
+        "pareto_live_vs_sim.png",
+        "within_set_vs_chance.png",
+        f"confusion_{PRIMARY}.png",
+    ]:
         assert (root / "out" / name).exists(), name
     assert report["provenance"]["label"] == "LIVE"
     assert set(report["points"]) == {PRIMARY, REDUCED} and MISSING in report["missing"]
@@ -114,6 +119,10 @@ def test_point_metrics_and_sim_gap(run) -> None:
     assert gap["top1"] == pytest.approx(p["privacy"]["top1"] - 0.5)
     assert gap["bo_total"] == pytest.approx(bo - 2.0)
     assert report["points"][REDUCED]["simulated"] is None  # not in the SIMULATED reference
+    a = p["attack"][p["strongest"]]
+    assert set(a["per_site"]) == {"s00", "s01", "s02", "s03"}
+    assert len(a["confusion"]) == 4 and a["importance_groups"]
+    assert set(p["mode2_live_per_site"]) == {"s00", "s01", "s02", "s03"}
 
 
 def test_interleaved_to_is_relative_to_mode0_of_the_same_session(run) -> None:
