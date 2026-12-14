@@ -187,9 +187,11 @@ class Hub:
         prev = self.visit if self.visit and self.visit.get("visit_id") == ev["visit_id"] else {}
         visit = {**prev, **ev}
         if stage == "launching":
-            self.truths.expect(Truth(ev["site_id"], ev["kind"], "visit", ev["visit_id"]))
+            self.truths.expect_launch(Truth(ev["site_id"], ev["kind"], "visit", ev["visit_id"]))
             client = self.components["client"].data
             visit["mode"] = client["mode"] if client else None  # the tunnel mode of this load
+        if stage == "navigating":  # the page load starts: the next segment is this site's
+            self.truths.expect(Truth(ev["site_id"], ev["kind"], "visit", ev["visit_id"]))
         if stage == "closing":  # the page load was cut; what follows is the browser closing
             self.truths.expect_close(
                 Truth(ev["site_id"], AFTER_KIND, "visit", ev["visit_id"]),

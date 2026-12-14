@@ -93,7 +93,7 @@ def demo_visit(
 ) -> DemoVisit:
     """idle → launch (fresh profile) → navigate → load → dwell until the observer cut the load
     → close. Raises InfraError when the stack, not the site, is the problem. `progress` (the
-    console) hears each stage: waiting, launching, loaded {…}, closing."""
+    console) hears each stage: waiting, launching, navigating, loaded {…}, closing."""
     v = cfg.visit
     say = progress or (lambda stage, info: None)
     say("waiting", {})
@@ -108,6 +108,7 @@ def demo_visit(
     with launcher.launch() as ctx:
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
         chromium = ctx.browser.version if ctx.browser else "unknown"
+        say("navigating", {})  # the console binds the site's truth from here, not from the launch
         t_nav = time.time()
         try:
             resp = page.goto(url, wait_until="load", timeout=v.nav_timeout_s * 1000)

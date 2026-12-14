@@ -340,6 +340,7 @@ class FakeSession:
         progress("launching", {})
         if self.fail:
             raise RuntimeError("browser crashed")
+        progress("navigating", {})
         self.counters = {k: v + 100 for k, v in self.counters.items()}
         progress("loaded", {"page_load_ms": 900.0, "nav_error": None, "http_status": 200})
         progress("closing", {"segment_closed": True})
@@ -379,7 +380,7 @@ def run_worker(sessions: list[FakeSession], visits: int) -> list[dict]:
 def test_worker_runs_one_visit_and_reads_counters_around_it() -> None:
     events = run_worker([FakeSession()], visits=2)
     stages = [e["stage"] for e in events]
-    one = ["queued", "waiting", "launching", "loaded", "closing", "done"]
+    one = ["queued", "waiting", "launching", "navigating", "loaded", "closing", "done"]
     assert stages == ["queued", "starting", *one[1:], *one, "_opened"]
     launch = next(e for e in events if e["stage"] == "launching")
     done = next(e for e in events if e["stage"] == "done")

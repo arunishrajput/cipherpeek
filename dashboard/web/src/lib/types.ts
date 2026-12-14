@@ -74,7 +74,7 @@ export interface Visit {
   visit_id: string;
   site_id: string;
   kind: string;
-  stage: "queued" | "starting" | "waiting" | "launching" | "loaded" | "closing" | "done" | "error";
+  stage: "queued" | "starting" | "waiting" | "launching" | "navigating" | "loaded" | "closing" | "done" | "error";
   t: number;
   page_load_ms?: number | null;
   http_status?: number | null;

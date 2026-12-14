@@ -142,6 +142,28 @@ def test_after_tagging_never_takes_the_page_load_itself() -> None:
     assert b.on_segment_start(6, now=40.5) is None
 
 
+def test_traffic_before_the_navigation_is_never_the_page_load() -> None:
+    # P11 dry run: the previous browser's 45 stream closes reached the tunnel only as the next
+    # visit's browser started (83 packets, kept); bound at launch, that burst took wikipedia's
+    # truth (UNKNOWN shown as its verdict) and the real load was tagged `after`.
+    b = TruthBinder(keep=16)
+    wiki = Truth("wikipedia", "monitored", "visit", "v2")
+    b.expect_launch(wiki)
+    burst = b.on_segment_start(1, now=48.06)
+    assert burst is not None and burst.kind == AFTER_KIND and burst.ref == "v2"
+    b.on_segment_end(1, kept=True)
+    b.expect(wiki)  # the browser navigates now
+    assert b.on_segment_start(2, now=52.97) == wiki  # the page load gets the truth
+    # a discarded pre-navigation fragment never hands a page truth on
+    b.expect_launch(Truth("go", "monitored", "visit", "v3"))
+    b.on_segment_start(3, now=60.0)
+    b.on_segment_end(3, kept=False)
+    assert b.pending is None
+    # a launch that fails before navigating leaves nothing armed once finished
+    b.finish("v3")
+    assert b.on_segment_start(4, now=61.0) is None
+
+
 def test_binder_forgets_old_segments() -> None:
     b = TruthBinder(keep=2)
     for seg in range(4):
@@ -242,10 +264,13 @@ async def test_visit_truth_follows_its_segment_start_and_bo_to_are_computed() ->
     v = {"visit_id": "v1", "site_id": "python", "kind": "monitored", "t": 1.0}
     hub.on_visit_event({**v, "stage": "launching", "counters_before": C0})
     assert hub.visit_busy()
+    hub.on_observer_message({"type": "segment_start", "source": "live", "seg_id": 8, "t": 1.5})
+    hub.on_visit_event({**v, "stage": "navigating"})  # the truth binds from the navigation on
     hub.on_observer_message({"type": "segment_start", "source": "live", "seg_id": 9, "t": 2.0})
     msgs = drain(c)
     truth = [m for m in msgs if m["type"] == "truth"]
-    assert truth == [
+    assert truth[0]["seg_id"] == 8 and truth[0]["kind"] == AFTER_KIND  # before the navigation
+    assert truth[1:] == [
         {
             "type": "truth",
             "source": "live",

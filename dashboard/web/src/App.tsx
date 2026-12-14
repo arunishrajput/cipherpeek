@@ -94,7 +94,7 @@ export function App() {
               seg={focus}
               open={open}
               recent={recent}
-              loading={!!s.visit && ["waiting", "launching", "loaded"].includes(s.visit.stage)}
+              loading={!!s.visit && ["waiting", "launching", "navigating", "loaded"].includes(s.visit.stage)}
               minPackets={obs?.segmenter.min_packets ?? null}
             />
             <div className="right">

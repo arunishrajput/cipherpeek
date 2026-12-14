@@ -123,9 +123,18 @@ class TruthBinder:
         self._bound: OrderedDict[int, Truth] = OrderedDict()
 
     def expect(self, truth: Truth) -> None:
+        """The page load starts now (a visit's navigation, a replayed trace): the next segment."""
         self._active.add(truth.ref)
         self.pending = truth
         self._after = None
+
+    def expect_launch(self, truth: Truth) -> None:
+        """A visit's browser is starting; its page load begins at the navigation (`expect`).
+        Segments before that are not this page: e.g. the previous browser's stream closes, which
+        can reach the tunnel only as the next browser starts (P11 dry run). They get `after`."""
+        self._active.add(truth.ref)
+        self.pending = None
+        self._arm_after(truth)
 
     def _arm_after(self, truth: Truth) -> None:
         self._after = _AfterMarker(Truth(truth.label, AFTER_KIND, truth.via, truth.ref), None)
