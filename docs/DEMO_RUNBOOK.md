@@ -65,7 +65,7 @@ Each rung was run in P11 with its preflight profile. Rungs B and C were run with
 | **C Replay, host only** | Docker broken | `make down` (if half up), then `make replay-host ACT=act1` (terminal 1) + `make console` (terminal 2). Act buttons switch the playlist and attacker | `make preflight PROFILE=host` all PASS. Health bar: tunnel client + exit "unreachable" (expected) |
 | **D Video** | laptop or projector failure | Play the backup video (§7) | — |
 
-In replay, the act buttons play that act's recorded traces (the interleaved overhead session, never trained on) against the act's attacker. The magenta **REPLAY** banner and frame stay on; the ground truth reads "Replayed trace was …". **Always say it:** "This is a recorded session replayed through the same observer pipeline." **Back to live** (or **Reset**) returns to live capture when Docker is up.
+In replay, the act buttons play that act's recorded traces (the interleaved overhead session, never trained on) against the act's attacker. The magenta **REPLAY** banner and frame stay on; the ground truth reads "Replayed trace was …". **Always say it:** "This is a recorded session replayed through the same observer pipeline." Replay is deterministic, so the verdicts repeat every time. In the dry run Act 2a's replay lost all three traces, and Act 2b's got github and wikipedia back while python stayed UNKNOWN: "the retrained attacker isn't perfect either". **Back to live** (or **Reset**) returns to live capture when Docker is up.
 
 ## 5. Troubleshooting
 | Symptom | Fix |

@@ -455,17 +455,17 @@ Repo on GitHub · `pyproject.toml`, `uv.lock`, `Makefile`, `scripts/doctor.sh`, 
 - [x] **11.6 README final:** overview, fresh-machine setup, collect/train/eval/demo commands, threat model summary, limitations, credits and citations. (Fresh clone from GitHub in a temp dir → `make setup` + `make test` green after two fixes it found: `/data/` ignore anchored to the root, a test's hidden-dir filter; `make restore-data` added.)
 - [x] **11.7 DEMO_RUNBOOK final:** a 3-minute script; Q&A answers **re-checked against what was actually built** (edit any that are no longer true); troubleshooting table. (A 5-minute script per the user's slot; the morphing / overhead / limits answers edited; hotspot first; both screen layouts.)
 - [ ] **11.8 Backup video** (👤 manual, guided): record the full 3-act demo per the runbook.
-- [ ] **11.9 Cold-start dry run:** restart the Mac → follow only the runbook → all 3 acts. Log issues, fix them, repeat once.
+- [x] **11.9 Cold-start dry run:** restart the Mac → follow only the runbook → all 3 acts. Log issues, fix them, repeat once. (2026-12-15: run 1 from a restarted Mac; four issues logged and fixed (ADR-019 amendment: truth bound at the navigation, after-load window 10 s, Source → Replay meets the act's model; runbook: always Reset, one act click then a pick, live UNKNOWNs); run 2 after `make down` with the user reading only the runbook: every act as scripted. Logs in `logs/dryrun-20261215/`, PROGRESS session log.)
 
 ### 👤 Manual steps
 - Record the backup video: press ⌘⇧5 → "Record Entire Screen" → Options: microphone if you want narration → Record → run the demo → stop from the menu bar. Store it outside git (or as a release asset).
 - If venue network access exists before the demo: run `make calibrate ENV=venue` there (Claude will walk you through it).
 
 ### Acceptance criteria
-- [ ] `make preflight` all PASS from a cold start.
+- [x] `make preflight` all PASS from a cold start. (15/15 in 41 s, 3 min after a Mac restart with Docker auto-started: `logs/preflight/20261214T201314Z-live.json`; repeat run 15/15 in 35 s.)
 - [x] Every fallback rung demonstrated once (session-log evidence). (A′ in every live run, the Mac being on the hotspot; B and C with Wi-Fi off; D is the video of 11.8. Rung A is the same commands on the venue's Wi-Fi: only possible on demo day.)
 - [x] README fresh-machine steps verified (at minimum: a fresh clone in a temp dir → `make setup test`). (Clone from GitHub, 582 passed + 1 skip after two fixes.)
-- [ ] Dry run completed using only DEMO_RUNBOOK.md.
+- [x] Dry run completed using only DEMO_RUNBOOK.md. (Run 2: the user followed the runbook on GitHub, §2 steps 4–5 and §3 to the Reset; the commands of §2 step 2 ran as written.)
 
 **Wrap-up:** commit `chore(progress): complete phase 11 — demo hardening`; tag `phase-11-done`; push. Tell the user the core project is complete and the stretch phases are optional.
 

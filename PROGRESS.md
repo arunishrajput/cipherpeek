@@ -5,9 +5,9 @@
 
 ## Current status
 - **Current phase:** 🟡 Phase 11 — Demo hardening & delivery (started 2026-12-14).
-- **Next action:** Phase 11 resumes at **11.8 backup video + 11.9 cold-start dry run** (both need the user; tasks 11.1–11.7 ✅). Steps: the three manual actions below (Docker auto-start → restart the Mac → new session "continue"), then the new session runs the dry run with the user from DEMO_RUNBOOK §1–§3, fixes what it finds, guides the video, and wraps up (tag `phase-11-done`).
+- **Next action:** Phase 11 resumes at **11.8 backup video** (the only open task; 11.1–11.7 and 11.9 ✅). The user records it with Claude guiding (DEMO_RUNBOOK §7, ~6 min), then Claude ticks 11.8, wraps up and tags `phase-11-done`.
 - **Kickoff answers (user, 2026-12-14):** venue network only on demo day (calibration is built and rehearsed at home; the timing-free model is the no-calibration option); phone hotspot available and testable now (rung A′); demo slot ~5 minutes; display unknown (document projector and laptop-only layouts).
-- **Last updated:** 2026-12-15 (Phase 11 session, partial: stopped at the 11.8/11.9 boundary, everything committed and pushed)
+- **Last updated:** 2026-12-15 (Phase 11 session 2, partial: cold-start dry run done and its fixes committed; the video was deferred by the user)
 
 ## Phase tracker
 | Phase | Title | Status | Tag | Completed |
@@ -23,7 +23,7 @@
 | 8 | Mode 2 design + offline simulator + templates | ✅ | `phase-08-done` | 2026-12-14 |
 | 9 | Mode 2 live + Exp 3 | ✅ | `phase-09-done` | 2026-12-14 |
 | 10 | Evaluation harness + results write-up | ✅ | `phase-10-done` | 2026-12-14 |
-| 11 | Demo hardening & delivery | 🟡 (11.1–11.7 ✅; resume at 11.8/11.9) | — | — |
+| 11 | Demo hardening & delivery | 🟡 (11.1–11.7 + 11.9 ✅; resume at 11.8 video) | — | — |
 | S1 | Stretch: 1D-CNN (Deep Fingerprinting) | ⬜ | — | — |
 | S2 | Stretch: LLM track (Exp 5, self-hosted) | ⬜ | — | — |
 | S3 | Stretch: leakage estimates + multi-tab | ⬜ | — | — |
@@ -34,12 +34,19 @@
 - [x] **At the start of Phase 3's background run (task 3.9):** charger connected and lid open. Checked 2026-12-13 before launch: `pmset -g batt` → AC Power; `pmset -g assertions` → Raycast's caffeinate active. Phases 7 and 9 did the same check before their long runs (P9: AC Power before each run).
 - [x] **Optional cleanup:** the 2-visit P3 smoke run (`data/probe/phase3/20261213T071949Z/`, `data/traces/home-wifi/probe-20261213T071949Z/`) deleted 2026-12-14 (P10, user OK). No index line or doc referenced it; afterwards `data report --mode-tag m0` gave the same data_hash with 0 missing files.
 - [x] **Optional cleanup:** `logs/p7-restore/` and `logs/exp2-metrics-run1.json` deleted 2026-12-14 (P10, user OK).
-- [ ] **Before the cold-start dry run (P11, blocks 11.9):** Docker Desktop → Settings → General → tick "Start Docker Desktop when you sign in to your computer" → Apply. Still off on 2026-12-15 (`AutoStart: false` in `~/Library/Group Containers/group.com.docker/settings-store.json`; Claude verifies there).
-- [ ] **11.9 cold-start dry run (P11):** after the setting above, restart the Mac (Apple menu → Restart), log in, start a new Claude Code session in this folder and say **"continue"**. That session runs DEMO_RUNBOOK §2–§3 with you (it runs the commands; you do the screen/clicks and read the dashboard), logs every issue, fixes them, and repeats once.
-- [ ] **11.8 backup video (P11), after the dry run:** DEMO_RUNBOOK §7 (⌘⇧5 → Record Entire Screen → run §3, incl. one replayed act → stop). Keep it on the Desktop + a USB stick, out of git.
+- [x] **Before the cold-start dry run (P11):** Docker Desktop starts at sign-in. Verified 2026-12-15: `AutoStart: true` in `~/Library/Group Containers/group.com.docker/settings-store.json`, and Docker was running 3 min after the restart.
+- [x] **11.9 cold-start dry run (P11):** done 2026-12-15 (restart → runbook §2–§3, issues fixed, repeated once; session log).
+- [ ] **11.8 backup video (P11), deferred by the user on 2026-12-15:** start a Claude Code session here and say **"continue"**; Claude checks the stack, then guides DEMO_RUNBOOK §7 (⌘⇧5 → Record Entire Screen → run §3, incl. one replayed act → Reset → stop). Keep it on the Desktop + a USB stick, out of git. Then Claude closes Phase 11.
 - [x] **Optional cleanup:** the P10 clean-room clone (838 MB) and the P9/P10 scratch copies in the job's temp folder deleted 2026-12-14. `logs/eval-all-*.log` and `logs/clean-room.log` are kept (gitignored run logs).
 
 ## Handoff notes for next session
+- **For the last P11 task (11.8 backup video), from the dry-run session (2026-12-15):**
+  - **Only the video is left.** Steps: `make ps` (stack up?) → if not, `make up`; `make console` if :8080 isn't answering; `make preflight` (all PASS); dashboard full screen (external display: dashboard there, judge browser on the laptop); then DEMO_RUNBOOK §7: ⌘⇧5 → Record Entire Screen → run §3 → one replayed act (Source → `act1` → Replay, or an Act button while replaying) → **Reset** → stop. Video on the Desktop + USB stick, out of git. Then tick 11.8 in BUILD_PLAN (and the "D is the video" note), wrap up, tag `phase-11-done`, push, and tell the user the core project is complete (stretch phases optional).
+  - **Stack state at the end of this session:** up (rebuilt with the fixes), Mode 0, baseline RF, live source; the console runs detached on :8080 (started by this session with nohup; a restart or `kill <pid>` from `lsof -nP -iTCP:8080 -sTCP:LISTEN` ends it). `configs/live.yaml` = committed (home models).
+  - **What changed in the console (ADR-019 amendment):** a judge visit's truth binds at its new `navigating` stage (segments between launch and navigation are `after`); `stream.close_burst_window_s` 3 → 10 s; Source → Replay of an act playlist switches to that act's model first. The dashboard shows the new stage ("Opening a fresh browser" → "Loading the page"); `make web` was rebuilt.
+  - **Dry-run evidence** (gitignored, not results): `logs/dryrun-20261215/` (observer tails, console WS logs, preflight outputs, the site-sweep order) and `logs/preflight/20261214T201314Z-live.json` (cold start) / `…20261214T204803Z-live.json` (repeat).
+  - **Live site behaviour to know before demo day** (Known issues): archive.org was UNKNOWN on most live picks tonight (lighter page or a 30 s capped load); ubuntu stays flaky; go was UNKNOWN once. Steer judges to steadier sites if a pick misses; `make preflight SITE=<id>` checks a favourite in every mode.
+
 - **For the rest of P11 (11.8 video, 11.9 dry run), from this session** (ADR-019, ARCHITECTURE §17.1, DEMO_RUNBOOK final):
   - **Built:** `make preflight` (profiles live/replay/host; ~40 s live, seconds in replay), the Act row + Reset (`configs/demo.yaml`, `POST /api/act`, `POST /api/reset`), act playlists (`make playlists`), `make up-offline`, `make replay-host`, `make calibrate` / `calibrate-apply` / `models-no-timing`, `make restore-data`, `scripts/ladder_offline.sh`, the kiosk rehearsal (`dashboard_screens.py --kiosk`). README + runbook final.
   - **The dry run (11.9) = DEMO_RUNBOOK §2 → §3 from a restarted Mac, nothing else.** Order: Docker Desktop starts at login → `make up` → `make console` (keep open) → `make preflight` (all PASS) → dashboard full screen → Act 1 warm-up + Reset → the §3 script (Act 1, 2a, 2b, 3b, gauges, Results) → Reset. Log each deviation (command, symptom, fix) in the session log; fix the runbook/code; repeat once. Raycast's Caffeinate must be turned back on after a restart for long runs (SETUP §3B); the demo itself doesn't need it.
@@ -187,6 +194,12 @@
 - Earlier planning decisions still stand: single-Mac topology (ADR-002), Claude proposes sites in P3 for the user to approve, LLM track = stretch S2 self-hosted.
 
 ## Measured results
+- **P11 cold-start dry run** (2026-12-15; operational evidence in gitignored logs, not results: `logs/dryrun-20261215/`, `logs/preflight/`):
+  - **Cold start:** Mac restarted 01:37 IST, Docker auto-started; `make up` 17.95 s (cached, no rebuild); `make preflight` PASS 15/15 in 41 s (python ✓ in Modes 0 and 1, python → codeberg in Mode 2, within its set); `logs/preflight/20261214T201314Z-live.json`.
+  - **Repeat (after the fixes, `make down` first):** `make up` 10.93 s; preflight PASS 15/15 in 35 s (python ✓ in all three modes); `logs/preflight/20261214T204803Z-live.json`.
+  - **Run 2 picks (user, runbook only):** Act 1 python ✓, rust ✓, mozilla (background) UNKNOWN; Act 2a ubuntu and github UNKNOWN; Act 2b github ✓; Act 3a python UNKNOWN; Act 3b python → codeberg (31/36/33 % inside its set), github ✓; Reset → Mode 0. Every after-load segment tagged `after`; none took the verdict panel.
+  - **Mode 0 site sweep** (one console pick per monitored site, run 1): python, rust, debian, archlinux, github, codeberg, bitbucket, wikipedia, arxiv ✓; go UNKNOWN (go 51 %, τ 0.64), ubuntu UNKNOWN, archive UNKNOWN. archive alone, Claude's 7 picks: 5 UNKNOWN (275–700 packets; m0 training 1075–1110), 2 ✓ (1011 and 1084 packets, long loads of ~18 s and the 30 s cap). The user's run-1 archive-like load (135 packets) was UNKNOWN too.
+  - **Replay:** Source → Replay `act1` while Act 2b was on now meets m0/baseline: github, python, wikipedia ✓ (run 1: all UNKNOWN). Act 2a replay: 3 of 3 UNKNOWN; Act 2b replay: github ✓, python UNKNOWN, wikipedia ✓ (deterministic).
 - **P11 calibration rehearsal** (`results/calibration/calib-rehearsal.json`, LIVE, git `b15d66a`; RESULTS.md "Calibration rehearsal"): env `calib-rehearsal` = the same phone hotspot one day after training; per demo mode 2 rounds × 3 visits × 12 sites + 1 visit × 20 background sites; round r02 held out (36 monitored traces per mode). Correct final verdicts at each model's own τ:
 
   | mode | home | home, no timing | home + r01 | collection | through the tunnel |
@@ -398,6 +411,10 @@
   - Offloads off (`tso gso gro off` on both containers): max frame.len 1514, max tcp.len 1448 in both directions; tshark dropped 0 packets. iperf3 throughput 9.12 Gbit/s (b→a) and 9.04 Gbit/s (a→b), versus 82.39 / 80.25 Gbit/s with default offloads.
 
 ## Known issues / tech debt
+- **archive.org's live loads drift from training (P11 dry run).** On 2026-12-15, 5 of Claude's 7 archive picks were UNKNOWN: the page loaded far lighter (275–700 packets vs 1075–1110 in m0); the 2 correct ones were long loads (~18 s, and the 30 s cap). The early guess (first 50 packets) named archive on all 7. The calibration rehearsal a day earlier had m0 at 36 of 36. Site-side behaviour, not the tunnel; the runbook says how to handle a live UNKNOWN. If it persists, a Mode 0-only calibration (`make calibrate`, ~30 min) is the fix, or replacing the site (user decision, new data).
+- **A closing browser's traffic can reach the tunnel seconds later (P11 dry run).** Once, the previous browser's 45 stream closes arrived only as the next browser launched; once, a site's leftover traffic started 4 s after the close. Both were shown as verdicts before the fixes (truth bound at navigation; 10 s after-load window, ADR-019 amendment). Not root-caused in Chromium (headed shutdown timing on macOS is the likely cause); traffic later than 10 s after a close would still show as an unlabelled verdict.
+- **Clicking through several acts in a row can add up to one stray verdict (P11 dry run).** One switch is 32–48 packets (dropped under 50), but four switches within 5 s formed a 68-packet segment. Within 10 s of a visit it is tagged `after`; otherwise it shows without ground truth. Runbook: one act click, then a pick.
+- **Act 2b's replay misses python (P11 dry run).** The recorded python trace of the act2 playlist reads UNKNOWN against the Mode 1 aware model, every time (replay is deterministic); github and wikipedia come back. The runbook tells the operator.
 - **`make up` needs internet even with everything cached (P11).** BuildKit resolves the base image's metadata on Docker Hub; offline it fails. Rung B uses `make up-offline` (no build), so the image must be built the night before. Switching live models (`calibrate-apply`, `models-no-timing`) needs `make up`, hence internet.
 - **A full venue calibration doesn't fit demo day (P11).** Measured 100.5 min and 1724 MB for all three modes (Mode 2 alone 42.4 min, 1255.9 MB); Mode 0 alone 28.5 min. The runbook's order is hotspot → timing-free models → (time permitting) a Mode 0-only calibration.
 - **Mode 2 slot boundary to float precision (found in P11).** The simulator engine bins an arrival by `floor(t / slot)`, the live scheduler compares `t` with `k · slot`; for an arrival exactly on a boundary (hypothesis found t = 0.85 s, slot 0.05 s) the two can pick adjacent slots. The live tunnel is unchanged (all datasets were collected with it); the property test moves boundary-exact times just past the boundary. No effect on real (continuous) arrival times beyond one slot for a measure-zero set.
@@ -462,6 +479,17 @@
 - The spike takes about 3–4 minutes, mostly tshark draining a ~4 M-packet backlog at full iperf3 rate. That's fine for a one-off check.
 
 ## Session log
+### 2026-12-15 — Phase 11 session 2: cold-start dry run (🟡: 11.9 done; 11.8 video deferred by the user)
+- **Cold start:** the user ticked Docker's start-at-login and restarted the Mac; the session began 3 min after boot (Docker up, stack down, Mac on the phone hotspot, external display). `make test` 583 passed.
+- **Run 1 (Claude ran §2's commands; the user drove the dashboard from Claude's summary of §2–§3):** `make up` 18 s, `make console`, `make preflight` 15/15 PASS in 41 s. Issues logged from the observer and console records:
+  1. Source → Replay played act1's Mode 0 traces against the Mode 1 aware attacker → three UNKNOWNs. **Fixed** (`bb54969`): the replay switches to the act's model first.
+  2. A pick's truth bound to the previous browser's late close burst (wikipedia shown ✗ while its real load was ✓). **Fixed** (`59dce8a`): truth binds at a new `navigating` stage.
+  3. A site's leftover traffic 4 s after the close took the verdict panel (no ground truth). **Fixed** (`2c5e8f8`): after-load window 10 s, safe since fix 2 (unit test).
+  4. The final Reset was skipped (operator slip) and rapid act clicking made one stray verdict; live UNKNOWNs for archive (site drift), go once, ubuntu. **Runbook** (`2ed5f69` + this commit): always Reset, one act click then a pick, how to handle a live UNKNOWN, replay control and replay determinism.
+- **Run 2 (`make down` first; the user followed only DEMO_RUNBOOK.md on GitHub):** `make up` 11 s, preflight 15/15 in 35 s; Act 1 → 2a → 2b → 3a → 3b → Reset all as scripted; no stray verdicts. Claude then verified the replay fix through the dashboard's endpoints (the user skipped that extra step) and Act 2a/2b replays.
+- **Docs:** ADR-019 amendment; ARCHITECTURE live view (binding stage); DECISIONS P7 note (window); DEMO_RUNBOOK §3–§4; BUILD_PLAN 11.9 + two acceptance criteria ticked. `make lint test` green (590 passed; 583 at the start of the session).
+- **Deferred:** 11.8 backup video (user's choice); Phase 11 stays 🟡 until it exists.
+
 ### 2026-12-14/15 — Phase 11: Demo hardening & delivery (🟡: 11.1–11.7 done; 11.8/11.9 need the user)
 - **Kickoff answers (user):** venue network only on demo day; phone hotspot available (and every dataset was collected over it); slot ~5 min; display unknown (both layouts documented); full three-mode calibration rehearsal approved (mobile data).
 - **Decisions (ADR-019):** preflight drives the real console path; act presets server-side from `configs/demo.yaml` (replay uses the act's model tag, so rung C shows the aware acts); act playlists = the interleaved overhead session (never trained on), the console reporting collection kinds as the site's kind; `make up-offline` for rung B; hotspot first; calibration under its own env with env-qualified rounds, a held-out round, an explicit apply and a minimum-gain margin; timing-free models as column-picking pipelines (existing ids unchanged).
