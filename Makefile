@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint fmt test test-int test-live doctor clean certs dirs up down logs ps rebuild web web-dev console
+.PHONY: help setup lint fmt test test-int test-live doctor clean certs dirs up down logs ps rebuild web web-dev console eval
 
 COMPOSE = docker compose -f deploy/compose.yaml
 # Include the `test` profile (origin) so down/ps/logs see every service.
@@ -33,6 +33,9 @@ test-int: certs dirs ## Integration tests: starts the stack + test origin, then 
 
 test-live: ## Live tests (needs internet + real sites)
 	uv run pytest -m live $(NO_TESTS_OK)
+
+eval: ## Regenerate every offline result + the index from the stored traces (cipherpeek eval all)
+	uv run cipherpeek eval all
 
 dirs: ## Create the gitignored data/ and artifacts/ dirs the observer mounts
 	mkdir -p data artifacts
