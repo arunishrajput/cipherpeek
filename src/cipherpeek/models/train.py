@@ -9,14 +9,22 @@ Procedure per model (EXPERIMENTS §2.3, §3.2, §5):
   2. operating threshold τ = the best-F1 threshold on those validation folds (never on data the
      model is later evaluated on: honest test metrics come from the nested CV in Exp 4);
   3. refit on all rounds with the best configuration, save to the registry.
+
+A model may use only some feature groups (P11: the timing-free "no calibration" variant). It is
+then saved as a pipeline that picks its columns from the full feature vector, so the live
+observer feeds every model the same `tabular.extract` output. The groups enter the model id.
 """
 
+from collections.abc import Collection
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import sklearn
 import xgboost
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
 
 from cipherpeek import __version__
 from cipherpeek.common.paths import data_dir
@@ -54,13 +62,30 @@ def library_versions() -> dict[str, str]:
     }
 
 
+def keep_columns(model: Any, cols: np.ndarray) -> Pipeline:
+    """`model` behind a column picker: it takes the full feature vector, uses only `cols`."""
+    pick = ColumnTransformer([("keep", "passthrough", cols.tolist())], remainder="drop")
+    pick.fit(np.zeros((1, len(tabular.FEATURE_NAMES))))
+    return Pipeline([("columns", pick), ("model", model)])
+
+
 def train_one(
-    d: Dataset, algo: Algo, stage: registry.Stage, mcfg: ModelsConfig
+    d: Dataset,
+    algo: Algo,
+    stage: registry.Stage,
+    mcfg: ModelsConfig,
+    groups: Collection[str] | None = None,
 ) -> tuple[Any, dict[str, Any]]:
-    problem, _, folds = open_world_problem(d, mcfg)
+    """`groups`: the feature groups the model may use (None: all, the default models)."""
+    cols = tabular.columns(groups) if groups is not None else None
+    problem, _, folds = open_world_problem(
+        replace(d, X=d.X[:, cols]) if cols is not None else d, mcfg
+    )
     res = search_many(problem, {"all": folds}, algo, mcfg)["all"]
     op = metrics.pr_curve(problem.y[res.rows], res.proba, problem.unmon).best_f1()
     model = fit(problem, np.arange(len(d)), algo, mcfg, res.best_params)
+    if cols is not None:
+        model = keep_columns(model, cols)
     mode_tag = d.selector.mode_tag
     attacker = registry.attacker_kind(mode_tag)
     seeds = mcfg.seeds.model_dump()
@@ -73,6 +98,8 @@ def train_one(
         "seeds": seeds,
         "selector": d.selector.as_dict(),
     }
+    if groups is not None:  # only then, so the default models keep their ids
+        inputs["feature_groups"] = list(tabular.check_groups(groups))
     model_id = registry.make_model_id(mode_tag, attacker, algo, stage, inputs)
     meta = {
         "model_id": model_id,
@@ -90,6 +117,7 @@ def train_one(
             **library_versions(),
         },
         "feature_names": list(tabular.FEATURE_NAMES),
+        **({"feature_groups": inputs["feature_groups"]} if groups is not None else {}),
         "classes": list(problem.classes),
         "unmonitored_class": UNMONITORED,
         "open_world": {
@@ -113,13 +141,14 @@ def train(
     data: Path | None = None,
     cache: Path | None = None,
     root: Path | None = None,
+    groups: Collection[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Train final + early models for each algo; save them; returns their metas."""
     metas = []
     for stage, n in (("final", None), ("early", mcfg.early_n)):
         d = load(selector, data=data or data_dir(), cache=cache, truncate_n=n)
         for algo in algos:
-            model, meta = train_one(d, algo, stage, mcfg)
+            model, meta = train_one(d, algo, stage, mcfg, groups)
             registry.save(model, meta, root)
             metas.append(meta)
     return metas

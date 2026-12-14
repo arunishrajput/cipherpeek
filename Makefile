@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint fmt test test-int test-live doctor clean certs dirs up up-offline down logs ps rebuild web web-dev console eval preflight playlists replay-host
+.PHONY: help setup lint fmt test test-int test-live doctor clean certs dirs up up-offline down logs ps rebuild web web-dev console eval preflight playlists replay-host calibrate calibrate-apply models-no-timing
 
 COMPOSE = docker compose -f deploy/compose.yaml
 # Include the `test` profile (origin) so down/ps/logs see every service.
@@ -79,6 +79,17 @@ playlists: ## Write the act replay playlists (configs/demo.yaml) into data/playl
 
 replay-host: ## Rung C: host-only observer replaying an act playlist, no Docker (ACT=act1|act2|act3)
 	uv run cipherpeek observer serve --source replay --playlist data/playlists/$(or $(ACT),act1).json
+
+calibrate: ## Venue calibration: collect per demo mode on this network, then evaluate (ENV=<venue>)
+	@test -n "$(ENV)" || { echo "usage: make calibrate ENV=<venue>"; exit 2; }
+	caffeinate -i ./scripts/calibrate.sh $(ENV)
+
+calibrate-apply: ## Put the home + venue models live (ENV=<venue>), then make up
+	@test -n "$(ENV)" || { echo "usage: make calibrate-apply ENV=<venue>"; exit 2; }
+	uv run cipherpeek calibrate apply --env $(ENV)
+
+models-no-timing: ## The no-calibration option: timing-free home models live, then make up
+	uv run cipherpeek calibrate apply --no-timing
 
 doctor: ## Check the toolchain and Docker health
 	@./scripts/doctor.sh

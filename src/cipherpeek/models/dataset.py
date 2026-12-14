@@ -4,6 +4,10 @@
 trace files through `tracestore` (3 columns only), and extracts features with the shared
 extractor, optionally on `truncate(trace, n)` (the early-prefix model).
 
+Venue calibration (P11, ADR-019) trains on several environments at once: `env="home-wifi+venue"`.
+Their rounds are then qualified by env (`venue/r01`), so rounds of different networks are
+different CV groups. A single env behaves exactly as before (same rows, ids and hashes).
+
 Features are cached under `artifacts/features/<FEATURE_VERSION>/<data_hash>[-n<k>].parquet`. The
 cache holds trace ids + feature columns only (no labels); a cache whose trace ids don't match the
 selection is rebuilt. Labels and rounds always come from the index.
@@ -11,7 +15,7 @@ selection is rebuilt. Labels and rounds always come from the index.
 
 import os
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +30,7 @@ from cipherpeek.features import tabular
 
 UNMONITORED = "unmonitored"  # the open-world background class (EXPERIMENTS §2.3)
 KINDS = ("monitored", "unmonitored")
+ENV_SEP = "+"  # Selector.env "a+b": the traces of several environments (venue calibration)
 
 
 @dataclass(frozen=True)
@@ -38,6 +43,10 @@ class Selector:
         bad = set(self.kinds) - set(KINDS)
         if bad or not self.kinds:
             raise ValueError(f"kinds must be a non-empty subset of {KINDS}, got {self.kinds}")
+
+    @property
+    def envs(self) -> tuple[str, ...]:
+        return tuple(self.env.split(ENV_SEP))
 
     def as_dict(self) -> dict[str, object]:
         """The provenance `data_selector` (EXPERIMENTS §6)."""
@@ -84,21 +93,24 @@ class Dataset:
 
 def select_records(data: Path, selector: Selector) -> list[IndexRecord]:
     """OK index lines of the selection, in a fixed order (round, kind, site, slot, trace id)."""
+    envs = selector.envs
     recs = [
         r
         for r in index.select(
-            index.read(index.index_path(data)),
-            mode_tag=selector.mode_tag,
-            env=selector.env,
-            status="ok",
+            index.read(index.index_path(data)), mode_tag=selector.mode_tag, status="ok"
         )
-        if r.kind in selector.kinds
+        if r.env in envs and r.kind in selector.kinds
     ]
     if not recs:
         raise ValueError(f"no OK traces for {selector.as_dict()} in {data}")
     if any(r.site_id == UNMONITORED for r in recs):
         raise ValueError(f"site id {UNMONITORED!r} is reserved for the open-world class")
-    return sorted(recs, key=lambda r: (r.round_id, r.kind, r.site_id, r.slot, r.trace_id))
+    return sorted(recs, key=lambda r: (round_of(r, envs), r.kind, r.site_id, r.slot, r.trace_id))
+
+
+def round_of(r: IndexRecord, envs: tuple[str, ...]) -> str:
+    """The CV group of a trace: its round, qualified by env when several envs are selected."""
+    return r.round_id if len(envs) == 1 else f"{r.env}/{r.round_id}"
 
 
 def _cache_path(cache: Path, data_hash: str, truncate_n: int | None) -> Path:
@@ -171,10 +183,22 @@ def load(
         X=X,
         site_ids=np.array([r.site_id for r in recs]),
         kinds=np.array([r.kind for r in recs]),
-        rounds=np.array([r.round_id for r in recs]),
+        rounds=np.array([round_of(r, selector.envs) for r in recs]),
         trace_ids=np.array(trace_ids),
         data_hash=dhash,
         segmenter_version=str(seg.pop()),
         feature_version=tabular.FEATURE_VERSION,
         truncate_n=truncate_n,
+    )
+
+
+def subset(d: Dataset, rows: np.ndarray) -> Dataset:
+    """The rows of `d` (an evaluation split; its data_hash still names the whole selection)."""
+    return replace(
+        d,
+        X=d.X[rows],
+        site_ids=d.site_ids[rows],
+        kinds=d.kinds[rows],
+        rounds=d.rounds[rows],
+        trace_ids=d.trace_ids[rows],
     )
