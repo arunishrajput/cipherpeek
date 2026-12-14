@@ -324,3 +324,20 @@ def test_points_have_distinct_config_ids_and_both_ends_agree() -> None:
     assert a.config_id == b.config_id and a.mode_tag == f"m2-{a.config_id}"
     assert toy_mode2(point="b").config_id != a.config_id
     assert toy_mode2(new_load_ms=999).config_id != a.config_id
+
+
+def test_data_on_an_old_stream_after_quiet_rides_the_tail_not_a_new_template() -> None:
+    """A browser's close burst (TLS close alert = DATA with payload, then FIN) after the quiet gap
+    must not start a whole new template."""
+    pol = toy_mode2(hosts={"127.0.0.1": "tiny"}, new_load_ms=300)
+    ep = pol.endpoint("client")
+    ep.enqueue(opening(1), 0.0)
+    ep.tick(30.0)  # the template has played out long ago
+    ep.enqueue(Frame(FrameType.DATA, 1, b"\x15" * 31), 31.0)  # close_notify on stream 1
+    ep.enqueue(Frame(FrameType.DATA, 1, flags=Flags.FIN), 31.0)
+    assert ep.loads == 1 and ep.sched.load.number == 1
+    cells = []
+    while (dl := ep.next_deadline()) is not None:
+        cells += ep.tick(dl)
+    assert cells and all(c.kind in (TAIL, FORCED) for c in cells)
+    assert not templates_in(cells)

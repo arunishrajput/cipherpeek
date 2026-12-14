@@ -98,16 +98,23 @@ class FakeApis:
         from cipherpeek.tunnel.config import load_tunnel_config
         from cipherpeek.tunnel.policies import build
 
-        self.policies = policies or build(load_tunnel_config())
-        self.mode, self.puts = 0, []
+        self.policies = policies or build(load_tunnel_config(), mode2=[])
+        self.policy = self.policies[0]
+        self.puts: list[int] = []
+
+    @property
+    def mode(self) -> int:
+        return self.policy.mode
 
     def client_status(self) -> dict[str, Any]:
-        p = self.policies[self.mode]
-        return {"mode": self.mode, "config_id": p.config_id, "mode_tag": p.mode_tag, "synced": True}
+        p = self.policy
+        return {"mode": p.mode, "config_id": p.config_id, "mode_tag": p.mode_tag, "synced": True}
 
-    def set_mode(self, mode: int) -> dict[str, Any]:
+    def set_mode(self, mode: int, config_id: str | None = None) -> dict[str, Any]:
         self.puts.append(mode)
-        self.mode = mode
+        policy = self.policies.lookup(mode, config_id)
+        assert policy is not None, (mode, config_id)
+        self.policy = policy
         return self.client_status()
 
 

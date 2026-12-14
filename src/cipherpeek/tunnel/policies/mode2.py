@@ -5,11 +5,11 @@ One `Mode2Morphing` policy per operating point (`configs/mode2_points.yaml`) who
 shared by every session; each session's shaper gets its own *endpoint* (`ClientMorpher` or
 `ExitMorpher`) around a `SlotScheduler` (`cipherpeek.tunnel.morphing`):
 
-- **Page loads (client).** A frame that can start a load (OPEN, or DATA with payload) starts one
-  when the wire has been quiet (no frame sent or received) for `new_load_ms`. Anything sooner
-  rides the running template, or the regularized tail once the template has ended.
-- **Routing (client, ADR-007 point 6).** The load's first frame names its destination: the OPEN's
-  host, or the host its stream was opened to. A host of a site in the book → that site's set → a
+- **Page loads (client).** A new stream (OPEN) starts a load when the wire has been quiet (no frame
+  sent or received) for `new_load_ms`. Anything sooner, and any data on existing streams (e.g. a
+  browser's close burst), rides the running template, or the regularized tail once it has ended.
+- **Routing (client, ADR-007 point 6).** The load's first OPEN names its destination (the host the
+  browser asked SOCKS for). A host of a site in the book → that site's set → a
   template of the set drawn at random (`Book.pick_in_set`, fresh nonce per load), followed from
   slot 0. Any other host → the global schedule until `decide_ms`, then the radix trie picks the
   template from the client's view of the real traffic so far (`Book.route`).
@@ -193,7 +193,7 @@ class ClientMorpher(Mode2Endpoint):
             host = decode_open(frame.payload)[0]
             self._hosts[frame.stream_id] = host  # kept for the session (a few bytes per stream)
         if is_load_start(frame) and now - self.last_wire >= self.policy.new_load_s:
-            self._start_load(frame, host or self._hosts.get(frame.stream_id), now)
+            self._start_load(frame, host, now)
         load = self.sched.load
         trie_view = load is not None and load.routed == "trie" and load.awaiting
         if trie_view and frame.type is not FrameType.CONTROL:

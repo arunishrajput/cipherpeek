@@ -115,6 +115,8 @@ class VisitOutcome:
     capture_drops: int
     clock_offset_s: float  # observer = host + offset
     shaping_delay_ms: float | None = None  # both ends' shaping delay over the visit (P7+)
+    shaping_held: int | None = None  # frames both ends held back over the visit (P9)
+    mode2: dict[str, Any] | None = None  # Mode 2: the load as each end played it (P9)
 
     def observation(self, idle_gap_s: float) -> Observation:
         rec = self.record
@@ -232,6 +234,8 @@ def run_visit(
         capture_drops=after["queue_drops"] - before["queue_drops"],
         clock_offset_s=clock_offset_s,
         shaping_delay_ms=round(after["delay_ms"] - before["delay_ms"], 3),
+        shaping_held=after["held"] - before["held"],
+        mode2=after["mode2"],
     )
 
 

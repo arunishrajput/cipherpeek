@@ -39,9 +39,10 @@ from cipherpeek.collector.visit import (
 log = logging.getLogger("cipherpeek.collect")
 # DATASET §8. pilot-m0: the P3 pilot, kept apart. parity-m0: the P5 headed-vs-headless parity
 # check (ADR-011), kind `parity`, never trained on. m1-<cfg>: Mode 1 with the parameter set whose
-# config id is <cfg> (P7); a pilot-m1-<cfg> run is kept apart the same way. m2-<cfg> arrives in P9.
+# config id is <cfg> (P7); a pilot-m1-<cfg> run is kept apart the same way. m2-<cfg>: Mode 2 at the
+# operating point whose live policy has config id <cfg> (P9), and pilot-m2-<cfg>.
 M0_TAGS = frozenset({"m0", "pilot-m0", "parity-m0"})
-_DEFENDED_TAG = re.compile(r"(?:pilot-)?m(1)-([0-9a-f]{8})")
+_DEFENDED_TAG = re.compile(r"(?:pilot-)?m([12])-([0-9a-f]{8})")
 
 
 def parse_mode_tag(mode_tag: str) -> tuple[int, str | None]:
@@ -50,7 +51,9 @@ def parse_mode_tag(mode_tag: str) -> tuple[int, str | None]:
         return 0, None
     if m := _DEFENDED_TAG.fullmatch(mode_tag):
         return int(m[1]), m[2]
-    raise ValueError(f"unsupported mode tag {mode_tag!r} (m0, pilot-m0, parity-m0, m1-<cfg>)")
+    raise ValueError(
+        f"unsupported mode tag {mode_tag!r} (m0, pilot-m0, parity-m0, m1-<cfg>, m2-<cfg>)"
+    )
 
 
 def mode_for_tag(mode_tag: str) -> int:
@@ -64,8 +67,8 @@ class TagMismatch(ValueError):
 def ensure_mode(apis: Apis, mode: int, config_id: str | None) -> dict:
     """Put both tunnel ends into `mode` (live) unless they already are; check the config id."""
     st = apis.client_status()
-    if not (st["mode"] == mode and st["synced"]):
-        st = apis.set_mode(mode)
+    if not (st["mode"] == mode and st["synced"] and st["config_id"] == config_id):
+        st = apis.set_mode(mode, config_id)
         log.info("tunnel switched to mode %d (%s)", st["mode"], st["mode_tag"])
     if st["config_id"] != config_id:
         raise TagMismatch(
@@ -81,11 +84,13 @@ def write_defense_config(data: Path, mode: int, config_id: str) -> Path:
     from cipherpeek.tunnel.config import load_tunnel_config
     from cipherpeek.tunnel.policies import build
 
-    policy = build(load_tunnel_config())[mode]
-    if policy.config_id != config_id:
+    book = build(load_tunnel_config())
+    policy = book.lookup(mode, config_id)
+    if policy is None:
+        have = sorted(p.config_id or "" for p in book.variants.values() if p.mode == mode)
         raise TagMismatch(
-            f"configs/tunnel.yaml here hashes to {policy.config_id} for mode {mode}, not "
-            f"{config_id}: the image and the checkout disagree (make up rebuilds the image)"
+            f"this checkout has no mode {mode} policy with config id {config_id} (it has "
+            f"{have}): the image and the checkout disagree (make up rebuilds the image)"
         )
     path = data / "defense_configs" / f"{config_id}.json"
     doc = {"mode": mode, "config_id": config_id, "algo": policy.ALGO, "params": policy.params}
@@ -358,6 +363,8 @@ def index_record(
         segmenter_version=rec.get("segmenter_version") or s.seg.version,
         tunnel_counters=o.tunnel_counters,
         shaping_delay_ms=o.shaping_delay_ms,
+        shaping_held_frames=o.shaping_held,
+        mode2=o.mode2,
         visit_s=round(o.t_done - o.t_launch, 3),
         headless=None if s.launcher is None else s.launcher.headless,
     )

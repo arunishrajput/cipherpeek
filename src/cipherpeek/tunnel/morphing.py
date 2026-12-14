@@ -248,8 +248,11 @@ class SlotScheduler:
 
 
 def is_load_start(frame: Frame) -> bool:
-    """Frames that can start a page load: a new stream, or stream data with payload."""
-    return frame.type is FrameType.OPEN or (frame.type is FrameType.DATA and bool(frame.payload))
+    """Only a new stream (OPEN) can start a page load. Data on a stream that already exists
+    rides the running template or the tail: a browser's close burst (TLS close alerts, FIN) after
+    the quiet gap must not start a whole new template. Every page load of a fresh browser (the
+    collector, the demo) opens new streams."""
+    return frame.type is FrameType.OPEN
 
 
 __all__ = ["EMPTY_PLAN", "Cell", "Load", "SlotScheduler", "is_load_start"]

@@ -15,7 +15,7 @@ import hashlib
 import logging
 from collections.abc import Iterable, Iterator
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -63,6 +63,10 @@ class IndexRecord(BaseModel):
     segmenter_version: str | None
     tunnel_counters: dict[str, int]  # up/down real/wire bytes over the visit window
     shaping_delay_ms: float | None  # Mode 1/2 (P7+); None in Mode 0
+    shaping_held_frames: int | None = None  # frames held back by both shapers (P9; mean hold =
+    #   shaping_delay_ms / shaping_held_frames); None on older lines
+    mode2: dict[str, Any] | None = None  # Mode 2 (P9): point + each end's view of the load
+    #   (template, routing, cells by kind, max hold); operator-side, like every index field
     visit_s: float  # wall time of the attempt
     headless: bool | None = None  # browser mode of the visit (P5); None on older lines, which
     #   were all collected headless (configs/collector.yaml browser.headless)

@@ -146,10 +146,14 @@ class Apis:
     def client_status(self) -> dict[str, Any]:
         return self._get(f"{self.client}/status")
 
-    def set_mode(self, mode: int) -> dict[str, Any]:
-        """Switch both tunnel ends (returns once the exit has acknowledged)."""
+    def set_mode(self, mode: int, config_id: str | None = None) -> dict[str, Any]:
+        """Switch both tunnel ends (returns once the exit has acknowledged). `config_id` picks a
+        variant of the mode (a Mode 2 operating point); None = the mode's default."""
+        body: dict[str, Any] = {"mode": mode}
+        if config_id is not None:
+            body["config_id"] = config_id
         try:
-            r = self.http.put(f"{self.client}/mode", json={"mode": mode})
+            r = self.http.put(f"{self.client}/mode", json=body)
         except httpx.HTTPError as exc:
             raise InfraError(f"PUT /mode: {exc}") from exc
         if r.status_code != 200:
@@ -165,6 +169,25 @@ def shaping_delay_ms(client_counters: dict[str, Any], exit_counters: dict[str, A
     return float(client_counters["up_delay_ms"]) + float(exit_counters["down_delay_ms"])
 
 
+def shaping_held(client_counters: dict[str, Any], exit_counters: dict[str, Any]) -> int:
+    """How many frames both ends' shapers have held back so far (P9; 0 before Mode 2)."""
+    return int(client_counters.get("up_held", 0)) + int(exit_counters.get("down_held", 0))
+
+
+def mode2_view(client: dict[str, Any], exit_: dict[str, Any]) -> dict[str, Any] | None:
+    """Mode 2 only: the current page load as each end plays it (template, routing, cells by kind,
+    max hold), operator-side. None outside Mode 2."""
+    c = client.get("mode2")
+    if not c:
+        return None
+    sessions = exit_.get("mode2") or []
+    return {
+        "point": c["point"],
+        "client": c["current"],
+        "exit": sessions[0]["current"] if len(sessions) == 1 else None,
+    }
+
+
 def snapshot(apis: Apis) -> dict[str, Any]:
     """Counters read before and after a visit: tunnel bytes, reconnects, capture drops."""
     c = apis.client_status()
@@ -175,6 +198,8 @@ def snapshot(apis: Apis) -> dict[str, Any]:
         "mode_tag": c["mode_tag"],
         "synced": c["synced"],
         "delay_ms": shaping_delay_ms(c["counters"], e["counters"]),
+        "held": shaping_held(c["counters"], e["counters"]),
+        "mode2": mode2_view(c, e),
         "connects": c["tunnel"]["connects"],
         "counters": {k: c["counters"][k] for k in TUNNEL_COUNTERS},
         "queue_drops": o["capture"]["queue_drops"],

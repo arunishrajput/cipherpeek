@@ -5,7 +5,7 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
-from collector_fakes import outcome, session
+from collector_fakes import FakeApis, outcome, session
 
 from cipherpeek.collector import index, run
 from cipherpeek.collector.config import Site, SitesConfig
@@ -138,7 +138,7 @@ def test_collect_run_writes_the_index_and_resumes(tmp_path: Path) -> None:
 
 
 def test_unsupported_mode_tags_are_refused(tmp_path: Path) -> None:
-    for tag in ("m9", "m1", "m1-XYZ", "m2-0123abcd", "pilot-m1"):
+    for tag in ("m9", "m1", "m1-XYZ", "m3-0123abcd", "m2-0123abcd", "pilot-m1"):
         with pytest.raises(ValueError):
             run.collect_run(session(site_cfg(), tmp_path), "home-wifi", tag, [1], 1, 1)
 
@@ -147,6 +147,22 @@ def test_mode_tags_name_the_mode_and_config() -> None:
     assert run.parse_mode_tag("m0") == run.parse_mode_tag("parity-m0") == (0, None)
     assert run.parse_mode_tag("m1-0123abcd") == run.parse_mode_tag("pilot-m1-0123abcd")
     assert run.parse_mode_tag("m1-0123abcd") == (1, "0123abcd")
+    assert run.parse_mode_tag("m2-0123abcd") == run.parse_mode_tag("pilot-m2-0123abcd")
+    assert run.parse_mode_tag("m2-0123abcd") == (2, "0123abcd")
+
+
+def test_ensure_mode_selects_the_mode2_point_the_tag_names() -> None:
+    from morph_fakes import toy_mode2
+
+    from cipherpeek.tunnel.config import load_tunnel_config
+    from cipherpeek.tunnel.policies import build
+
+    a, b = toy_mode2(point="a"), toy_mode2(point="b")
+    apis = FakeApis(build(load_tunnel_config(), mode2=[a, b]))
+    assert run.ensure_mode(apis, 2, b.config_id)["mode_tag"] == b.mode_tag  # not the default
+    assert run.ensure_mode(apis, 2, a.config_id)["mode_tag"] == a.mode_tag  # same mode, other point
+    assert run.ensure_mode(apis, 2, a.config_id)["mode_tag"] == a.mode_tag
+    assert apis.puts == [2, 2]  # already there the third time
 
 
 def test_a_mode1_run_switches_the_tunnel_and_labels_every_line(tmp_path: Path) -> None:
