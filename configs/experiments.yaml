@@ -71,3 +71,16 @@ exp3_sim:                        # task 8.9: SIMULATED sweep of Mode 2 (ADR-007,
       trie_routing_decide_1000ms: {routing: trie, decide_ms: 1000}
       quantile_0.75: {quantile: 0.75}
   demo_max_delay_ms: 500         # rule (c): the most private front point with at most this budget
+
+exp3:                            # task 9.6: Exp 3 LIVE (EXPERIMENTS "Exp 3"), the chosen Mode 2 points
+  baseline: {env: home-wifi, mode_tag: m0, kinds: [monitored]}   # BO / TO reference
+  points_file: mode2_points      # configs/mode2_points.yaml: K, P, delay, coverage, sets, primary
+  points:                        # each point's live dataset; the tag is its live policy's config id
+    K3-P2-D500-q1: {env: home-wifi, mode_tag: m2-794bb4c0, kinds: [monitored]}     # primary, 5 x 6
+    K2-P4-D500-q0.9: {env: home-wifi, mode_tag: m2-8a00befa, kinds: [monitored]}   # reduced, 3 x 4
+    K6-P4-D500-q1: {env: home-wifi, mode_tag: m2-3425320e, kinds: [monitored]}     # reduced, 3 x 4
+  algos: [rf, xgb]               # the stronger (higher mean top-1) is the point's attacker
+  sim: results/exp3_sim/pareto.json   # SIMULATED values of the same points, by name
+  overhead:                      # task 9.5b: the interleaved session (fair TO)
+    env: home-wifi
+    modes: [m0, m1-62992b9a, m2-794bb4c0]

@@ -1,4 +1,4 @@
-"""`cipherpeek eval exp1|exp2|exp4|latency|parity|live-e2e|baselines|sim-validity|exp3-sim`:
+"""`cipherpeek eval exp1|exp2|exp3|exp4|latency|parity|live-e2e|baselines|sim-validity|exp3-sim`:
 regenerate results/ (live-e2e browses)."""
 
 import logging
@@ -172,6 +172,26 @@ def baselines_command() -> None:
         f"wrote results/{'/'.join(baselines.OUT)}: {len(sites)} sites, "
         f"{report['provenance']['n_traces']} traces"
     )
+
+
+@eval_app.command("exp3")
+def exp3_command() -> None:
+    """Task 9.6: Exp 3 LIVE at the chosen Mode 2 operating points (+ the interleaved TO) →
+    results/exp3/."""
+    from cipherpeek.eval import exp3
+
+    report = exp3.run(load_experiments_config().exp3, load_models_config())
+    for name, r in report["points"].items():
+        p, ov = r["privacy"], r["overhead_vs_m0"]["summary"]["bo_total"]["mean_over_sites"]
+        typer.echo(
+            f"{name} [{r['label']}, {r['strongest']}]: top-1 {p['top1']:.4f}, set-level "
+            f"{p['set_level']:.4f}, within-set {p['within_set']:.4f} "
+            f"vs {r['chance_within_set']:.4f}, BO {ov:.3f}"
+        )
+    for name, why in report["missing"].items():
+        typer.echo(f"{name}: not collected yet ({why})")
+    outputs = ", ".join(report["figures"] + report["files"])
+    typer.echo(f"wrote results/exp3/metrics.json + {outputs}")
 
 
 @eval_app.command("sim-validity")

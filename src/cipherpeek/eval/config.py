@@ -132,6 +132,22 @@ class Exp3SimConfig(StrictModel):
     demo_max_delay_ms: int  # operating-point rule (c): fixed before the sweep ran
 
 
+class Exp3Overhead(StrictModel):
+    env: str
+    modes: tuple[str, ...]  # dataset mode tags interleaved by `collect overhead` (m0 first)
+
+
+class Exp3Config(StrictModel):
+    """Exp 3 LIVE (task 9.6): each operating point's live Mode 2 dataset vs the m0 reference."""
+
+    baseline: SelectorConfig  # m0 monitored: the BO reference
+    points_file: str  # configs/ name of the operating points (K, P, D, sets, primary)
+    points: dict[str, SelectorConfig]  # point name -> its live dataset (m2-<live config id>)
+    algos: tuple[Algo, ...]
+    sim: str  # the SIMULATED sweep the live points are compared with (by point name)
+    overhead: Exp3Overhead
+
+
 class ExperimentsConfig(StrictModel):
     exp1: Exp1Config
     exp2: Exp2Config
@@ -143,6 +159,7 @@ class ExperimentsConfig(StrictModel):
     baselines: BaselinesConfig
     sim_validity: SimValidityConfig
     exp3_sim: Exp3SimConfig
+    exp3: Exp3Config
 
 
 def load_experiments_config(path: str | Path = "experiments") -> ExperimentsConfig:
