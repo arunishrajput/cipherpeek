@@ -4,8 +4,8 @@
 > Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
 ## Current status
-- **Current phase:** 🟡 Phase 10 — Evaluation harness + results write-up (started 2026-12-14).
-- **Next action:** continue Phase 10 from its first unchecked task in `docs/BUILD_PLAN.md`.
+- **Current phase:** none in progress. Phase 10 is ✅ (2026-12-14).
+- **Next action:** start **Phase 11 — Demo hardening & delivery** (`docs/BUILD_PLAN.md` → "Phase 11").
 - **Last updated:** 2026-12-14 (Phase 10 session)
 
 ## Phase tracker
@@ -21,7 +21,7 @@
 | 7 | Shaping engine + Mode 1 + live switching + Exp 2 | ✅ | `phase-07-done` | 2026-12-14 |
 | 8 | Mode 2 design + offline simulator + templates | ✅ | `phase-08-done` | 2026-12-14 |
 | 9 | Mode 2 live + Exp 3 | ✅ | `phase-09-done` | 2026-12-14 |
-| 10 | Evaluation harness + results write-up | 🟡 | — | — |
+| 10 | Evaluation harness + results write-up | ✅ | `phase-10-done` | 2026-12-14 |
 | 11 | Demo hardening & delivery | ⬜ | — | — |
 | S1 | Stretch: 1D-CNN (Deep Fingerprinting) | ⬜ | — | — |
 | S2 | Stretch: LLM track (Exp 5, self-hosted) | ⬜ | — | — |
@@ -34,9 +34,18 @@
 - [ ] **Optional cleanup (any time):** delete the 2-visit smoke run from P3, `data/probe/phase3/20261213T071949Z/` and `data/traces/home-wifi/probe-20261213T071949Z/`. Claude's `rm` was denied by the safety check; it's harmless if left (its own mode tag, never part of a dataset).
 - [ ] **Optional cleanup (any time):** `logs/p7-restore/` (the P7 release restore test, a copy of the m1 dataset) and `logs/exp2-metrics-run1.json`. Claude's `rm` was denied by the safety check; both are gitignored and harmless.
 - [ ] **Before demo day (Phase 11):** Docker Desktop → Settings → General → "Start Docker Desktop when you sign in" (currently off).
+- [ ] **Optional cleanup (any time):** the P10 clean-room clone (~1.5 GB with its venv) is in this background job's temp folder (`$CLAUDE_JOB_DIR/tmp/cleanroom-20261214T164553Z/`). It goes away when the job is deleted, or delete it by hand. `logs/eval-all-*.log` and `logs/clean-room.log` are gitignored run logs.
 
 ## Handoff notes for next session
-- **P10 in progress (resume here if the session ended):** 10.1 `make eval`, 10.2 index, 10.4 report, 10.5 poster notes and 10.6 citations are committed. **10.3 clean room** runs in the background: `caffeinate -i uv run cipherpeek eval clean-room --workdir "$CLAUDE_JOB_DIR/tmp"` (or any temp dir) > `logs/clean-room.log` (~1 h: clone → `make setup` → 7 releases restored → `make eval` with models trained and the SIMULATED sweep recomputed). It writes `results/repro/clean_room.json` only at the end; if it died, just re-run the same command (each run makes a new `cleanroom-<run_id>` folder; delete old ones by hand). It refuses to start on a dirty tree. Then 10.7 (dashboard: `FigureIndex.tsx` drafted, untracked) and the wrap-up.
+- **For P11 (demo hardening & delivery), from P10** (ADR-018, ARCHITECTURE §15):
+  - **`make eval`** (= `uv run cipherpeek eval all`, ~4.5 min with the sweep cache, no stack) regenerates every offline result in the order of `configs/results.yaml`, then `results/index.json` and `docs/RESULTS.md`. Commit `results/` and `docs/RESULTS.md` together: `test_results_md.py` fails when RESULTS.md isn't a fresh render of the committed JSON. `make eval` also re-measures inference latency, so RESULTS.md changes on every run.
+  - **Adding a results file** (e.g. P11's venue calibration or a new rehearsal): add a group to `configs/results.yaml` (`make_eval: false`, `compare: none` for live evidence), or `make test` fails. Live evidence stays "cited as stored".
+  - **`docs/RESULTS.md` is generated:** edit `src/cipherpeek/eval/templates/RESULTS.md.j2`, never the .md. Numbers only through the filters (`f`, `pm`, `pct`, `ms`, `n`, `signed`, `h`); the template text may hold no digits (test). Quoted text that isn't a result goes between the `quote_begin` / `quote_end` markers.
+  - **README (P11 task):** link `docs/RESULTS.md` for numbers and `docs/POSTER_NOTES.md` for the messages; quote numbers only by reference.
+  - **Clean room:** `caffeinate -i uv run cipherpeek eval clean-room [--workdir D]` (~30 min; tree must be clean; keeps the clone in `D/cleanroom-<run_id>`). Re-run it after any change that should not move a result.
+  - **Dashboard results view:** cards (`configs/console.yaml`) on top, then "All figures" from `GET /api/results/index` (experiments first). `uv run python scripts/dashboard_screens.py --results` checks every indexed figure is shown (no stack needed; `make web` first).
+  - **Releases the clean room restores** are listed in `configs/results.yaml` → `clean_room.releases` (now including `data-parity-m0-home-wifi-20261214`). A new dataset that `make eval` reads must be released and added there.
+  - **Citations:** `docs/references.bib` + RESEARCH.md (P10 pass). Re-check the "no venue" preprints (Chameleon, Whisper Leak, Beyond a Single Perspective, NetEcho) shortly before the expo.
 - **For P10 (evaluation harness + write-up), from P9** (ADR-017, ARCHITECTURE §6.6 as built, EXPERIMENTS Exp 3 + §3.4):
   - **Every experiment now has a command:** `cipherpeek eval exp1|exp2|exp3|exp4|latency|parity|live-e2e|baselines|sim-validity|exp3-sim|size-hist` (+ `cipherpeek mode2 sets|build`). `make eval` should chain the offline ones (no stack: exp1, exp2, exp3, exp4, latency, sim-validity, size-hist, baselines; exp3-sim from its cache). The live ones (`live-e2e`, the rehearsals) need the stack and the internet.
   - **Exp 3 LIVE** (`cipherpeek eval exp3`, ~5 min, no stack) reads `configs/experiments.yaml` → `exp3`: the three points' live datasets, m0 for BO, `results/exp3_sim/pareto.json` for the sim gap, and the `overhead` kind lines for the fair TO. Outputs: `results/exp3/{metrics.json, overhead_interleaved.json, pareto_live_vs_sim.png, within_set_vs_chance.png, confusion_<point>.png}`; a point still collecting is listed under `missing`.
@@ -167,6 +176,11 @@
 - Earlier planning decisions still stand: single-Mac topology (ADR-002), Claude proposes sites in P3 for the user to approve, LLM track = stretch S2 self-hosted.
 
 ## Measured results
+- **P10 clean-room check** (`results/repro/clean_room.json`, git `b9c0039` wrote it; source commit `b8bc443`, pushed): a `git clone --no-local` of HEAD, `make setup`, the 7 releases in `configs/results.yaml` restored (9 archives, sha256-verified), `make eval` from scratch: models trained for m0 / m1-62992b9a / m2-794bb4c0 (same ids as registered), SIMULATED sweep recomputed (cache 0 → 75 points).
+  - **24 of 24** compared files reproduced exactly (canonical JSON without `created_at` / `git_sha`, plus `configs/mode2_points.yaml` and `configs/live.yaml` byte for byte); `results/perf/inference_latency.json` re-measured on the same inputs; **35 of 35** figures byte-identical (informational).
+  - Whole check 1817.8 s; `make eval` from scratch 1705.1 s, of which the SIMULATED sweep 1370.9 s.
+- **P10 `make eval`** (`results/repro/eval_runtime.json`, git `41c9df7`, Darwin arm64, sweep cached 75 → 75): 16 steps in 266.4 s; the regenerated results matched the committed ones (24/24 canonical JSON) before they were committed (`15c6ced`).
+- **P10 results view** (`docs/screenshots/p10-results-*`, `scripts/dashboard_screens.py --results`): 39 of 39 figures listed in `results/index.json` shown and loaded, 0 browser console errors. The index lists 79 files in 29 groups; 57 are regenerated by `make eval`.
 - **P9 Exp 3 LIVE** (`results/exp3/metrics.json` + `pareto_live_vs_sim.png`, `within_set_vs_chance.png`, `confusion_<point>.png`; label LIVE; git `30b2395`; m0 reference data_hash `af6d29b5…`). Retrained attacker (RF + XGB nested LORO, the stronger reported), closed world, 12 monitored sites; mean ± std over folds:
 
   | point | data | attacker | top-1 | within-set vs 1/K | set-level | BO vs m0 | SIMULATED top-1 / BO | gap top-1 / BO |
@@ -362,6 +376,9 @@
   - Offloads off (`tso gso gro off` on both containers): max frame.len 1514, max tcp.len 1448 in both directions; tshark dropped 0 packets. iperf3 throughput 9.12 Gbit/s (b→a) and 9.04 Gbit/s (a→b), versus 82.39 / 80.25 Gbit/s with default offloads.
 
 ## Known issues / tech debt
+- **Figures committed before P10 had been drawn with a slightly different layout (P10).** Same data, a few pixels' shift; P10's `make eval` re-rendered and committed them, and the clean room then matched all 35 byte for byte. Dataset-report captions now show the data hash instead of a timestamp. Figures stay informational in the clean-room criterion (the JSON is what must match).
+- **Older live-evidence files carry `-dirty` shas (P10 note).** Some phase files (site probe, Act 3 rehearsal, Mode 0 regression) were written while a tracked file was modified; `results/index.json` copies their provenance as is. Since P10, regenerated outputs (`results/`, `docs/RESULTS.md`) no longer mark a sha dirty, so `make eval` results carry the clean sha.
+- **No integration or live tests were run in P10.** P10 touched no tunnel, observer or collector code (the console only gained a read-only endpoint, unit-tested); `make lint test` is the evidence. The stack was not restarted.
 - **Live Mode 2 leaks more than the simulator said (P9).** Within-set accuracy at the primary point is 0.5556 vs chance 0.3333 (SIMULATED 0.3333). Sites whose traffic outgrows the template are separable by their forced cells, tail and cap hits (`results/exp3/metrics.json`, per site). Possible P11/S-phase knobs, not built: a longer or adaptive tail quantum, templates from closed-loop (live) traces instead of m0, or ending a load only on a template boundary.
 - **Mode 2 holds can exceed the budget by ~10 ms (P9).** Max hold 510.5 ms vs D = 500 ms: the slot timer runs on the asyncio loop and sometimes wakes late. The forced-cell rule itself never exceeds D at slot starts (property test).
 - **ubuntu.com is slow in Mode 2 (P9).** Closed-loop delay plus its server stalls: some loads exceed the 45 s navigation timeout or are cut before the load event (in every Mode 2 run it needed retries). The live test gives a site one more visit after a navigation timeout. A judge picking ubuntu in Act 3 may wait long.
@@ -391,7 +408,7 @@
 - **The Mode 0 closed world is at the ceiling (P4).** On 12 sites through an unpadded tunnel, Exp 1 top-1 is 0.99–1.00. The shuffled-label control rules out label leakage, and the first five packet sizes alone already carry much of the signal (a terminal-only check, not saved). All rounds come from one afternoon on one network (below), so live accuracy at the expo may be lower (P11 calibration). Say "on our dataset" when quoting.
 - **Open-world false positives are whole look-alike sites (P4).** FPR at τ swings between folds (RF full 0.0500 ± 0.1118) because a fold's FPR jumps by 0.25 when one of its 4 background sites is mistaken for a monitored site on every visit (fedora → codeberg for RF, xkcd → go for XGB). In the demo, a judge browsing such a site may get a confident wrong label. The early models flag more background sites; show early predictions as provisional (P5/P6).
 - **RF is ~30× slower than XGB per prediction** (`results/perf/inference_latency.json`), but still ~10 ms. Fine for live use; worth knowing for replay at high speed.
-- **Models are not backed up** (`artifacts/` is gitignored). They retrain from the dataset in ~20 s with the same ids. The same goes for the P8 Mode 2 books and sets (`uv run cipherpeek mode2 sets && uv run cipherpeek mode2 build`, deterministic, seconds) and the sweep cache (`artifacts/exp3_sim/`, ~35 min to recompute). The parity-m0 data isn't released either (it's small and re-collectable in ~18 min; DATASET §9 if it's ever needed).
+- **Models are not backed up** (`artifacts/` is gitignored). They retrain from the dataset in ~20 s with the same ids (the P10 clean room confirmed it: `make eval` trains them in a fresh clone). The same goes for the P8 Mode 2 books and sets (`uv run cipherpeek mode2 sets && uv run cipherpeek mode2 build`, deterministic, seconds) and the sweep cache (`artifacts/exp3_sim/`, ~23 min to recompute in the clean room). The parity-m0 data is released since P10 (`data-parity-m0-home-wifi-20261214`).
 - **ubuntu.com stalls intermittently (P3).**
   - 11 of the 27 m0 quarantines are ubuntu (nav_error 3, cut_before_load 4, late_start 3, no_segment 1). A terminal-only diagnostic showed one of ubuntu.com's own scripts taking 11.96 s in one load: the server, not the tunnel.
   - Live (P5/P11), a judge's ubuntu visit may produce a split or slow trace.
@@ -418,6 +435,23 @@
 - The spike takes about 3–4 minutes, mostly tshark draining a ~4 M-packet backlog at full iperf3 rate. That's fine for a one-off check.
 
 ## Session log
+### 2026-12-14 — Phase 10: Evaluation harness + results write-up (✅)
+- **Decisions (ADR-018):** a results registry (`configs/results.yaml`) assigns every `results/` file to the command that writes it; `make eval` = `cipherpeek eval all` (trains missing live models, runs the offline groups in order, logs runtime, then index + report); the clean room compares canonical JSON hashes (timing files by inputs, figures for information); regenerated outputs no longer mark a sha dirty; dataset figures caption the data hash; the parity traces are released.
+- **Built:**
+  - `cipherpeek.eval.all|registry|repro|report` + `templates/RESULTS.md.j2`; CLI `eval all|index|clean-room`, `cipherpeek report`; `make eval`; new dependency `jinja2`;
+  - `results/index.json`, `results/repro/{eval_runtime,clean_room}.json`, `docs/RESULTS.md` (generated), `docs/POSTER_NOTES.md`, `docs/references.bib`;
+  - console `GET /api/results/index` + dashboard "All figures" gallery (`FigureIndex.tsx`); `scripts/dashboard_screens.py --results`;
+  - tests: `test_eval_all.py`, `test_eval_repro.py`, `test_results_md.py` (number provenance, fresh render, no digits in the template or the poster notes), `test_provenance.py`, console index tests.
+- **Evidence:** `make lint test` 546 passed; `make eval` on a clean tree reproduced the committed results (24/24) and was committed; clean room 24/24 + 35/35 figures (`results/repro/clean_room.json`); results view 39/39 figures; citation pass against arXiv / USENIX / NDSS / Crossref.
+- **Released:** `data-parity-m0-home-wifi-20261214` (77 index lines, 0.4 MB; restored by the clean room).
+- **Found along the way:**
+  - every `make eval` step after the first stamped `-dirty` (the run rewrites tracked results) → fixed in `git_sha()`;
+  - the committed figures had been drawn with a slightly different layout in earlier phases (same data) → re-rendered once; now byte-reproducible;
+  - the gallery crashed on files whose `data_hash` is per dataset (an object) → guarded; found by the screenshot check;
+  - a tracked test file was edited while the clean-tree `make eval` ran; it was set aside before any result was written with a dirty sha (checked: none);
+  - prose in the report template that could go stale was rewritten to state numbers, not conclusions; "holds at most D ms" corrected (the measured max hold exceeds the budget by ~10 ms, a P9 known issue).
+- **Docs:** ADR-018; ARCHITECTURE §15–§17; EXPERIMENTS §1; DATASET §9 (parity release); RESEARCH (citation pass, BibTeX keys); BUILD_PLAN (all P10 boxes + as-built notes); the CLAUDE.md command table.
+
 ### 2026-12-14 — Phase 9: Mode 2 live in the tunnel + Exp 3 (✅)
 - **User decision:** the primary Mode 2 dataset includes the 20 unmonitored sites × 5 rounds × 1 visit (as in Mode 1).
 - **Decisions (ADR-017):**
