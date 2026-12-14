@@ -139,3 +139,14 @@ def test_render_fails_loudly_when_a_result_is_missing(tmp_path: Path) -> None:
         (tmp_path / "docs" / f).write_text((ROOT / "docs" / f).read_text(encoding="utf-8"))
     with pytest.raises(FileNotFoundError, match="make eval"):
         report.render(tmp_path)
+
+
+def test_poster_notes_hold_no_numbers() -> None:
+    """docs/POSTER_NOTES.md refers to numbers (RESULTS.md section + JSON pointer), never copies
+    them; paths and pointers in code spans are fine."""
+    text = (ROOT / "docs" / "POSTER_NOTES.md").read_text(encoding="utf-8")
+    text = re.sub(r"`[^`\n]*`", "", text)
+    text = re.sub(r"\]\([^)]*\)", "]", text)
+    text = ALLOWED_IN_TEMPLATE.sub("", text)
+    text = re.sub(r"Act [1-3]", "", text)
+    assert re.findall(r"\d+", text) == []

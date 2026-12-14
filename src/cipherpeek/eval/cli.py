@@ -281,8 +281,9 @@ def clean_room_command(
         f"exact: {s['exact_matched']}/{s['exact_compared']} reproduced; mismatched "
         f"{s['mismatched'] or 'none'}; re-measured {s['remeasured']} (same inputs: "
         f"{s['remeasured_inputs_match']}); figures identical {s['figures_identical']}/"
-        f"{s['figures_compared']} (informational); clone kept in {report['workdir']}"
+        f"{s['figures_compared']} (informational)"
     )
+    typer.echo(f"clone kept in {base.resolve() / report['workdir']} (delete it when done)")
     typer.echo(f"wrote {repro.OUT}")
     if not s["reproduced"]:
         raise typer.Exit(1)

@@ -220,7 +220,7 @@ def clean_room(
             "pushed_to_origin_main": pushed,
             "clone": "git clone --no-local",
         },
-        "workdir": str(run_dir),
+        "workdir": run_dir.name,  # the folder name only: no home path in a committed file
         "releases": releases,
         "archives": [{"file": a.name, "bytes": a.stat().st_size} for a in archives],
         "clean_room_eval": runtime,
