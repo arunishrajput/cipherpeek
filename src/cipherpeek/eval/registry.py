@@ -57,6 +57,7 @@ class Group(StrictModel):
 class EvalAll(StrictModel):
     train_env: str
     runtime_file: str
+    then: tuple[str, ...] = ()  # commands run after the index (the write-up)
 
 
 class CleanRoom(StrictModel):

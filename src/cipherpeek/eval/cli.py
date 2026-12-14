@@ -248,6 +248,14 @@ def index_command() -> None:
     )
 
 
+def report_command() -> None:
+    """Task 10.4: docs/RESULTS.md from the results JSON (registered as `cipherpeek report`)."""
+    from cipherpeek.eval import report
+
+    out = report.write()
+    typer.echo(f"wrote {out.relative_to(out.parents[1])}")
+
+
 @eval_app.command("clean-room")
 def clean_room_command(
     workdir: Annotated[

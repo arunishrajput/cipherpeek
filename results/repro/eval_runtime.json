@@ -1,0 +1,101 @@
+{
+  "provenance": {
+    "experiment": "eval_all",
+    "created_at": "2026-12-14T16:29:02+00:00",
+    "git_sha": "8b882e9356689742cac602689ea4738f99b9771e-dirty"
+  },
+  "machine": {
+    "system": "Darwin",
+    "machine": "arm64",
+    "python": "3.12.14",
+    "cpu_count": 12
+  },
+  "models_trained_for": [],
+  "exp3_sim_cache_files": {
+    "before": 75,
+    "after": 75
+  },
+  "steps": [
+    {
+      "command": "cipherpeek mode2 sets",
+      "why": "mode2_sets",
+      "seconds": 12.7
+    },
+    {
+      "command": "cipherpeek data report --mode-tag m0",
+      "why": "dataset_m0",
+      "seconds": 0.8
+    },
+    {
+      "command": "cipherpeek data report --mode-tag m1-62992b9a --env home-wifi",
+      "why": "dataset_m1",
+      "seconds": 0.8
+    },
+    {
+      "command": "cipherpeek data report --mode-tag m2-794bb4c0",
+      "why": "dataset_m2_primary",
+      "seconds": 0.7
+    },
+    {
+      "command": "cipherpeek data report --mode-tag m2-8a00befa --min-ok 12",
+      "why": "dataset_m2_k2",
+      "seconds": 0.5
+    },
+    {
+      "command": "cipherpeek data report --mode-tag m2-3425320e --min-ok 12",
+      "why": "dataset_m2_k6",
+      "seconds": 0.5
+    },
+    {
+      "command": "cipherpeek eval baselines",
+      "why": "baselines",
+      "seconds": 0.1
+    },
+    {
+      "command": "cipherpeek eval exp1",
+      "why": "exp1",
+      "seconds": 52.9
+    },
+    {
+      "command": "cipherpeek eval exp4",
+      "why": "exp4",
+      "seconds": 46.2
+    },
+    {
+      "command": "cipherpeek eval exp2",
+      "why": "exp2",
+      "seconds": 48.3
+    },
+    {
+      "command": "cipherpeek eval size-hist",
+      "why": "size_hist",
+      "seconds": 0.7
+    },
+    {
+      "command": "cipherpeek eval sim-validity",
+      "why": "sim_validity",
+      "seconds": 57.6
+    },
+    {
+      "command": "cipherpeek eval exp3-sim",
+      "why": "exp3_sim",
+      "seconds": 0.4
+    },
+    {
+      "command": "cipherpeek eval exp3",
+      "why": "exp3",
+      "seconds": 23.1
+    },
+    {
+      "command": "cipherpeek eval parity",
+      "why": "parity",
+      "seconds": 1.7
+    },
+    {
+      "command": "cipherpeek eval latency",
+      "why": "latency",
+      "seconds": 12.5
+    }
+  ],
+  "total_seconds": 259.4
+}

@@ -5,7 +5,7 @@ import typer
 from cipherpeek import __version__
 from cipherpeek.collector.cli import collect_app, data_app, demo_app
 from cipherpeek.console.cli import console_app
-from cipherpeek.eval.cli import eval_app
+from cipherpeek.eval.cli import eval_app, report_command
 from cipherpeek.models.cli import models_app, train_command
 from cipherpeek.morph.cli import mode2_app
 from cipherpeek.observer.cli import app as observer_app
@@ -19,6 +19,7 @@ app.add_typer(data_app, name="data")
 app.add_typer(models_app, name="models")
 app.command("train")(train_command)
 app.add_typer(eval_app, name="eval")
+app.command("report")(report_command)
 app.add_typer(demo_app, name="demo")
 app.add_typer(console_app, name="console")
 app.add_typer(mode2_app, name="mode2")

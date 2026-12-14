@@ -21,6 +21,7 @@ eval_all:
   train_env: home-wifi           # `cipherpeek train --env` for models listed in configs/live.yaml
                                  #   but missing from artifacts/models (a fresh clone has none)
   runtime_file: results/repro/eval_runtime.json
+  then: [report]                 # after the index: docs/RESULTS.md from the regenerated JSON
 
 clean_room:                      # task 10.3 (`cipherpeek eval clean-room`): the GitHub releases a fresh
   releases:                      #   clone restores before `make eval` (every dataset it reads)

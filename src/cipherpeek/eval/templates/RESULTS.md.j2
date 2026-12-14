@@ -1,0 +1,401 @@
+{#- docs/RESULTS.md template (task 10.4). Every number comes from a results JSON through a filter
+    (f, pm, signed, pct, ms, n, h); never type a number here (CLAUDE.md rule 2). -#}
+{% set E1 = J("results/exp1/metrics.json") %}
+{% set E2 = J("results/exp2/metrics.json") %}
+{% set O1 = J("results/exp2/overhead_m1.json") %}
+{% set SZ = J("results/phase7/mode1_size_hist.json") %}
+{% set E3 = J("results/exp3/metrics.json") %}
+{% set OI = J("results/exp3/overhead_interleaved.json") %}
+{% set PS = J("results/exp3_sim/pareto.json") %}
+{% set SV = J("results/exp3_sim/sim_validity.json") %}
+{% set E4 = J("results/exp4/metrics.json") %}
+{% set LE = J("results/phase5/live_e2e_m0.json") %}
+{% set LL = J("results/perf/live_latency.json") %}
+{% set IL = J("results/perf/inference_latency.json") %}
+{% set PA = J("results/phase5/parity_check.json") %}
+{% set D0 = J("results/dataset/report_m0.json") %}
+{% set PRI = E3.primary %}
+{% set P = E3.points[PRI] %}
+{% set PA_RF = PA.results["rf/final"] %}
+# CipherPeek: results
+
+> **Generated file: do not edit.** `uv run cipherpeek report` writes it from the JSON files in
+> `results/` (template `src/cipherpeek/eval/templates/RESULTS.md.j2`); `make eval` regenerates
+> those files from the stored traces and then this page. Every number below is read from the
+> file named next to its table, and a unit test checks that each one appears in a results JSON.
+>
+> **Labels.** **LIVE**: traces collected through the real tunnel. **SIMULATED**: the offline
+> simulator applied to recorded Mode 0 traces. **REPLAY**: recorded traces replayed through the
+> live pipeline (no result below is REPLAY). Labels are never mixed in one number; mixed figures
+> say so in their badge.
+>
+> **Scope.** These are measurements on our dataset: {{ D0.criteria.monitored_sites | n }}
+> monitored sites, one home network, one Chromium build and the site versions of the collection
+> days. They are not general accuracy claims (see [Limitations](#limitations)).
+
+## At a glance
+
+The question CipherPeek asks: a passive observer sees only `(time, direction, length)` of an
+encrypted tunnel. How well can it name the website, and what does each defense cost when the
+attacker retrains on defended traffic? Closed world, {{ D0.criteria.monitored_sites | n }}
+sites, chance {{ E2.chance_top1 | f }}. Accuracies are mean ± std over leave-one-round-out folds.
+
+| Tunnel mode | Label | Attacker | Top-1 accuracy | Bandwidth overhead (mean over sites) | Page-load time overhead, interleaved session (mean over sites) |
+|---|---|---|---|---|---|
+| Mode 0 (no defense) | LIVE | RF, trained on Mode 0 | {{ E1.results.rf.full.mean.top1 | pm(E1.results.rf.full.std.top1) }} | reference | reference |
+| Mode 1 (naive padding) | LIVE | RF, not retrained | {{ E2.results.rf.zero_shot.mean.top1 | pm(E2.results.rf.zero_shot.std.top1) }} | {{ O1.summary.bo_total.mean_over_sites | pct }} | {{ OI.modes["m1-62992b9a"].summary.to_page_load.mean_over_sites | pct }} |
+| Mode 1 (naive padding) | LIVE | RF, retrained on Mode 1 | {{ E2.results.rf.aware.mean.top1 | pm(E2.results.rf.aware.std.top1) }} | {{ O1.summary.bo_total.mean_over_sites | pct }} | {{ OI.modes["m1-62992b9a"].summary.to_page_load.mean_over_sites | pct }} |
+| Mode 2 (morphing, `{{ PRI }}`) | {{ P.label }} | {{ P.strongest | upper }}, retrained on Mode 2 | {{ P.privacy.top1 | pm(P.privacy_std.top1) }} | {{ P.overhead_vs_m0.summary.bo_total.mean_over_sites | pct }} | {{ OI.modes[P.mode_tag].summary.to_page_load.mean_over_sites | pct }} |
+
+- **Mode 0:** without any decryption, RF names the site with top-1
+  {{ E1.results.rf.full.mean.top1 | f }} on our {{ D0.criteria.monitored_sites | n }} sites
+  ([Exp 1](#exp-1-closed-world-mode-0)).
+- **Mode 1:** padding drops a model trained on Mode 0 traffic to
+  {{ E2.results.rf.zero_shot.mean.top1 | f }}; retrained on padded traffic, the same attacker
+  gets back to {{ E2.results.rf.aware.mean.top1 | f }}
+  ([Exp 2](#exp-2-mode-1-naive-padding-vs-a-retrained-attacker)).
+- **Mode 2:** at the primary point the retrained attacker picks a site of the right anonymity set
+  of {{ P.K | n }} with set-level accuracy {{ P.privacy.set_level | f }} (set membership leaks by
+  design); inside the set it scores {{ P.privacy.within_set | f }} against a chance of
+  {{ P.chance_within_set | f }} (SIMULATED: {{ P.simulated.within_set | f }})
+  ([Exp 3](#exp-3-mode-2-morphing-vs-a-retrained-attacker)).
+
+Bandwidth overhead uses traces from different sessions; the time overhead comes from the session
+that interleaves the modes per site (fair, EXPERIMENTS §3.4). Mode 0 is the reference for both.
+
+## Method in brief
+
+- **Observer.** A passive capture on the tunnel link records `(t, direction, length)` per packet
+  and nothing else (docs/THREAT_MODEL.md). One shared segmenter cuts page loads; one shared
+  feature extractor ({{ E1.results.rf.full.n_features | n }} features in groups: counts,
+  bytes, sizes, timing, bursts, ordering, cumulative curve, early packets) feeds Random Forest
+  (RF) and XGBoost (XGB).
+- **Splits by collection round.** Every closed-world number is nested leave-one-round-out (LORO):
+  each fold tests on one round and trains on the others; hyperparameters are searched on inner
+  folds only. Open world (Exp 4) also holds out whole background sites.
+- **Strongest attacker.** Each defense is attacked by RF and XGB with a tuned search, and a
+  **retrained** (defense-aware) attacker trained on traces of that exact defense; Exp 3 reports
+  the stronger of the two per operating point.
+- **Mode 1** pads every frame to one of {{ SZ.buckets | map("int") | join(" / ") }} bytes, splits
+  large frames and adds cover frames while a page loads; it never delays real data.
+- **Mode 2** (Chameleon-inspired many-to-many morphing with radix-trie template synchronisation,
+  adapted from Tor pluggable transports to an HTTPS tunnel) puts sites into anonymity sets of K
+  and makes every load in a set follow one of the set's P shared templates of fixed-size cells,
+  holding real data at most D ms. A load is routed to its set by destination.
+
+## Datasets
+
+| Dataset | Label | OK traces / attempts | Monitored | Background | Rounds | Data hash |
+|---|---|---|---|---|---|---|
+{% for tag, f in [("m0", "report_m0"), ("m1-62992b9a", "report_m1-62992b9a"), ("m2-794bb4c0", "report_m2-794bb4c0"), ("m2-8a00befa", "report_m2-8a00befa"), ("m2-3425320e", "report_m2-3425320e")] %}
+{% set D = J("results/dataset/" ~ f ~ ".json") %}
+| `{{ tag }}` | {{ D.label }} | {{ D.totals.ok | n }} / {{ D.totals.attempts | n }} | {{ D.totals.ok_monitored | n }} | {{ D.totals.ok_unmonitored | n }} | {{ D.criteria.rounds | n }} | {{ D.data_hash | h }} |
+{% endfor %}
+{% for tag, k in OI.provenance.n_traces.items() %}
+| interleaved overhead session, `overhead-{{ tag }}` | {{ OI.provenance.label }} | {{ k | n }} OK | {{ k | n }} | — | — | {{ OI.provenance.data_hash | h }} (all three) |
+{% endfor %}
+| headed vs headless parity (`parity-m0`) | {{ PA.provenance.label }} | {{ PA.provenance.n_traces | n }} OK | {{ PA.provenance.n_traces | n }} | — | — | {{ PA.provenance.data_hash | h }} |
+
+Sources: `results/dataset/report_<tag>.json` (+ figures), `results/exp3/overhead_interleaved.json`,
+`results/phase5/parity_check.json`. Each dataset is backed up as a GitHub release
+(docs/DATASET.md §9). Quarantined attempts (failed loads, late starts, cut loads) never enter a
+dataset; their reasons are counted in each report.
+
+## Exp 1: closed world, Mode 0
+
+*How accurately can sites be identified from `(t, direction, length)` alone?* Source:
+`results/exp1/metrics.json` · {{ E1.provenance.label }} · {{ E1.provenance.n_traces | n }} traces
+· data {{ E1.provenance.data_hash | h }}.
+
+| Attacker | Variant | Top-1 | Top-3 | Macro-F1 |
+|---|---|---|---|---|
+{% for algo in ["rf", "xgb"] %}
+{% for var, what in [("full", "all features"), ("no_timing", "no timing features"), ("early", "first packets only")] %}
+{% set R = E1.results[algo][var] %}
+| {{ algo | upper }} | {{ what }}{% if R.truncate_n %} ({{ R.truncate_n | n }}){% endif %} | {{ R.mean.top1 | pm(R.std.top1) }} | {{ R.mean.top3 | pm(R.std.top3) }} | {{ R.mean.macro_f1 | pm(R.std.macro_f1) }} |
+{% endfor %}
+{% endfor %}
+
+- **Shuffled-label control** (same folds, labels permuted): RF
+  {{ E1.controls.shuffled_labels.rf.mean.top1 | pm(E1.controls.shuffled_labels.rf.std.top1) }},
+  XGB {{ E1.controls.shuffled_labels.xgb.mean.top1 | pm(E1.controls.shuffled_labels.xgb.std.top1) }},
+  chance {{ E1.controls.shuffled_labels.chance_top1 | f }}: the models learn from the traffic,
+  not from the split structure.
+- The no-timing rows drop every feature that reads `t`; compare them with the full rows to see
+  how much the result depends on network timing.
+
+![Exp 1 confusion matrix, RF](../results/exp1/confusion_rf.png)
+![Exp 1 feature-group importance, RF](../results/exp1/feature_importance_rf.png)
+
+## Exp 4: open world, Mode 0
+
+*Can the observer tell loads of the monitored sites apart from background browsing it has never
+seen?* Source: `results/exp4/metrics.json` · {{ E4.provenance.label }} ·
+{{ E4.results.rf.full.pooled.n_monitored | n }} monitored + {{ E4.results.rf.full.pooled.n_unmonitored | n }}
+background traces · background sites held out per fold. "At τ" uses the threshold chosen on each
+fold's inner validation folds.
+
+| Attacker | Variant | AUPRC (pooled) | FPR at {{ E4.results.rf.full.pooled.fpr_at_tpr.target_tpr | pct(0, false) }} TPR (pooled) | TPR at τ | FPR at τ | Precision at τ |
+|---|---|---|---|---|---|---|
+{% for algo in ["rf", "xgb"] %}
+{% for var, what in [("full", "full trace"), ("early", "first packets")] %}
+{% set R = E4.results[algo][var] %}
+{% set T = R.pooled.fpr_at_tpr %}
+| {{ algo | upper }} | {{ what }} | {{ R.pooled.auprc | f }} | {% if T.reached %}{{ T.fpr | f }}{% else %}not reached (max TPR {{ T.max_tpr | f }}){% endif %} | {{ R.mean.tpr | pm(R.std.tpr) }} | {{ R.mean.fpr | pm(R.std.fpr) }} | {{ R.mean.precision | pm(R.std.precision) }} |
+{% endfor %}
+{% endfor %}
+
+Background sites mistaken for a monitored site at τ (a whole look-alike site moves a fold's FPR):
+{% for algo in ["rf", "xgb"] %}
+{% for var in ["full", "early"] %}
+{% set B = E4.results[algo][var].background_sites_flagged %}
+- {{ algo | upper }} {{ var }}: {% for site, b in B | dictsort %}{{ site }} {{ b.flagged | n }}/{{ b.n | n }} (as {% for s, k in b["as"] | dictsort %}{{ s }} {{ k | n }}{% if not loop.last %}, {% endif %}{% endfor %}){% if not loop.last %}; {% endif %}{% else %}none{% endfor %}.
+{% endfor %}
+{% endfor %}
+
+![Exp 4 precision-recall curves, RF](../results/exp4/pr_curve_rf.png)
+
+## Exp 2: Mode 1 (naive padding) vs a retrained attacker
+
+*Does padding survive an attacker that retrains on padded traffic?* Source:
+`results/exp2/metrics.json` · {{ E2.provenance.label }} · {{ E2.provenance.n_traces | n }} traces.
+Not retrained = trained on every Mode 0 round, tested on every Mode 1 trace. Retrained = nested
+LORO on Mode 1.
+
+| Attacker | Mode 0, trained on Mode 0 | Mode 1, not retrained | Mode 1, retrained | Drop | Rebound | Shuffled-label control (retrained folds) |
+|---|---|---|---|---|---|---|
+{% for algo in ["rf", "xgb"] %}
+{% set R = E2.results[algo] %}
+| {{ algo | upper }} | {{ R.m0_loro.mean.top1 | pm(R.m0_loro.std.top1) }} | {{ R.zero_shot.mean.top1 | pm(R.zero_shot.std.top1) }} | {{ R.aware.mean.top1 | pm(R.aware.std.top1) }} | {{ R.drop_top1 | f }} | {{ R.rebound_top1 | f }} | {{ R.controls.shuffled_labels_aware.mean.top1 | pm(R.controls.shuffled_labels_aware.std.top1) }} |
+{% endfor %}
+
+Chance is {{ E2.chance_top1 | f }}. Drop = Mode 0 − not retrained; rebound = retrained − not
+retrained (top-1 means).
+
+**Where the signal goes.** Share of feature importance per group, Mode 0 → Mode 1 (the
+"early" group reads the first packets' sizes, which padding equalises):
+
+| Group | RF Mode 0 | RF Mode 1 | XGB Mode 0 | XGB Mode 1 |
+|---|---|---|---|---|
+{% for g in E2.importance_groups.rf.m0 | sort %}
+| {{ g }} | {{ E2.importance_groups.rf.m0[g] | f(3) }} | {{ E2.importance_groups.rf.m1[g] | f(3) }} | {{ E2.importance_groups.xgb.m0[g] | f(3) }} | {{ E2.importance_groups.xgb.m1[g] | f(3) }} |
+{% endfor %}
+
+**Packet sizes on the wire** (`results/phase7/mode1_size_hist.json`, {{ SZ.provenance.label }}):
+{% for d in ["up", "down"] %}
+{% set S = SZ.directions[d] %}
+- {{ d }}stream: {{ S.m1.on_bucket | n }} of {{ S.m1.packets | n }} Mode 1 packets have a bucket
+  size ({{ S.m1.on_bucket_share | pct(2, false) }}); distinct lengths {{ S.m0.distinct_lengths | n }}
+  in Mode 0 → {{ S.m1.distinct_lengths | n }} in Mode 1.
+{% endfor %}
+
+![Exp 2 accuracy drop and rebound](../results/exp2/accuracy_drop_rebound.png)
+![Exp 2 importance shift](../results/exp2/importance_shift.png)
+
+## Exp 3: Mode 2 (morphing) vs a retrained attacker
+
+Mode 2 groups sites into anonymity sets. Three accuracies matter: overall top-1
+({{ D0.criteria.monitored_sites | n }}-way), set-level (did the attacker pick a site of the
+right set? Mode 2 leaks this by design, docs/THREAT_MODEL.md §7) and within-set (restricted to
+the true site's set), compared with chance 1/K.
+
+### SIMULATED sweep and the chosen operating points
+
+Source: `results/exp3_sim/pareto.json` · **{{ PS.provenance.label }}** · every Mode 0 trace
+shaped offline by a Mode 2 template book built without its own round; the attacker is retrained
+on the simulated traces (stronger of RF / XGB). The operating-point rule is in
+docs/EXPERIMENTS.md §4.
+
+| Role | Point | K | P | D (ms) | Coverage | Attacker | Top-1 | Within-set vs 1/K | Set-level | BO | TO (open loop) | Forced cells |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+{% for role, what in [("knee", "knee"), ("lowest_bo", "lowest bandwidth"), ("most_private_demo", "most private within the demo delay")] %}
+{% set S = PS.summary[role] %}
+| {{ what }} | `{{ S.name }}` | {{ S.K | n }} | {{ S.P | n }} | {{ S.delay_ms | n }} | {{ S.quantile | f(2) }} | {{ S.attacker | upper }} | {{ S.top1 | f }} | {{ S.within_set | f }} vs {{ S.chance_within_set | f }} | {{ S.set_level | f }} | {{ S.bo_total | pct }} | {{ S.to_sim | pct }} | {{ S.forced_cell_share | pct(2, false) }} |
+{% endfor %}
+
+Ablations (one design change each, at the reference point; not on the front):
+
+| Ablation | Attacker | Top-1 | Within-set vs 1/K | Set-level | BO |
+|---|---|---|---|---|---|
+{% for name, S in PS.summary.ablations | dictsort %}
+| `{{ name }}` | {{ S.attacker | upper }} | {{ S.top1 | f }} | {{ S.within_set | f }} vs {{ S.chance_within_set | f }} | {{ S.set_level | f }} | {{ S.bo_total | pct }} |
+{% endfor %}
+
+**Simulator check** (`results/exp3_sim/sim_validity.json`): Mode 1 SIMULATED on the Mode 0
+traces vs the LIVE Mode 1 dataset, same attackers.
+
+| Attacker | Retrained, SIMULATED | Retrained, LIVE | Not retrained, SIMULATED | Not retrained, LIVE | Trained on SIMULATED, tested on LIVE |
+|---|---|---|---|---|---|
+{% for algo in ["rf", "xgb"] %}
+{% set A = SV.attack[algo] %}
+| {{ algo | upper }} | {{ A.aware_loro.sim.mean.top1 | f }} | {{ A.aware_loro.live.mean.top1 | f }} | {{ A.zero_shot.sim.mean.top1 | f }} | {{ A.zero_shot.live.mean.top1 | f }} | {{ A.train_sim_test_live.pooled.top1 | f }} |
+{% endfor %}
+
+Bandwidth overhead (mean over sites): SIMULATED {{ SV.traffic.sim_vs_m0.mean_over_sites.bytes_total | pct }},
+LIVE {{ SV.traffic.live_vs_m0.mean_over_sites.bytes_total | pct }}. Mode 1 adds no delay, so this
+check cannot test how the simulator handles delay (see [Limitations](#limitations)).
+
+![Exp 3 SIMULATED Pareto front](../results/exp3_sim/pareto.png)
+
+### LIVE at the operating points
+
+Source: `results/exp3/metrics.json` · {{ E3.provenance.label }} · each point's live dataset
+(monitored sites), nested LORO, the stronger of RF / XGB per point. "Reduced" points have fewer
+rounds and visits. Bandwidth overhead here compares sessions hours apart.
+
+| Point | Data | Traces | Attacker | Top-1 | Within-set vs 1/K | Set-level | BO vs Mode 0 | SIMULATED top-1 / BO | Gap top-1 / BO (LIVE − SIMULATED) |
+|---|---|---|---|---|---|---|---|---|---|
+{% for name, R in E3.points.items() %}
+| `{{ name }}` | `{{ R.mode_tag }}`, {{ R.label }} | {{ R.n_traces | n }} | {{ R.strongest | upper }} | {{ R.privacy.top1 | pm(R.privacy_std.top1) }} | {{ R.privacy.within_set | f }} vs {{ R.chance_within_set | f }} | {{ R.privacy.set_level | f }} | {{ R.overhead_vs_m0.summary.bo_total.mean_over_sites | pct }} | {{ R.simulated.top1 | f }} / {{ R.simulated.bo_total | pct }} | {{ R.sim_vs_live_gap.top1 | signed }} / {{ R.sim_vs_live_gap.bo_total | pct }} |
+{% endfor %}
+
+**Within-set leakage at the primary point.** Live within-set accuracy is
+{{ P.privacy.within_set | f }} against chance {{ P.chance_within_set | f }} (SIMULATED
+{{ P.simulated.within_set | f }}). Our reading of the per-site table below: a site whose traffic
+outgrows its template still shows through forced cells (data that would otherwise exceed the
+delay budget), the regularised tail after the template, and loads that hit the template's cap.
+Per site at `{{ PRI }}` (strongest attacker, pooled over folds; Mode 2 behaviour as both tunnel
+ends logged it):
+
+| Site | Within-set accuracy | Forced cells | Tail cells | Loads hitting the cap | Mean hold per held frame |
+|---|---|---|---|---|---|
+{% for site, A in P.attack[P.strongest].per_site | dictsort %}
+{% set M = P.mode2_live_per_site[site] %}
+| {{ site }} | {{ A.within_set | f(3) }} | {{ M.forced_cell_share | pct(2, false) }} | {{ M.tail_cell_share | pct(2, false) }} | {{ M.cap_hit_share | pct(0, false) }} | {{ M.mean_hold_ms_per_frame | ms(1) }} |
+{% endfor %}
+
+Feature-group importance at `{{ PRI }}` ({{ P.strongest | upper }}):
+{% for g, v in P.attack[P.strongest].importance_groups.items() %}{{ g }} {{ v | f(3) }}{% if not loop.last %}, {% endif %}{% endfor %}.
+Every Mode 2 packet is one cell, so the size group carries no signal.
+
+**What Mode 2 did live** (`{{ PRI }}`, {{ P.mode2_live.n_visits | n }} visits): loads routed to
+their own set {{ P.mode2_live.routed_to_own_set | pct(1, false) }}; forced cells
+{{ P.mode2_live.forced_cell_share | pct(2, false) }} and tail cells
+{{ P.mode2_live.tail_cell_share | pct(2, false) }} of all cells; loads hitting the cap
+{{ P.mode2_live.cap_hit_share | pct(1, false) }}; mean hold {{ P.mode2_live.mean_hold_ms_per_frame | ms(1) }}
+per held frame, max hold {{ P.mode2_live.max_hold_ms | ms(1) }} against a budget of
+{{ P.delay_ms | n }} ms.
+
+![Exp 3 LIVE vs SIMULATED](../results/exp3/pareto_live_vs_sim.png)
+![Exp 3 within-set accuracy vs chance](../results/exp3/within_set_vs_chance.png)
+
+## Overhead of each defense
+
+Relative change of the per-site median vs Mode 0, then mean (median) over the
+{{ O1.summary.bo_total.n_sites | n }} monitored sites. **Interleaved** = one session that
+shuffles the modes per site and visit (`results/exp3/overhead_interleaved.json`, the fair time
+overhead). **Cross-session** = the main datasets, collected hours apart, so their time overhead
+mixes in network drift (`results/exp2/overhead_m1.json`, `results/exp3/metrics.json`).
+
+| Mode | Bandwidth, cross-session | Bandwidth, interleaved | Page load, interleaved | On-wire duration, interleaved | Page load, cross-session |
+|---|---|---|---|---|---|
+{% set I1 = OI.modes["m1-62992b9a"].summary %}
+| Mode 1 `m1-62992b9a` | {{ O1.summary.bo_total.mean_over_sites | pct }} ({{ O1.summary.bo_total.median_over_sites | pct }}) | {{ I1.bo_total.mean_over_sites | pct }} ({{ I1.bo_total.median_over_sites | pct }}) | {{ I1.to_page_load.mean_over_sites | pct }} ({{ I1.to_page_load.median_over_sites | pct }}) | {{ I1.to_wire.mean_over_sites | pct }} ({{ I1.to_wire.median_over_sites | pct }}) | {{ O1.summary.to_page_load.mean_over_sites | pct }} ({{ O1.summary.to_page_load.median_over_sites | pct }}) |
+{% for name, R in E3.points.items() %}
+{% set C = R.overhead_vs_m0.summary %}
+{% if R.mode_tag in OI.modes %}{% set I = OI.modes[R.mode_tag].summary %}{% endif %}
+| Mode 2 `{{ R.mode_tag }}` (`{{ name }}`) | {{ C.bo_total.mean_over_sites | pct }} ({{ C.bo_total.median_over_sites | pct }}) | {% if R.mode_tag in OI.modes %}{{ I.bo_total.mean_over_sites | pct }} ({{ I.bo_total.median_over_sites | pct }}) | {{ I.to_page_load.mean_over_sites | pct }} ({{ I.to_page_load.median_over_sites | pct }}) | {{ I.to_wire.mean_over_sites | pct }} ({{ I.to_wire.median_over_sites | pct }}){% else %}not measured | not measured | not measured{% endif %} | {{ C.to_page_load.mean_over_sites | pct }} ({{ C.to_page_load.median_over_sites | pct }}) |
+{% endfor %}
+
+Mode 1 never holds data (max shaping delay over
+{{ O1.summary.shaping_delay_ms_m1.n_visits | n }} visits:
+{{ O1.summary.shaping_delay_ms_m1.max_over_visits | ms(1) }}). Mode 2 holds data up to its delay
+budget, and every load lasts at least as long as the template it follows.
+
+## The live system
+
+- **Live end to end** (`results/phase5/live_e2e_m0.json`, {{ LE.provenance.label }}, one headed
+  demo-browser visit per monitored site, small n, so counts): final verdict correct
+  {{ LE.summary.final.correct | n }} of {{ LE.summary.final.n | n }}, unknown
+  {{ LE.summary.final.unknown | n }}, wrong site {{ LE.summary.final.wrong_site | n }}, truth in
+  the top-3 {{ LE.summary.final.in_top3 | n }} of {{ LE.summary.final.n | n }}; early guess
+  correct {{ LE.summary.early.correct | n }} of {{ LE.summary.early.n | n }}.
+- **Live inference latency** (`results/perf/live_latency.json`, segment cut → prediction handed
+  to the WebSocket, target under {{ LL.target_ms | ms(0) }}):
+
+  | Stage | n | p50 | p95 | max |
+  |---|---|---|---|---|
+{% for st in ["early", "final"] %}
+  | {{ st }} | {{ LL.stages[st].n | n }} | {{ LL.stages[st].p50 | ms }} | {{ LL.stages[st].p95 | ms }} | {{ LL.stages[st].max | ms }} |
+{% endfor %}
+
+  The cut itself comes {{ LL.cutoff_lag_ms.p50 | ms(1) }} (p50) after the silence deadline, by
+  design.
+- **Offline inference cost per trace** (`results/perf/inference_latency.json`, re-measured by
+  every `make eval`; {{ IL.machine.system }} {{ IL.machine.machine }}, warm, single-threaded,
+  feature extraction + prediction):
+
+  | Model | p50 | p95 | max |
+  |---|---|---|---|
+{% for m in IL.models %}
+  | `{{ m.model_id }}` | {{ m.total_ms.p50 | ms }} | {{ m.total_ms.p95 | ms }} | {{ m.total_ms.max | ms }} |
+{% endfor %}
+
+- **Headed vs headless parity** (`results/phase5/parity_check.json`): the live RF final model is
+  correct on {{ PA_RF.headed.correct | n }} of {{ PA_RF.headed.n | n }} headed demo-browser
+  traces and {{ PA_RF.headless.correct | n }} of {{ PA_RF.headless.n | n }} headless control
+  traces; the rule fixed before collection flags a drop above
+  {{ PA.flag_rule.flag_drop | f(2) }}, and the drop is {{ PA.flag_rule.drop | f }}
+  (flagged: {{ "yes" if PA.flag_rule.flagged else "no" }}).
+
+## Reproducibility
+
+- `make eval` (= `uv run cipherpeek eval all`) regenerates every result above from the stored
+  traces in the order of `configs/results.yaml`; `results/index.json` lists every file with its
+  label, provenance and the command that writes it.
+{% if exists("results/repro/eval_runtime.json") %}
+{% set RT = J("results/repro/eval_runtime.json") %}
+- The last `make eval` took {{ RT.total_seconds | f(1) }} s on {{ RT.machine.system }}
+  {{ RT.machine.machine }} (`results/repro/eval_runtime.json`; the SIMULATED sweep came from its
+  cache when one existed).
+{% endif %}
+{% if exists("results/repro/clean_room.json") %}
+{% set CR = J("results/repro/clean_room.json") %}
+- **Clean-room check** (`results/repro/clean_room.json`): a fresh clone of commit
+  `{{ CR.source.git_sha[:7] }}`, datasets restored from their releases, `make setup eval` from
+  scratch (models trained and the SIMULATED sweep recomputed) reproduced
+  {{ CR.summary.exact_matched | n }} of {{ CR.summary.exact_compared | n }} result files exactly
+  (timestamps and git shas excluded){% if CR.summary.mismatched %}; mismatched: {% for m in CR.summary.mismatched %}`{{ m }}`{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}.
+  Re-measured timing files are checked for the same inputs only. Figures matched byte for byte:
+  {{ CR.summary.figures_identical | n }} of {{ CR.summary.figures_compared | n }}.
+{% else %}
+- **Clean-room check:** not run yet (`uv run cipherpeek eval clean-room`).
+{% endif %}
+
+## Limitations
+
+From docs/THREAT_MODEL.md §8 (out of scope):
+
+{{ quote_begin }}
+{% for line in limits %}
+- {{ line }}
+{% endfor %}
+{{ quote_end }}
+
+Measured caveats:
+
+- **Simulation vs live.** The simulator is open loop (a delayed request does not delay its
+  response) and works on packets, not frames. On Mode 1 the retrained RF scored
+  {{ SV.attack.rf.aware_loro.sim.mean.top1 | f }} SIMULATED vs
+  {{ SV.attack.rf.aware_loro.live.mean.top1 | f }} LIVE; at the primary Mode 2 point the gap in
+  top-1 (LIVE − SIMULATED) is {{ P.sim_vs_live_gap.top1 | signed }}. SIMULATED numbers are
+  labelled and never mixed with LIVE ones.
+- **Mode 0 is at the ceiling** on {{ D0.criteria.monitored_sites | n }} sites through an
+  unpadded tunnel, with all rounds from one session on one network: LORO folds measure
+  within-session variation, not day-to-day drift.
+- **Set membership leaks by design** in Mode 2 (set-level {{ P.privacy.set_level | f }}), and a
+  load to a site in the template book is distinguishable from a load to any other site
+  (routing by destination, docs/DECISIONS.md ADR-007).
+- **Small-n live checks** (end to end, parity, rehearsals) are reported as counts with their n,
+  never as accuracy.
+
+## References
+
+Cited as recorded in docs/RESEARCH.md; BibTeX in `docs/references.bib`. No paper's numbers are
+presented as ours.
+
+{{ quote_begin }}
+{% for line in references %}
+- {{ line }}
+{% endfor %}
+{{ quote_end }}

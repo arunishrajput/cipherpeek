@@ -108,4 +108,6 @@ def run(
     for g in reg.groups:
         if g.make_eval and g.kind == "harness":
             step(g.command, g.id)
+    for command in reg.eval_all.then:
+        step(command, "write-up")
     return runtime
