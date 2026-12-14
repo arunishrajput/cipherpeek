@@ -46,9 +46,11 @@ The **Act** row sets the tunnel mode and the attacker in one click (`configs/dem
 | 2:35 | **Act 3b** · Morphing vs a retrained attacker | Judge picks **python** (or codeberg, arxiv, archlinux, wikipedia); wait ~20 s | "Now look-alike sites share traffic templates: every packet is 1448 B on a 50 ms beat. The retrained attacker still finds the group of three, but inside it, it's far less sure." Quote within-set vs chance from Exp 3 LIVE (`results/exp3/metrics.json` → `points/K3-P2-D500-q1`). |
 | 3:25 | Gauges | Point at **Bandwidth overhead** and **Time overhead** | "This is what privacy costs: several times the bytes, and every load lasts at least its template." Fair time overhead: `results/exp3/overhead_interleaved.json`. |
 | 3:50 | Close | **Results** (top right) | "Every number here comes from our own measurements, labelled LIVE or SIMULATED, each with its file. Here's the privacy-vs-overhead trade-off." |
-| 4:20 | Q&A buffer | **Reset for the next judge** when done | |
+| 4:20 | Q&A buffer, then **always Reset** | **Reset for the next judge** (top row, right) | Puts the tunnel back in Mode 0 with the baseline attacker and clears the screen, so the next judge starts at Act 1. Skipped in the dry run: the next judge would have started in Mode 2. |
 
-If there is time, **Act 3a** (morphing vs the original attacker) fits before 3b. Never switch acts while a visit runs (the buttons are greyed out until its final verdict).
+If there is time, **Act 3a** (morphing vs the original attacker) fits before 3b. Never switch acts while a visit runs (the buttons are greyed out until its final verdict). Click **one** Act button, then let the judge pick: every verdict comes from a pick. One mode switch sends too little traffic to be classified, but clicking through several acts in a row did once add up to a stray verdict with no ground truth in the dry run: ignore it, or Reset.
+
+A single UNKNOWN for a monitored site can happen live: sites change and stall. In the cold-start dry run, archive.org sometimes loaded a much lighter front page than in training (or kept loading for the full 30 s), and the observer honestly said UNKNOWN. Say so ("the site changed since we trained; the early guess still had it"), then let the judge pick another site. To check a judge favourite the night before: `make preflight SITE=<id>`.
 
 What to say about Mode 2 rests on Exp 3 LIVE, not on one pick: the set is identified by design (set-level accuracy reported), within the set the retrained attacker beats chance 1/K for sites whose traffic outgrows the template (bitbucket, github, ubuntu) and is near chance for others (python, codeberg, …). Never say "near chance inside a set" for the whole system.
 
@@ -59,7 +61,7 @@ Each rung was run in P11 with its preflight profile. Rungs B and C were run with
 |---|---|---|---|
 | **A′ Live, phone hotspot** (preferred) | normal | Mac on the hotspot; `make up`, `make console` | `make preflight` all PASS |
 | **A Live, venue Wi-Fi** | hotspot has no signal | Mac on the venue Wi-Fi; same commands | `make preflight` all PASS (the `egress` line proves internet through the tunnel) |
-| **B Replay in Docker** | no usable internet | `make up-offline` (starts the built image; a plain `make up` fails offline because the build asks the registry), `make console`. On the dashboard click an **Act** button while the source is Replay, or Source → pick `act1`/`act2`/`act3` → **Replay** | `make preflight PROFILE=replay` all PASS |
+| **B Replay in Docker** | no usable internet | `make up-offline` (starts the built image; a plain `make up` fails offline because the build asks the registry), `make console`. On the dashboard, Source → pick `act1`/`act2`/`act3` → **Replay** (the attacker follows that act: the defense-aware one for `act2`/`act3` if it is on, else the original), then the **Act** buttons switch playlist and attacker together | `make preflight PROFILE=replay` all PASS |
 | **C Replay, host only** | Docker broken | `make down` (if half up), then `make replay-host ACT=act1` (terminal 1) + `make console` (terminal 2). Act buttons switch the playlist and attacker | `make preflight PROFILE=host` all PASS. Health bar: tunnel client + exit "unreachable" (expected) |
 | **D Video** | laptop or projector failure | Play the backup video (§7) | — |
 
