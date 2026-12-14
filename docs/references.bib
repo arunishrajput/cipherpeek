@@ -1,0 +1,163 @@
+% CipherPeek references (task 10.6). Checked 2026-12-14 against primary sources: the arXiv API
+% (title, authors, journal_ref, comments), arXiv's own BibTeX export, the USENIX / NDSS paper
+% pages (citation_* metadata) and Crossref (DOIs, pages). docs/RESEARCH.md records what each
+% entry is used for and its verification status. Cite these exactly; never present a paper's
+% numbers as ours.
+
+% --- Core references --------------------------------------------------------------------------
+
+@misc{cui2026chameleon,
+  title         = {Chameleon: Robust Defense Against Tor Website Fingerprinting via Many-to-Many Traffic Morphing},
+  author        = {Cui, Yuwen and Wei, Kai and Shen, Kehan and Wang, Ning and Lu, Zhuo and Liu, Yao and Wang, Guangjing},
+  year          = {2026},
+  eprint        = {2608.20160},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CR},
+  url           = {https://arxiv.org/abs/2608.20160},
+  note          = {arXiv preprint; no venue confirmed}
+}
+
+@inproceedings{cebere2026http2,
+  title         = {Understanding the Privacy-Preserving Potential of {HTTP/2} Against Webpage Fingerprinting},
+  author        = {Cebere, Bogdan and Kumar, Prateek and Chatel, Sylvain and Lueks, Wouter and Rossow, Christian},
+  booktitle     = {Proceedings of the 2026 ACM SIGSAC Conference on Computer and Communications Security (CCS '26)},
+  year          = {2026},
+  pages         = {7073--7087},
+  doi           = {10.1145/3830454.3846538},
+  eprint        = {2609.05119},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CR},
+  url           = {https://arxiv.org/abs/2609.05119}
+}
+
+@inproceedings{khajavi2026lightening,
+  title         = {Lightening the Load: A Cluster-Based Framework for A Lower-Overhead, Provable Website Fingerprinting Defense},
+  author        = {Khajavi, Khashayar and Wang, Tao},
+  booktitle     = {Network and Distributed System Security Symposium (NDSS)},
+  year          = {2026},
+  eprint        = {2509.01046},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CR},
+  url           = {https://arxiv.org/abs/2509.01046}
+}
+
+@misc{deng2025beyond,
+  title         = {Beyond a Single Perspective: Towards a Realistic Evaluation of Website Fingerprinting Attacks},
+  author        = {Deng, Xinhao and Chen, Jingyou and Yu, Linxiao and Zhang, Yixiang and Gu, Zhongyi and Qiu, Changhao and Zhao, Xiyuan and Xu, Ke and Li, Qi},
+  year          = {2025},
+  eprint        = {2510.14283},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CR},
+  url           = {https://arxiv.org/abs/2510.14283}
+}
+
+@inproceedings{pulls2023maybenot,
+  title         = {Maybenot: A Framework for Traffic Analysis Defenses},
+  author        = {Pulls, Tobias and Witwer, Ethan},
+  booktitle     = {Proceedings of the 22nd Workshop on Privacy in the Electronic Society (WPES '23)},
+  year          = {2023},
+  pages         = {75--89},
+  doi           = {10.1145/3603216.3624953},
+  eprint        = {2304.09510},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CR},
+  url           = {https://arxiv.org/abs/2304.09510},
+  note          = {arXiv v2 (2024) describes version 2 of the framework}
+}
+
+@misc{mcdonald2025whisperleak,
+  title         = {Whisper Leak: a side-channel attack on Large Language Models},
+  author        = {McDonald, Geoff and Bar Or, Jonathan},
+  year          = {2025},
+  eprint        = {2511.03675},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CR},
+  url           = {https://arxiv.org/abs/2511.03675}
+}
+
+@inproceedings{li2026promptecho,
+  title         = {From Length to Content: {Token-Length} {Side-Channel} Attacks on {LLM} {API} Merged Outputs},
+  author        = {Li, Sijia and Cui, Tianyu and Chen, Miao and Lin, Xinjie and Gu, Zheyuan and Deng, Xinhao and Xu, Ke and Li, Qi},
+  booktitle     = {35th USENIX Security Symposium (USENIX Security 26)},
+  year          = {2026},
+  pages         = {2187--2206},
+  isbn          = {978-1-939133-58-8},
+  url           = {https://www.usenix.org/conference/usenixsecurity26/presentation/li-sijia},
+  note          = {The attack is named PromptEcho}
+}
+
+@misc{zhang2025netecho,
+  title         = {{NetEcho}: From Real-World Streaming Side-Channels to Full {LLM} Conversation Recovery},
+  author        = {Zhang, Zheng and Wu, Guanlong and Deng, Sen and Wang, Shuai and Zhang, Yinqian},
+  year          = {2025},
+  eprint        = {2510.25472},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CR},
+  url           = {https://arxiv.org/abs/2510.25472}
+}
+
+% --- Classic background -------------------------------------------------------------------------
+
+@inproceedings{wright2009morphing,
+  title         = {Traffic Morphing: An Efficient Defense Against Statistical Traffic Analysis},
+  author        = {Wright, Charles V. and Coull, Scott E. and Monrose, Fabian},
+  booktitle     = {Network and Distributed System Security Symposium (NDSS)},
+  year          = {2009}
+}
+
+@inproceedings{juarez2016wtfpad,
+  title         = {Toward an Efficient Website Fingerprinting Defense},
+  author        = {Juarez, Marc and Imani, Mohsen and Perry, Mike and Diaz, Claudia and Wright, Matthew},
+  booktitle     = {Computer Security -- ESORICS 2016},
+  series        = {Lecture Notes in Computer Science},
+  publisher     = {Springer},
+  year          = {2016},
+  pages         = {27--46},
+  doi           = {10.1007/978-3-319-45744-4_2},
+  eprint        = {1512.00524},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CR}
+}
+
+@inproceedings{hayes2016kfp,
+  title         = {k-fingerprinting: A Robust Scalable Website Fingerprinting Technique},
+  author        = {Hayes, Jamie and Danezis, George},
+  booktitle     = {25th USENIX Security Symposium (USENIX Security 16)},
+  year          = {2016},
+  pages         = {1187--1203}
+}
+
+@inproceedings{panchenko2016cumul,
+  title         = {Website Fingerprinting at Internet Scale},
+  author        = {Panchenko, Andriy and Lanze, Fabian and Zinnen, Andreas and Henze, Martin and Pennekamp, Jan and Wehrle, Klaus and Engel, Thomas},
+  booktitle     = {Network and Distributed System Security Symposium (NDSS)},
+  year          = {2016},
+  doi           = {10.14722/ndss.2016.23477}
+}
+
+@inproceedings{sirinam2018df,
+  title         = {Deep Fingerprinting: Undermining Website Fingerprinting Defenses with Deep Learning},
+  author        = {Sirinam, Payap and Imani, Mohsen and Juarez, Marc and Wright, Matthew},
+  booktitle     = {Proceedings of the 2018 ACM SIGSAC Conference on Computer and Communications Security (CCS '18)},
+  year          = {2018},
+  pages         = {1928--1943},
+  doi           = {10.1145/3243734.3243768}
+}
+
+@inproceedings{cai2014tamaraw,
+  title         = {A Systematic Approach to Developing and Evaluating Website Fingerprinting Defenses},
+  author        = {Cai, Xiang and Nithyanand, Rishab and Wang, Tao and Johnson, Rob and Goldberg, Ian},
+  booktitle     = {Proceedings of the 2014 ACM SIGSAC Conference on Computer and Communications Security (CCS '14)},
+  year          = {2014},
+  pages         = {227--238},
+  doi           = {10.1145/2660267.2660362},
+  note          = {Introduces Tamaraw}
+}
+
+@inproceedings{wang2017walkietalkie,
+  title         = {{Walkie-Talkie}: An Efficient Defense Against Passive Website Fingerprinting Attacks},
+  author        = {Wang, Tao and Goldberg, Ian},
+  booktitle     = {26th USENIX Security Symposium (USENIX Security 17)},
+  year          = {2017},
+  pages         = {1375--1390}
+}
