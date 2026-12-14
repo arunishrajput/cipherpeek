@@ -4,9 +4,9 @@
 > Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
 ## Current status
-- **Current phase:** none in progress. Phase 8 is ✅ (2026-12-14).
-- **Next action:** start **Phase 9 — Mode 2 live in the tunnel + Exp 3** (`docs/BUILD_PLAN.md` → "Phase 9"). The primary point is **K3-P2-D500-q1** (user's choice).
-- **Last updated:** 2026-12-14 (Phase 8 session)
+- **Current phase:** 🟡 **Phase 9 — Mode 2 live in the tunnel + Exp 3** (started 2026-12-14). Resume from the first unticked task in `docs/BUILD_PLAN.md` → "Phase 9".
+- **User decisions (P9 kickoff):** the primary Mode 2 dataset includes the 20 unmonitored sites × 5 rounds × 1 visit (as in Mode 1).
+- **Last updated:** 2026-12-14 (Phase 9 session)
 
 ## Phase tracker
 | Phase | Title | Status | Tag | Completed |
@@ -20,7 +20,7 @@
 | 6 | SOC dashboard | ✅ | `phase-06-done` | 2026-12-13 |
 | 7 | Shaping engine + Mode 1 + live switching + Exp 2 | ✅ | `phase-07-done` | 2026-12-14 |
 | 8 | Mode 2 design + offline simulator + templates | ✅ | `phase-08-done` | 2026-12-14 |
-| 9 | Mode 2 live + Exp 3 | ⬜ | — | — |
+| 9 | Mode 2 live + Exp 3 | 🟡 | — | — |
 | 10 | Evaluation harness + results write-up | ⬜ | — | — |
 | 11 | Demo hardening & delivery | ⬜ | — | — |
 | S1 | Stretch: 1D-CNN (Deep Fingerprinting) | ⬜ | — | — |
