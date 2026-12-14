@@ -181,7 +181,17 @@ def create_console_app(
         req: dict[str, Any] = {"kind": "replay", "playlist": body.playlist, "loop": body.loop}
         if body.speed is not None:
             req["speed"] = body.speed
-        return await forward(control.set_source(req))
+        # An act's playlist holds one mode's recorded traces: replayed against another mode's
+        # model they all read UNKNOWN (P11 dry run). The model follows the act, first.
+        acts = [a for a in demo.acts if a.playlist == body.playlist]
+        if not acts:
+            return await forward(control.set_source(req))
+        current = active_model() or {}
+        a = next((x for x in acts if x.attacker == current.get("attacker")), acts[0])
+        model_tag = attacker_mode_tag(a.attacker, a.mode_tag)
+        algo = current.get("algo") or demo.algo
+        model = await forward(control.set_model(model_tag, a.attacker, algo))
+        return {**await forward(control.set_source(req)), "model": model}
 
     @app.post("/api/act")
     async def act(body: ActBody) -> dict[str, Any]:

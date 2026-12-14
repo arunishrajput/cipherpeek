@@ -465,6 +465,48 @@ def test_replay_act_sets_the_model_then_plays_the_acts_playlist(tmp_path: Path) 
     assert b2 == {"kind": "replay", "playlist": a.playlist, "loop": False, "speed": 2.0}
 
 
+def active_models(hub: Hub, mode_tag: str, attacker: str, algo: str = "rf") -> None:
+    m = {"mode_tag": mode_tag, "attacker": attacker, "algo": algo, "loaded": True, "active": True}
+    hub.set_component("models", {"models": [m]}, None)
+
+
+@pytest.mark.parametrize(
+    ("active", "playlist", "act_attacker"),
+    [
+        ("aware", "act1", "baseline"),  # found in the P11 dry run: Act 1's traces vs Mode 1 aware
+        ("aware", "act2", "aware"),
+        ("baseline", "act2", "baseline"),
+        ("aware", "act3", "aware"),
+    ],
+)
+def test_source_replay_of_an_act_playlist_meets_that_acts_model(
+    tmp_path: Path, active: str, playlist: str, act_attacker: str
+) -> None:
+    # The Source control replays a playlist with whatever attacker is on. Replaying recorded
+    # traces of one mode against another mode's model reads UNKNOWN on every trace, so the
+    # model follows the playlist's act (the attacker kept where the act has it), then the source.
+    client, hub, stack, demo = act_env(tmp_path, client_mode=1)
+    m1 = next(a.mode_tag for a in demo.acts if a.mode == 1)
+    active_models(hub, m1 if active == "aware" else "m0", active, algo="xgb")
+    a = next(x for x in demo.acts if x.playlist == playlist and x.attacker == act_attacker)
+    r = client.post("/api/source", json={"kind": "replay", "playlist": playlist})
+    assert r.status_code == 200
+    (_m1, u1, b1), (_m2, u2, b2) = stack.requests
+    want_tag = "m0" if act_attacker == "baseline" else a.mode_tag
+    assert u1.endswith("/model")
+    assert b1 == {"mode_tag": want_tag, "attacker": act_attacker, "algo": "xgb"}  # algo kept
+    assert u2.endswith("/source") and b2["playlist"] == playlist
+    assert r.json()["model"]["mode_tag"] == want_tag
+
+
+def test_source_replay_of_another_playlist_keeps_the_model(tmp_path: Path) -> None:
+    client, hub, stack, _demo = act_env(tmp_path, source="replay", client_mode=None)
+    active_models(hub, "m0", "baseline")
+    r = client.post("/api/source", json={"kind": "replay", "playlist": "smoke"})
+    assert r.status_code == 200
+    assert [u.rsplit("/", 1)[1] for _m, u, _b in stack.requests] == ["source"]
+
+
 def test_act_and_reset_wait_for_a_running_visit(tmp_path: Path) -> None:
     client, hub, _stack, demo = act_env(tmp_path)
     hub.visit = {"visit_id": "v1", "stage": "launching"}
