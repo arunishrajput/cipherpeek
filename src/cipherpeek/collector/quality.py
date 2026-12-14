@@ -18,6 +18,11 @@ Rules run in a fixed order and the first failing one names the reason:
   too_small         fewer than min_packets packets or min_bytes_in downstream bytes
   cap_hit           max_trace_s / max_packets reached (only if cap_hit_policy is quarantine;
                     otherwise kept with the flag `cap_hit`)
+
+Set by the run, not by `judge` (P9): `offline` = the exit could not open the page's connection
+(net::ERR_SOCKS_CONNECTION_FAILED) and this Mac could not reach the site either: an internet
+outage, not the site's fault. Such an attempt does not use up its slot (`plan.slot_states`) or
+count toward blocking the site, and the run waits for the internet (`outage` in the config).
 """
 
 from dataclasses import dataclass, field
@@ -39,6 +44,7 @@ REASONS = (
     "cut_before_load",
     "too_small",
     "cap_hit",
+    "offline",
 )
 GOOD_AT_CLOSE = ("writing", "done")  # recorder states meaning "the page's trace already ended"
 

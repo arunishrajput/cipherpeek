@@ -23,10 +23,18 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 from cipherpeek.collector import index
-from cipherpeek.collector.apis import Apis, InfraError, ModeMismatch
+from cipherpeek.collector.apis import Apis, InfraError, ModeMismatch, reachable, wait_online
 from cipherpeek.collector.browser import Launcher
 from cipherpeek.collector.config import CollectorConfig, Site, SitesConfig, collector_version
-from cipherpeek.collector.plan import Slot, pending, plan, round_id, round_number, slot_states
+from cipherpeek.collector.plan import (
+    OFFLINE,
+    Slot,
+    pending,
+    plan,
+    round_id,
+    round_number,
+    slot_states,
+)
 from cipherpeek.collector.quality import Verdict, judge
 from cipherpeek.collector.visit import (
     Segmenter,
@@ -37,6 +45,9 @@ from cipherpeek.collector.visit import (
 )
 
 log = logging.getLogger("cipherpeek.collect")
+# The exit could not open the page's connection at all (P9 outage check, `outage` in the config).
+OFFLINE_NAV_ERRORS = frozenset({"net::ERR_SOCKS_CONNECTION_FAILED"})
+
 # DATASET §8. pilot-m0: the P3 pilot, kept apart. parity-m0: the P5 headed-vs-headless parity
 # check (ADR-011), kind `parity`, never trained on. m1-<cfg>: Mode 1 with the parameter set whose
 # config id is <cfg> (P7); a pilot-m1-<cfg> run is kept apart the same way. m2-<cfg>: Mode 2 at the
@@ -223,6 +234,14 @@ def execute(
                 ensure_mode(s.apis, *s.target)
             continue
         verdict = judge(outcome.observation(s.seg.idle_gap_s), q, cfg.visit.launch_tolerance_s)
+        o = cfg.outage
+        offline = (
+            not verdict.ok
+            and outcome.nav_error in OFFLINE_NAV_ERRORS
+            and not reachable(site.host, o.probe_port, o.probe_timeout_s)
+        )
+        if offline:  # an internet outage, not the site: the attempt is kept, but doesn't count
+            verdict = Verdict("quarantined", OFFLINE, verdict.flags)
         place_trace(s.data, outcome, verdict.ok)
         record(slot, attempt, outcome, verdict)
         attempts[slot.key] = attempt
@@ -232,6 +251,13 @@ def execute(
         if verdict.ok:
             summary.ok += 1
             streak[site.id] = 0
+        elif offline:
+            summary.quarantined[OFFLINE] += 1
+            limits[slot.key] += 1  # this attempt doesn't use up the slot
+            queue.appendleft(slot)
+            log.warning("offline: %s is unreachable from this Mac too; waiting", site.id)
+            wait_online(site.host, o.probe_port, o.probe_timeout_s, o.poll_s, o.wait_max_s)
+            log.info("online again")
         else:
             summary.quarantined[verdict.reason] += 1
             streak[site.id] += 1

@@ -78,6 +78,8 @@ Rules run in this order; the first failing one names the reason. Thresholds live
 
 Each slot gets up to `max_retries` (2) retries. Quarantine reasons are counted in the dataset report. Sites with high quarantine rates are flagged for replacement; the probe (task 3.2) applies the same rules with no retries.
 
+- **`offline` (P9):** set by the run, not by the quality rules. When the exit could not open the page's connection (`net::ERR_SOCKS_CONNECTION_FAILED`) and this Mac can't reach the site either (a TCP connect to port 443, no request sent), the attempt is an internet outage. It is recorded (`reject_reason: offline`), but it doesn't use up the slot or count toward blocking the site, and the run waits for the internet (`configs/collector.yaml` → `outage`, not part of `collector_version`). Added after an outage on 2026-12-14 (≈13:42–15:03 IST) failed every visit of the primary Mode 2 run; those 271 earlier lines keep their original reason `nav_error`.
+
 ## 6. Leak verification (FR-C6, brief §6.3) — final (P3, `cipherpeek.collector.leakcheck`)
 `cipherpeek collect leakcheck` runs the shared launcher with `--log-net-log=<tmp> --net-log-capture-mode=Default`, first on an **idle** browser (no navigation, `leakcheck.idle_s`), then for one visit per site (`load` + `leakcheck.dwell_s`). It parses each net-log and asserts:
 - every TCP connect (`TCP_CONNECT_ATTEMPT`) goes to `127.0.0.1:1080` (SOCKS): no direct sockets;

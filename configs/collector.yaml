@@ -9,6 +9,12 @@ endpoints:                       # tests/unit/test_collector_config.py keeps the
   exit_api: http://127.0.0.1:7003        # tunnel.yaml exit.stats_port (shaping delay, P7)
   http_timeout_s: 5
 
+outage:                          # P9: an internet outage is not the site's fault (not in collector_version)
+  probe_port: 443                # after net::ERR_SOCKS_CONNECTION_FAILED: TCP connect to the site from this Mac
+  probe_timeout_s: 5             #   (no request is sent); if that fails too, the attempt is "offline":
+  poll_s: 15                     #   it doesn't use up the slot or count toward blocking the site, and the
+  wait_max_s: 3600               #   run waits for the internet (then stops; collect_resilient.sh re-runs it)
+
 browser:                         # the ONE launcher shared by collection and the demo (ADR-011)
   channel: chromium              # full Chromium, new headless mode (not the headless shell)
   headless: true                 # collection; the demo launcher passes headless=false

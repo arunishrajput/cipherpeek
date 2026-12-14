@@ -67,10 +67,14 @@ def plan(
     return [slot for n in rounds for slot in plan_round(sites, n, visits, unmonitored_visits, seed)]
 
 
+OFFLINE = "offline"  # quality.REASONS: an attempt lost to an internet outage (P9)
+
+
 def slot_states(records: Iterable[IndexRecord], env: str, mode_tag: str) -> dict[tuple, SlotState]:
+    """OK-or-not and attempts per slot. Attempts lost to an outage (`offline`) don't count."""
     states: dict[tuple, SlotState] = {}
     for r in records:
-        if r.env != env or r.mode_tag != mode_tag:
+        if r.env != env or r.mode_tag != mode_tag or r.reject_reason == OFFLINE:
             continue
         key = (r.round_id, r.site_id, r.slot)
         prev = states.get(key, SlotState(False, 0))

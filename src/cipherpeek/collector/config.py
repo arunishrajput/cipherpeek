@@ -103,8 +103,19 @@ class LeakcheckConfig(StrictModel):
     capture_mode: Literal["Default", "IncludeSensitive", "Everything"]
 
 
+class OutageConfig(StrictModel):
+    """P9: the host's internet went away (the exit can't open any connection). Not part of
+    collector_version: it only decides when to wait, never how a visit is done or judged."""
+
+    probe_port: int = Field(ge=1, le=65535)  # TCP connect to the site's host from this Mac
+    probe_timeout_s: float = Field(gt=0)
+    poll_s: float = Field(gt=0)
+    wait_max_s: float = Field(gt=0)  # then the run stops (collect_resilient.sh re-runs it)
+
+
 class CollectorConfig(StrictModel):
     endpoints: Endpoints
+    outage: OutageConfig
     browser: BrowserConfig
     visit: VisitConfig
     quality: QualityConfig

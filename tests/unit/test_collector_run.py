@@ -200,3 +200,41 @@ def test_parity_runs_label_every_line_and_record_the_browser_mode(tmp_path: Path
     assert all(r.headless is False and r.mode == 0 for r in recs)
     assert {r.site_id for r in recs} == {x.id for x in site_cfg().by_kind("monitored")}
     assert not index.select(recs, mode_tag="m0")
+
+
+def test_an_outage_neither_uses_up_slots_nor_blocks_sites(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """P9: net::ERR_SOCKS_CONNECTION_FAILED while this Mac can't reach the site either is an
+    outage: the attempt is recorded as `offline`, the run waits for the internet, the slot is
+    retried without losing an attempt, and the site is never blocked."""
+    import dataclasses
+
+    from cipherpeek.collector.plan import slot_states
+
+    online = {"up": False}
+    waits: list[str] = []
+    monkeypatch.setattr(run, "reachable", lambda host, port, timeout: online["up"])
+
+    def wait(host, port, timeout, poll, max_s) -> None:
+        waits.append(host)
+        online["up"] = len(waits) >= 8  # the internet comes back after 8 outage attempts
+
+    monkeypatch.setattr(run, "wait_online", wait)
+
+    class OutageVisit(FakeVisit):
+        def __call__(self, *a):
+            o = super().__call__(*a)
+            if not online["up"]:
+                return dataclasses.replace(o, nav_error="net::ERR_SOCKS_CONNECTION_FAILED")
+            return o
+
+    s = session(site_cfg(), tmp_path)
+    res = run.collect_run(s, "home-wifi", "m0", [1], 1, 1, visit=OutageVisit({}))
+    assert len(waits) == 8 and not res.blocked and not res.exhausted
+    recs = index.read(index.index_path(tmp_path))
+    offline = [r for r in recs if r.reject_reason == "offline"]
+    assert len(offline) == 8 and all(r.status == "quarantined" for r in offline)
+    states = slot_states(recs, "home-wifi", "m0")
+    assert all(st.ok for st in states.values())
+    assert all(st.attempts == 1 for st in states.values())  # outage attempts don't count

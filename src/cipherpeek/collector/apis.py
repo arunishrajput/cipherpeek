@@ -6,6 +6,7 @@ with an opaque trace id and a label-free path, read the result. No label ever cr
 §5.6).
 """
 
+import socket
 import time
 from typing import Any
 
@@ -18,6 +19,24 @@ TUNNEL_COUNTERS = (
     *(f"{d}_{k}" for d in ("up", "down") for k in ("real", "wire")),
     *(f"{d}_{k}" for d in ("up", "down") for k in ("pad", "dummy")),  # P7: padding, PAD frames
 )
+
+
+def reachable(host: str, port: int, timeout_s: float) -> bool:
+    """Can this Mac open a TCP connection to host:port? (P9 outage check: no request is sent.)"""
+    try:
+        with socket.create_connection((host, port), timeout=timeout_s):
+            return True
+    except OSError:
+        return False
+
+
+def wait_online(host: str, port: int, timeout_s: float, poll_s: float, max_s: float) -> None:
+    """Wait until `host` is reachable again; InfraError after `max_s` (the run then stops)."""
+    deadline = time.monotonic() + max_s
+    while not reachable(host, port, timeout_s):
+        if time.monotonic() >= deadline:
+            raise InfraError(f"no internet for {max_s:.0f}s (this Mac can't reach the sites)")
+        time.sleep(poll_s)
 
 
 class InfraError(RuntimeError):
