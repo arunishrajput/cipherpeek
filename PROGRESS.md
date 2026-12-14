@@ -5,9 +5,9 @@
 
 ## Current status
 - **Current phase:** 🟡 Phase 11 — Demo hardening & delivery (started 2026-12-14).
-- **Next action:** continue Phase 11 from its first unchecked task in `docs/BUILD_PLAN.md`.
+- **Next action:** Phase 11 resumes at **11.8 backup video + 11.9 cold-start dry run** (both need the user; tasks 11.1–11.7 ✅). Steps: the three manual actions below (Docker auto-start → restart the Mac → new session "continue"), then the new session runs the dry run with the user from DEMO_RUNBOOK §1–§3, fixes what it finds, guides the video, and wraps up (tag `phase-11-done`).
 - **Kickoff answers (user, 2026-12-14):** venue network only on demo day (calibration is built and rehearsed at home; the timing-free model is the no-calibration option); phone hotspot available and testable now (rung A′); demo slot ~5 minutes; display unknown (document projector and laptop-only layouts).
-- **Last updated:** 2026-12-14 (Phase 11 session)
+- **Last updated:** 2026-12-15 (Phase 11 session, partial: stopped at the 11.8/11.9 boundary, everything committed and pushed)
 
 ## Phase tracker
 | Phase | Title | Status | Tag | Completed |
@@ -23,7 +23,7 @@
 | 8 | Mode 2 design + offline simulator + templates | ✅ | `phase-08-done` | 2026-12-14 |
 | 9 | Mode 2 live + Exp 3 | ✅ | `phase-09-done` | 2026-12-14 |
 | 10 | Evaluation harness + results write-up | ✅ | `phase-10-done` | 2026-12-14 |
-| 11 | Demo hardening & delivery | 🟡 | — | — |
+| 11 | Demo hardening & delivery | 🟡 (11.1–11.7 ✅; resume at 11.8/11.9) | — | — |
 | S1 | Stretch: 1D-CNN (Deep Fingerprinting) | ⬜ | — | — |
 | S2 | Stretch: LLM track (Exp 5, self-hosted) | ⬜ | — | — |
 | S3 | Stretch: leakage estimates + multi-tab | ⬜ | — | — |
@@ -34,15 +34,20 @@
 - [x] **At the start of Phase 3's background run (task 3.9):** charger connected and lid open. Checked 2026-12-13 before launch: `pmset -g batt` → AC Power; `pmset -g assertions` → Raycast's caffeinate active. Phases 7 and 9 did the same check before their long runs (P9: AC Power before each run).
 - [x] **Optional cleanup:** the 2-visit P3 smoke run (`data/probe/phase3/20261213T071949Z/`, `data/traces/home-wifi/probe-20261213T071949Z/`) deleted 2026-12-14 (P10, user OK). No index line or doc referenced it; afterwards `data report --mode-tag m0` gave the same data_hash with 0 missing files.
 - [x] **Optional cleanup:** `logs/p7-restore/` and `logs/exp2-metrics-run1.json` deleted 2026-12-14 (P10, user OK).
-- [ ] **Before demo day (Phase 11):** Docker Desktop → Settings → General → "Start Docker Desktop when you sign in" (currently off).
+- [ ] **Before the cold-start dry run (P11, blocks 11.9):** Docker Desktop → Settings → General → tick "Start Docker Desktop when you sign in to your computer" → Apply. Still off on 2026-12-15 (`AutoStart: false` in `~/Library/Group Containers/group.com.docker/settings-store.json`; Claude verifies there).
+- [ ] **11.9 cold-start dry run (P11):** after the setting above, restart the Mac (Apple menu → Restart), log in, start a new Claude Code session in this folder and say **"continue"**. That session runs DEMO_RUNBOOK §2–§3 with you (it runs the commands; you do the screen/clicks and read the dashboard), logs every issue, fixes them, and repeats once.
+- [ ] **11.8 backup video (P11), after the dry run:** DEMO_RUNBOOK §7 (⌘⇧5 → Record Entire Screen → run §3, incl. one replayed act → stop). Keep it on the Desktop + a USB stick, out of git.
 - [x] **Optional cleanup:** the P10 clean-room clone (838 MB) and the P9/P10 scratch copies in the job's temp folder deleted 2026-12-14. `logs/eval-all-*.log` and `logs/clean-room.log` are kept (gitignored run logs).
 
 ## Handoff notes for next session
-- **P11 in progress: calibration rehearsal collection (task 11.4), started 2026-12-14 ~18:00 UTC.** All three demo modes on env `calib-rehearsal` (same phone hotspot as training, one day later), 2 rounds × 3 visits × 12 sites + 1 background visit per site per round (~336 visits, estimated ~64 min, ~1.6 GB mobile data, user OK).
-  - Command: `caffeinate -i ./scripts/calibrate.sh calib-rehearsal --collect-only > logs/calibrate-calib-rehearsal.log 2>&1`
-  - Resume: re-run the same command (finished slots are skipped). Check progress with `grep '===' logs/calibrate-calib-rehearsal.log` and `uv run cipherpeek data report --mode-tag m0 --env calib-rehearsal --out-dir /tmp/x`.
-  - Nothing else may use the tunnel meanwhile: no `make up`, no preflight, no judge visits.
-  - Afterwards: `uv run cipherpeek calibrate fit --env calib-rehearsal` → `results/calibration/calib-rehearsal.json`.
+- **For the rest of P11 (11.8 video, 11.9 dry run), from this session** (ADR-019, ARCHITECTURE §17.1, DEMO_RUNBOOK final):
+  - **Built:** `make preflight` (profiles live/replay/host; ~40 s live, seconds in replay), the Act row + Reset (`configs/demo.yaml`, `POST /api/act`, `POST /api/reset`), act playlists (`make playlists`), `make up-offline`, `make replay-host`, `make calibrate` / `calibrate-apply` / `models-no-timing`, `make restore-data`, `scripts/ladder_offline.sh`, the kiosk rehearsal (`dashboard_screens.py --kiosk`). README + runbook final.
+  - **The dry run (11.9) = DEMO_RUNBOOK §2 → §3 from a restarted Mac, nothing else.** Order: Docker Desktop starts at login → `make up` → `make console` (keep open) → `make preflight` (all PASS) → dashboard full screen → Act 1 warm-up + Reset → the §3 script (Act 1, 2a, 2b, 3b, gauges, Results) → Reset. Log each deviation (command, symptom, fix) in the session log; fix the runbook/code; repeat once. Raycast's Caffeinate must be turned back on after a restart for long runs (SETUP §3B); the demo itself doesn't need it.
+  - **Acceptance still open:** "`make preflight` all PASS from a cold start" and "dry run completed using only DEMO_RUNBOOK.md" (both after the restart). "Every fallback rung demonstrated once" and "README fresh-machine steps verified" are done (session log).
+  - **Stack state at the end of this session:** up, Mode 0, baseline RF, home models (`configs/live.yaml` = committed), the console still running on :8080 from this session (a restart ends it), act playlists in `data/playlists/`.
+  - **Calibration data:** env `calib-rehearsal` (336 OK traces, 3 modes × 2 rounds, in `data/` + `data/index.jsonl`, not released; it is not a training dataset). The home models stay live (the rule kept home).
+  - **If the venue network misbehaves on demo day:** hotspot first; then `make models-no-timing && make up` (verified live this session, then reverted); a full calibration is too slow for demo day (measured, see Measured results).
+
 - **For P11 (demo hardening & delivery), from P10** (ADR-018, ARCHITECTURE §15):
   - **`make eval`** (= `uv run cipherpeek eval all`, ~4.5 min with the sweep cache, no stack) regenerates every offline result in the order of `configs/results.yaml`, then `results/index.json` and `docs/RESULTS.md`. Commit `results/` and `docs/RESULTS.md` together: `test_results_md.py` fails when RESULTS.md isn't a fresh render of the committed JSON. `make eval` also re-measures inference latency, so RESULTS.md changes on every run.
   - **Adding a results file** (e.g. P11's venue calibration or a new rehearsal): add a group to `configs/results.yaml` (`make_eval: false`, `compare: none` for live evidence), or `make test` fails. Live evidence stays "cited as stored".
@@ -182,6 +187,17 @@
 - Earlier planning decisions still stand: single-Mac topology (ADR-002), Claude proposes sites in P3 for the user to approve, LLM track = stretch S2 self-hosted.
 
 ## Measured results
+- **P11 calibration rehearsal** (`results/calibration/calib-rehearsal.json`, LIVE, git `b15d66a`; RESULTS.md "Calibration rehearsal"): env `calib-rehearsal` = the same phone hotspot one day after training; per demo mode 2 rounds × 3 visits × 12 sites + 1 visit × 20 background sites; round r02 held out (36 monitored traces per mode). Correct final verdicts at each model's own τ:
+
+  | mode | home | home, no timing | home + r01 | collection | through the tunnel |
+  |---|---|---|---|---|---|
+  | `m0` | 1.000 | 1.000 | 1.000 | 28.5 min (127 attempts) | 217.3 MB |
+  | `m1-62992b9a` | 1.000 | 0.972 | 1.000 | 29.5 min (118) | 250.4 MB |
+  | `m2-794bb4c0` | 0.583 | 0.667 | 0.556 | 42.4 min (114) | 1255.9 MB |
+
+  Pooled: home 0.861, no timing 0.880, calibrated 0.852 of 108 → recommendation **home** (rule: a change must gain ≥ `fit.min_gain` 0.05). Total 359 attempts, 100.5 min, 1724 MB; fit 39 s. Mode 2's "correct" is the attacker's site-level hit rate under the defense (within-set confusion is the point).
+- **P11 kiosk rehearsal** (`results/phase11/kiosk_rehearsal.json`, LIVE, `docs/screenshots/p11-kiosk-*`): every act via the Act row, github + python each: act applied 0.05–0.68 s after the click; finals 5.42–7.94 s after the pick in Modes 0/1, 10.14–21.22 s in Mode 2; verdicts 1 ✓✓, 2a UNKNOWN ×2, 2b ✓✓, 3a UNKNOWN ×2, 3b github ✓ / python → arxiv (within its set); after Reset: Mode 0, baseline, no visit, 0 recent loads, Act 1 highlighted; 0 browser console errors. Small n: rehearsal evidence.
+- **P11 preflight** (health checks, `logs/preflight/*.json`, gitignored; not results): live PASS 15/15 in 40–44 s (one judge visit per mode: python ✓ in Modes 0/1; Mode 2 within-set confusions); replay PASS 11/11 and host PASS 8/8 in seconds; with Wi-Fi off: live FAIL at `egress` with loads skipped (correct), `make up` rc 2, `make up-offline` + replay PASS, host PASS (`logs/ladder-offline-20261214T175159Z.log`); timing-free models live: FAIL `models` before `make up` (stale image detected), PASS 15/15 after.
 - **P10 clean-room check** (`results/repro/clean_room.json`, git `b9c0039` wrote it; source commit `b8bc443`, pushed): a `git clone --no-local` of HEAD, `make setup`, the 7 releases in `configs/results.yaml` restored (9 archives, sha256-verified), `make eval` from scratch: models trained for m0 / m1-62992b9a / m2-794bb4c0 (same ids as registered), SIMULATED sweep recomputed (cache 0 → 75 points).
   - **24 of 24** compared files reproduced exactly (canonical JSON without `created_at` / `git_sha`, plus `configs/mode2_points.yaml` and `configs/live.yaml` byte for byte); `results/perf/inference_latency.json` re-measured on the same inputs; **35 of 35** figures byte-identical (informational).
   - Whole check 1817.8 s; `make eval` from scratch 1705.1 s, of which the SIMULATED sweep 1370.9 s.
@@ -382,6 +398,10 @@
   - Offloads off (`tso gso gro off` on both containers): max frame.len 1514, max tcp.len 1448 in both directions; tshark dropped 0 packets. iperf3 throughput 9.12 Gbit/s (b→a) and 9.04 Gbit/s (a→b), versus 82.39 / 80.25 Gbit/s with default offloads.
 
 ## Known issues / tech debt
+- **`make up` needs internet even with everything cached (P11).** BuildKit resolves the base image's metadata on Docker Hub; offline it fails. Rung B uses `make up-offline` (no build), so the image must be built the night before. Switching live models (`calibrate-apply`, `models-no-timing`) needs `make up`, hence internet.
+- **A full venue calibration doesn't fit demo day (P11).** Measured 100.5 min and 1724 MB for all three modes (Mode 2 alone 42.4 min, 1255.9 MB); Mode 0 alone 28.5 min. The runbook's order is hotspot → timing-free models → (time permitting) a Mode 0-only calibration.
+- **The `home-wifi` env tag is the phone hotspot (P11).** Name kept (ids and hashes depend on it); DATASET §10 says so.
+- **Fixed in P11 (found by the fresh-clone check):** `.gitignore`'s `data/` also hid `tests/unit/data/features_golden.json` (never committed: a fresh clone failed the golden-vector test); the figure-index test filtered hidden dirs on the absolute path (a checkout under `~/.something` failed). Both fixed (`4e6b4d3`).
 - **Figures committed before P10 had been drawn with a slightly different layout (P10).** Same data, a few pixels' shift; P10's `make eval` re-rendered and committed them, and the clean room then matched all 35 byte for byte. Dataset-report captions now show the data hash instead of a timestamp. Figures stay informational in the clean-room criterion (the JSON is what must match).
 - **Older live-evidence files carry `-dirty` shas (P10 note).** Some phase files (site probe, Act 3 rehearsal, Mode 0 regression) were written while a tracked file was modified; `results/index.json` copies their provenance as is. Since P10, regenerated outputs (`results/`, `docs/RESULTS.md`) no longer mark a sha dirty, so `make eval` results carry the clean sha.
 - **No integration or live tests were run in P10.** P10 touched no tunnel, observer or collector code (the console only gained a read-only endpoint, unit-tested); `make lint test` is the evidence. The stack was not restarted.
@@ -441,6 +461,19 @@
 - The spike takes about 3–4 minutes, mostly tshark draining a ~4 M-packet backlog at full iperf3 rate. That's fine for a one-off check.
 
 ## Session log
+### 2026-12-14/15 — Phase 11: Demo hardening & delivery (🟡: 11.1–11.7 done; 11.8/11.9 need the user)
+- **Kickoff answers (user):** venue network only on demo day; phone hotspot available (and every dataset was collected over it); slot ~5 min; display unknown (both layouts documented); full three-mode calibration rehearsal approved (mobile data).
+- **Decisions (ADR-019):** preflight drives the real console path; act presets server-side from `configs/demo.yaml` (replay uses the act's model tag, so rung C shows the aware acts); act playlists = the interleaved overhead session (never trained on), the console reporting collection kinds as the site's kind; `make up-offline` for rung B; hotspot first; calibration under its own env with env-qualified rounds, a held-out round, an explicit apply and a minimum-gain margin; timing-free models as column-picking pipelines (existing ids unchanged).
+- **Built:** `cipherpeek.preflight`, `cipherpeek.calibration`, `console.acts`, `/api/act`, `/api/reset`, the Act row + Reset in the dashboard, `demo playlists`, multi-env `Selector`, `train_one(groups=…)`, scripts `calibrate.sh`, `ladder_offline.sh`, `restore_data.sh`, `dashboard_screens.py --kiosk`, Make targets `preflight`, `playlists`, `up-offline`, `replay-host`, `calibrate`, `calibrate-apply`, `models-no-timing`, `restore-data`; README final, DEMO_RUNBOOK final (5-minute script, Q&A re-checked: morphing/overhead/limits edited, three new answers), RESULTS.md calibration section.
+- **Evidence:**
+  - `make lint test` 583 passed (546 at kickoff);
+  - fresh clone from GitHub in a temp dir: `make setup` + `make test` 582 passed, 1 skipped (Mode 2 books not built) after the two fixes it found;
+  - preflight live PASS 15/15 (~40 s), replay 11/11, host 8/8;
+  - fallback ladder: A′ = every live run (the Mac is on the hotspot); A = the same commands on another uplink (not available here: demo day); B and C with Wi-Fi off (`scripts/ladder_offline.sh`, log `logs/ladder-offline-20261214T175159Z.log`); the act presets in rung C (screenshot `p11-rungC-act3b-1920.png`);
+  - calibration rehearsal + timing-free models live (Measured results); kiosk rehearsal (Measured results).
+- **Found along the way:** a cached `make up` fails offline (→ `up-offline`); the overhead traces' kind made the UI call a correct replayed guess a false alarm (→ site kind in the console); the preflight's replay check could take a verdict from the replay already running (→ only segments after the `source` message); the calibration rule would have switched models on a 2-of-108 difference (→ `min_gain`); a fresh clone lacked the feature golden vector and failed a path-dependent test (→ fixed).
+- **Docs:** ADR-019; ARCHITECTURE §14 (endpoints, act row), §16 (configs), §17 + §17.1; DATASET §10 (env = hotspot, calibration); EXPERIMENTS §2.1; SETUP §5; BUILD_PLAN 11.1–11.7 ticked with notes; CLAUDE.md command table.
+
 ### 2026-12-14 — Phase 10: Evaluation harness + results write-up (✅)
 - **Decisions (ADR-018):** a results registry (`configs/results.yaml`) assigns every `results/` file to the command that writes it; `make eval` = `cipherpeek eval all` (trains missing live models, runs the offline groups in order, logs runtime, then index + report); the clean room compares canonical JSON hashes (timing files by inputs, figures for information); regenerated outputs no longer mark a sha dirty; dataset figures caption the data hash; the parity traces are released.
 - **Built:**

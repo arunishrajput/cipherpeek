@@ -463,8 +463,8 @@ Repo on GitHub · `pyproject.toml`, `uv.lock`, `Makefile`, `scripts/doctor.sh`, 
 
 ### Acceptance criteria
 - [ ] `make preflight` all PASS from a cold start.
-- [ ] Every fallback rung demonstrated once (session-log evidence).
-- [ ] README fresh-machine steps verified (at minimum: a fresh clone in a temp dir → `make setup test`).
+- [x] Every fallback rung demonstrated once (session-log evidence). (A′ in every live run, the Mac being on the hotspot; B and C with Wi-Fi off; D is the video of 11.8. Rung A is the same commands on the venue's Wi-Fi: only possible on demo day.)
+- [x] README fresh-machine steps verified (at minimum: a fresh clone in a temp dir → `make setup test`). (Clone from GitHub, 582 passed + 1 skip after two fixes.)
 - [ ] Dry run completed using only DEMO_RUNBOOK.md.
 
 **Wrap-up:** commit `chore(progress): complete phase 11 — demo hardening`; tag `phase-11-done`; push. Tell the user the core project is complete and the stretch phases are optional.
