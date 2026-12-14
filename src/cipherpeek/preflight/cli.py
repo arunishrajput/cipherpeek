@@ -379,18 +379,8 @@ class Preflight:
 
     async def replay_check(self, feed: Feed, http: httpx.AsyncClient) -> C.Check:
         pl = self.cfg.playlists
-        truths: dict[int, str] = {}
-        got: dict[str, Any] = {}
-
-        def watch(msg: dict[str, Any]) -> None:
-            if msg.get("source") != "replay":
-                return
-            if msg.get("type") == "truth":
-                truths[int(msg["seg_id"])] = str(msg.get("label"))
-            elif msg.get("type") == "prediction" and msg.get("stage") == "final":
-                got.setdefault("pred", msg)
-
-        feed.watchers.append(watch)
+        watch = C.ReplayWatch()
+        feed.watchers.append(watch.feed)
         t0 = time.monotonic()
         try:
             r = await http.post(
@@ -398,15 +388,15 @@ class Preflight:
             )
             if r.status_code != 200:
                 return C.failed("replay", f"replay refused: HTTP {r.status_code} {r.text[:160]}")
-            await feed.until(lambda: "pred" in got, pl.timeout_s)
+            await feed.until(lambda: watch.pred is not None, pl.timeout_s)
         finally:
-            feed.watchers.remove(watch)
-        pred = got.get("pred")
+            feed.watchers.remove(watch.feed)
+        pred = watch.pred
         if pred is None:
             return C.failed("replay", f"no replayed final verdict within {pl.timeout_s:g} s")
         detail = (
             f"{pl.check} ×{pl.speed:g}: REPLAY final "
-            f"{C.describe_prediction(pred, truths.get(int(pred['seg_id'])))} after "
+            f"{C.describe_prediction(pred, watch.truth())} after "
             f"{time.monotonic() - t0:.1f} s ({pred.get('mode_tag')}/{pred.get('attacker')})"
         )
         if self.profile == "replay":  # rung B: leave the observer on live capture again

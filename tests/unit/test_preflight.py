@@ -237,3 +237,20 @@ def test_summary() -> None:
     assert C.summary([p]) == (True, "PASS")
     assert C.summary([p, w]) == (True, "PASS with warnings: b")
     assert C.summary([p, w, f])[0] is False
+
+
+def test_replay_watch_ignores_the_previous_replay() -> None:
+    w = C.ReplayWatch()
+    seg = {"type": "segment_start", "source": "replay"}
+    w.feed({**seg, "seg_id": 3})  # the old replay, before the switch
+    w.feed(pred(3, source="replay"))
+    assert w.pred is None
+    w.feed({"type": "source", "source": "replay", "kind": "replay"})
+    w.feed(pred(3, source="replay"))  # the old replay's open segment, finished by the switch
+    assert w.pred is None
+    w.feed({**seg, "seg_id": 4})
+    w.feed({"type": "truth", "source": "replay", "seg_id": 4, "label": "github"})
+    w.feed(pred(4, "github", stage="early", source="replay"))
+    assert w.pred is None
+    w.feed(pred(4, "github", source="replay"))
+    assert w.pred["seg_id"] == 4 and w.truth() == "github"

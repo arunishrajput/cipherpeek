@@ -256,6 +256,37 @@ class VisitWatch:
         return next((self.finals[s] for s in self.segs if s in self.finals), None)
 
 
+@dataclass
+class ReplayWatch:
+    """The first replayed page's final verdict after a source switch. The observer publishes a
+    `source` message before the new replay's first packet, so anything earlier (an old replay
+    still finishing) is ignored."""
+
+    armed: bool = False
+    started: set[int] = field(default_factory=set)
+    truths: dict[int, str] = field(default_factory=dict)
+    pred: dict[str, Any] | None = None
+
+    def feed(self, msg: dict[str, Any]) -> None:
+        kind = msg.get("type")
+        if kind == "source":
+            self.armed = msg.get("kind") == "replay"
+            self.started.clear()
+            return
+        if not self.armed or msg.get("source") != "replay":
+            return
+        seg = msg.get("seg_id")
+        if kind == "segment_start":
+            self.started.add(int(seg))
+        elif kind == "truth":
+            self.truths[int(seg)] = str(msg.get("label"))
+        elif kind == "prediction" and msg.get("stage") == "final" and int(seg) in self.started:
+            self.pred = self.pred or msg
+
+    def truth(self) -> str | None:
+        return None if self.pred is None else self.truths.get(int(self.pred["seg_id"]))
+
+
 def describe_prediction(pred: dict[str, Any], truth: str | None) -> str:
     """'python 93 % ✓' / 'UNKNOWN (truth python)': operator-side wording, live check only."""
     top = (pred.get("top3") or [{}])[0]

@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup lint fmt test test-int test-live doctor clean certs dirs up down logs ps rebuild web web-dev console eval preflight playlists
+.PHONY: help setup lint fmt test test-int test-live doctor clean certs dirs up up-offline down logs ps rebuild web web-dev console eval preflight playlists replay-host
 
 COMPOSE = docker compose -f deploy/compose.yaml
 # Include the `test` profile (origin) so down/ps/logs see every service.
@@ -46,6 +46,9 @@ certs: ## Create the exit TLS cert + pinned fingerprint in certs/ (keeps existin
 up: certs dirs ## Build (cached) and start client, exit + observer; returns once all are healthy
 	$(COMPOSE) up -d --build --wait
 
+up-offline: certs dirs ## Rung B without internet: start the already-built image (no build, no registry)
+	$(COMPOSE) up -d --no-build --wait
+
 down: ## Stop and remove the stack's containers and networks
 	$(COMPOSE_ALL) down --remove-orphans
 
@@ -73,6 +76,9 @@ preflight: ## Is the demo ready? PASS/FAIL per check (PROFILE=live|replay|host, 
 
 playlists: ## Write the act replay playlists (configs/demo.yaml) into data/playlists/
 	uv run cipherpeek demo playlists
+
+replay-host: ## Rung C: host-only observer replaying an act playlist, no Docker (ACT=act1|act2|act3)
+	uv run cipherpeek observer serve --source replay --playlist data/playlists/$(or $(ACT),act1).json
 
 doctor: ## Check the toolchain and Docker health
 	@./scripts/doctor.sh
