@@ -38,6 +38,11 @@
 - [x] **Optional cleanup:** the P10 clean-room clone (838 MB) and the P9/P10 scratch copies in the job's temp folder deleted 2026-12-14. `logs/eval-all-*.log` and `logs/clean-room.log` are kept (gitignored run logs).
 
 ## Handoff notes for next session
+- **P11 in progress: calibration rehearsal collection (task 11.4), started 2026-12-14 ~18:00 UTC.** All three demo modes on env `calib-rehearsal` (same phone hotspot as training, one day later), 2 rounds × 3 visits × 12 sites + 1 background visit per site per round (~336 visits, estimated ~64 min, ~1.6 GB mobile data, user OK).
+  - Command: `caffeinate -i ./scripts/calibrate.sh calib-rehearsal --collect-only > logs/calibrate-calib-rehearsal.log 2>&1`
+  - Resume: re-run the same command (finished slots are skipped). Check progress with `grep '===' logs/calibrate-calib-rehearsal.log` and `uv run cipherpeek data report --mode-tag m0 --env calib-rehearsal --out-dir /tmp/x`.
+  - Nothing else may use the tunnel meanwhile: no `make up`, no preflight, no judge visits.
+  - Afterwards: `uv run cipherpeek calibrate fit --env calib-rehearsal` → `results/calibration/calib-rehearsal.json`.
 - **For P11 (demo hardening & delivery), from P10** (ADR-018, ARCHITECTURE §15):
   - **`make eval`** (= `uv run cipherpeek eval all`, ~4.5 min with the sweep cache, no stack) regenerates every offline result in the order of `configs/results.yaml`, then `results/index.json` and `docs/RESULTS.md`. Commit `results/` and `docs/RESULTS.md` together: `test_results_md.py` fails when RESULTS.md isn't a fresh render of the committed JSON. `make eval` also re-measures inference latency, so RESULTS.md changes on every run.
   - **Adding a results file** (e.g. P11's venue calibration or a new rehearsal): add a group to `configs/results.yaml` (`make_eval: false`, `compare: none` for live evidence), or `make test` fails. Live evidence stays "cited as stored".
