@@ -27,6 +27,9 @@ attacker, then the defense-aware one retrained on Mode 2), the same sites in eac
 dashboard's buttons. Verdicts, gauges, the operator's Mode 2 line and screenshots
 (docs/screenshots/p9-*) → results/phase9/act3_rehearsal.json.
 
+`--results` (P10, no stack needed): the results view only. It checks that every figure listed in
+results/index.json is shown and loads, and keeps docs/screenshots/p10-results-*.
+
 Headed Chromium windows (the judge browser) open on the Mac's screen during the visits.
 """
 
@@ -402,6 +405,42 @@ def act2(s: Shots, url: str, sites: list[str]) -> dict:
     }
 
 
+def results_view(s: Shots) -> bool:
+    """Task 10.7: the results view shows every figure listed in results/index.json."""
+    index = json.loads((ROOT / "results" / "index.json").read_text())
+    want = sorted(f["path"] for g in index["groups"] for f in g["files"] if f["type"] == "figure")
+    p = s.big
+    p.get_by_role("button", name="Results").click()
+    wait_for(p, lambda q: q.locator(".fig-group").count() > 0, 15, "the figure gallery")
+    p.evaluate("document.querySelectorAll('img').forEach(i => { i.loading = 'eager'; })")
+    wait_for(
+        p,
+        lambda q: q.evaluate("[...document.images].every(i => i.complete)"),
+        30,
+        "every image loaded",
+    )
+    shown = sorted(p.evaluate("[...document.querySelectorAll('.fig-grid img')].map(i => i.alt)"))
+    broken = p.evaluate(
+        "[...document.querySelectorAll('.fig-grid img')].filter(i => i.naturalWidth === 0)"
+        ".map(i => i.alt)"
+    )
+    time.sleep(0.5)
+    s.shoot("results-cards", ("big",))
+    p.locator(".figure-index").scroll_into_view_if_needed()
+    p.evaluate("document.querySelector('.figure-index').scrollIntoView({block: 'start'})")
+    time.sleep(0.5)
+    s.shoot("results-figures", ("big",))
+    p.evaluate("document.querySelector('.fig-group:last-of-type').scrollIntoView({block: 'end'})")
+    time.sleep(0.5)
+    s.shoot("results-figures-end", ("big",))
+    ok = shown == want and not broken
+    print(
+        f"results view: {len(shown)} of {len(want)} indexed figures shown, {len(broken)} broken"
+        + ("" if shown == want else f"; missing {sorted(set(want) - set(shown))}")
+    )
+    return ok
+
+
 def _r(x: float | None) -> float | None:
     return None if x is None else round(x, 2)
 
@@ -415,9 +454,26 @@ def main() -> int:
     ap.add_argument("--act1", help="comma-separated site ids: run the Act 1 rehearsal only")
     ap.add_argument("--act2", help="comma-separated site ids: run the Act 2 rehearsal only")
     ap.add_argument("--act3", help="comma-separated site ids: run Acts 1 -> 2 -> 3 in one sitting")
+    ap.add_argument(
+        "--results",
+        action="store_true",
+        help="the results view only (no stack needed): every figure of results/index.json shown",
+    )
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     errors: list[str] = []
+    if args.results:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            with console(args.port) as url:
+                s = Shots(browser, url, prefix="p10")
+                shown = results_view(s)
+                errors += s.errors
+                s.close()
+            browser.close()
+        if errors:
+            print("browser console errors/warnings:", *errors, sep="\n  ")
+        return 1 if errors or not shown else 0
     if args.act3:
         with sync_playwright() as pw:
             browser = pw.chromium.launch()

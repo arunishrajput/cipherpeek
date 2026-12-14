@@ -13,6 +13,7 @@ from typing import Any
 from cipherpeek.console.config import ResultCard, Results
 
 RESULTS_PREFIX = "results/"
+INDEX = "results/index.json"  # written by `cipherpeek eval index` / `make eval` (task 10.2)
 PROVENANCE_KEYS = ("experiment", "label", "created_at", "git_sha", "data_hash", "n_traces")
 
 
@@ -101,3 +102,19 @@ def check_paths(results: Results) -> None:
         for rel in (c.json_path, *c.images):
             if not rel.startswith(RESULTS_PREFIX) or ".." in Path(rel).parts:
                 raise ValueError(f"result card {c.id}: {rel!r} is not under {RESULTS_PREFIX}")
+
+
+def load_index(root: Path) -> dict[str, Any] | None:
+    """results/index.json for the figure gallery (task 10.7), each file with the URL the console
+    serves it at and whether it exists right now. None until `make eval` has written it."""
+    path = root / INDEX
+    if not path.exists():
+        return None
+    index = json.loads(path.read_text(encoding="utf-8"))
+    for group in index.get("groups", []):
+        for f in group.get("files", []):
+            rel = f.get("path", "")
+            ok = rel.startswith(RESULTS_PREFIX) and ".." not in Path(rel).parts
+            f["url"] = image_url(rel) if ok else None
+            f["exists"] = ok and (root / rel).exists()
+    return index

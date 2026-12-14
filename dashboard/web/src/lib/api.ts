@@ -1,6 +1,6 @@
 // REST calls to the console. Errors come back as text for the UI to show, never thrown at React.
 
-import type { ResultCard, StateResponse } from "./types";
+import type { ResultCard, ResultsIndex, StateResponse } from "./types";
 
 export interface Answer<T> {
   ok: boolean;
@@ -31,6 +31,7 @@ export const api = {
   state: () => call<StateResponse>("GET", "/api/state"),
   playlists: () => call<string[]>("GET", "/api/playlists"),
   results: () => call<ResultCard[]>("GET", "/api/results"),
+  resultsIndex: () => call<ResultsIndex>("GET", "/api/results/index"),
   visit: (site_id: string) => call<{ visit_id: string }>("POST", "/api/visit", { site_id }),
   mode: (mode: number) => call<{ mode: number }>("POST", "/api/mode", { mode }),
   attacker: (attacker: string, algo?: string) =>

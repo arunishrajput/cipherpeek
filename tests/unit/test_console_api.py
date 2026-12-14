@@ -286,6 +286,44 @@ def test_serves_the_built_ui_and_results_files(tmp_path: Path) -> None:
     assert c.get("/results/../configs/live.yaml").status_code == 404
 
 
+def test_results_index_lists_every_committed_figure() -> None:
+    """Task 10.7: the gallery reads results/index.json, which must cover every PNG in results/."""
+    index = results.load_index(repo_root())
+    assert index is not None, "run `make eval` (results/index.json)"
+    figs = [f for g in index["groups"] for f in g["files"] if f["type"] == "figure"]
+    on_disk = {
+        p.relative_to(repo_root()).as_posix()
+        for p in (repo_root() / "results").rglob("*.png")
+        if not any(part.startswith(".") for part in p.parts)
+    }
+    assert {f["path"] for f in figs} == on_disk
+    assert all(f["exists"] and f["url"] == "/" + f["path"] for f in figs)
+    assert all(f["label"] for f in figs)  # every figure shows its LIVE / SIMULATED label
+
+
+def test_results_index_endpoint(tmp_path: Path) -> None:
+    http = httpx.AsyncClient(transport=httpx.MockTransport(FakeStack()))
+    hub = Hub(CFG, lambda _t: None, None)
+    app = create_console_app(CFG, hub, Control(CFG.endpoints, http), FakeWorker(), SITES, tmp_path)
+    c = TestClient(app)
+    assert c.get("/api/results/index").status_code == 404  # not generated yet
+    (tmp_path / "results/exp1").mkdir(parents=True)
+    (tmp_path / "results/exp1/a.png").write_bytes(b"png")
+    files = [
+        {"path": "results/exp1/a.png", "type": "figure", "label": "LIVE"},
+        {"path": "results/exp1/gone.png", "type": "figure", "label": "LIVE"},
+        {"path": "configs/live.yaml", "type": "json", "label": None},
+    ]
+    doc = {"counts": {}, "groups": [{"id": "exp1", "files": files}]}
+    (tmp_path / "results/index.json").write_text(json.dumps(doc))
+    got = c.get("/api/results/index").json()["groups"][0]["files"]
+    assert [(f["url"], f["exists"]) for f in got] == [
+        ("/results/exp1/a.png", True),
+        ("/results/exp1/gone.png", False),
+        (None, False),  # never serves anything outside results/
+    ]
+
+
 # --- visit worker ----------------------------------------------------------------------------
 
 C = {"up_real": 1, "up_wire": 1, "down_real": 2, "down_wire": 2}

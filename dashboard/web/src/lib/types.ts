@@ -254,3 +254,31 @@ export interface ResultCard {
   values: ResultValue[];
   images: { path: string; url: string; exists: boolean }[];
 }
+
+// results/index.json (task 10.2), as served by GET /api/results/index (task 10.7).
+export interface IndexFile {
+  path: string;
+  type: "json" | "figure";
+  label: string | null;
+  url: string | null;
+  exists: boolean;
+}
+
+export interface IndexGroup {
+  id: string;
+  title: string;
+  kind: "experiment" | "dataset" | "harness" | "live-check" | "environment";
+  command: string;
+  make_eval: boolean;
+  compare: "exact" | "remeasured" | "none";
+  label: string | null;
+  primary: string | null;
+  // data_hash / n_traces are per dataset in files that read several (e.g. the simulator check)
+  provenance: { label?: string; created_at?: string; git_sha?: string; data_hash?: string | Record<string, string>; n_traces?: number | Record<string, number> };
+  files: IndexFile[];
+}
+
+export interface ResultsIndex {
+  counts: { groups: number; files: number; figures: number; regenerated_by_make_eval: number };
+  groups: IndexGroup[];
+}

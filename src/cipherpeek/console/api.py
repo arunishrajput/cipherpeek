@@ -8,6 +8,7 @@ POST /api/attacker     {attacker: baseline|aware, algo?}: forwarded to the obser
 POST /api/source       {kind: live} | {kind: replay, playlist, speed?, loop?}: to the observer
 GET  /api/playlists    replay playlists on disk (names only)
 GET  /api/results      results-view cards, read from results/ now
+GET  /api/results/index results/index.json (every figure + label + provenance), 404 until make eval
 WS   /ws               snapshot, then packets (~20 Hz), status (~2 Hz), observer events, visits
 GET  /results/<path>   figures and JSON from results/
 GET  /                 the built dashboard (dashboard/web/dist)
@@ -27,7 +28,7 @@ from cipherpeek.collector.config import SitesConfig
 from cipherpeek.console.config import ConsoleConfig
 from cipherpeek.console.hub import Hub
 from cipherpeek.console.links import Control, ControlError
-from cipherpeek.console.results import load_cards
+from cipherpeek.console.results import load_cards, load_index
 from cipherpeek.console.stream import ATTACKERS, attacker_mode_tag
 from cipherpeek.console.visits import VisitBusy, VisitWorker
 
@@ -176,6 +177,13 @@ def create_console_app(
     @app.get("/api/results")
     def results() -> list[dict[str, Any]]:
         return load_cards(cfg.results, root)
+
+    @app.get("/api/results/index")
+    def results_index() -> dict[str, Any]:
+        index = load_index(root)
+        if index is None:
+            raise HTTPException(404, "results/index.json not generated yet: run `make eval`")
+        return index
 
     @app.websocket("/ws")
     async def ws(websocket: WebSocket) -> None:

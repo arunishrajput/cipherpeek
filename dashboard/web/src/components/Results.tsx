@@ -1,18 +1,22 @@
-// The results view (FR-UI6): figures and key numbers read from results/ by the console, each with
-// the file (and JSON pointer) it came from and its provenance label.
+// The results view (FR-UI6): key numbers read from results/ by the console, each with the file (and
+// JSON pointer) it came from and its provenance label; then every figure from results/index.json.
 
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { resultValue } from "../lib/format";
-import type { ResultCard } from "../lib/types";
+import type { ResultCard, ResultsIndex } from "../lib/types";
+import { FigureIndex } from "./FigureIndex";
 
 export function Results() {
   const [cards, setCards] = useState<ResultCard[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [zoom, setZoom] = useState<string | null>(null);
+  const [index, setIndex] = useState<ResultsIndex | null>(null);
+  const [indexError, setIndexError] = useState<string | null>(null);
 
   useEffect(() => {
     api.results().then((r) => (r.ok ? setCards(r.data ?? []) : setError(r.error ?? "unavailable")));
+    api.resultsIndex().then((r) => (r.ok && r.data ? setIndex(r.data) : setIndexError(r.error ?? "unavailable")));
   }, []);
 
   useEffect(() => {
@@ -60,6 +64,11 @@ export function Results() {
           </article>
         ))}
       </div>
+      {index ? (
+        <FigureIndex index={index} onZoom={setZoom} />
+      ) : (
+        indexError && <p className="sub figure-index">All figures: {indexError}</p>
+      )}
       {zoom && (
         <div className="lightbox" role="dialog" aria-label="Figure" onClick={() => setZoom(null)}>
           <img src={zoom} alt="" />
