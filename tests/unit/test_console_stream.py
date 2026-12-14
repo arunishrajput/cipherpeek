@@ -417,3 +417,28 @@ async def test_mode2_details_reach_the_operator_status_but_never_the_observer_pa
     assert st["exit"]["mode2"]["current"]["template"] == "s2p0"
     observer_panel = repr(st["observer"])
     assert "s2p0" not in observer_panel and "template" not in observer_panel
+
+
+def test_replay_truth_reports_collection_kinds_as_the_sites_kind(tmp_path) -> None:  # noqa: ANN001
+    """P11 act playlists replay `overhead` traces (never trained on): the dashboard must judge
+    them as the monitored site they are, not as a background site."""
+    from collector_fakes import record
+
+    from cipherpeek.collector.index import append
+    from cipherpeek.collector.plan import Slot
+    from cipherpeek.common.index import index_path
+    from cipherpeek.console.labels import IndexTruth
+
+    rows = [
+        record(Slot("r01", "python", "monitored", 1), kind="overhead", mode_tag="overhead-m0"),
+        record(Slot("r01", "isro", "unmonitored", 1)),
+        record(Slot("r01", "newsite", "monitored", 1), kind="parity"),  # not in sites.yaml
+    ]
+    for r in rows:
+        append(index_path(tmp_path), r)
+    truth = IndexTruth(tmp_path, {"python": "monitored", "isro": "unmonitored"})
+    assert truth(rows[0].trace_id).kind == "monitored"
+    assert truth(rows[1].trace_id).kind == "unmonitored"
+    assert truth(rows[2].trace_id).kind == "parity"  # unknown site: kept as indexed
+    assert truth(rows[0].trace_id).label == "python"
+    assert truth("nope") is None

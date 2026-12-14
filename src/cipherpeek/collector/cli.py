@@ -355,3 +355,35 @@ def demo_playlist_cmd(
     typer.echo(
         f"wrote {out} ({len(picks)} traces); play order: {', '.join(p.site_id for p in picks)}"
     )
+
+
+@demo_app.command("playlists")
+def demo_playlists_cmd(
+    data: Annotated[
+        Path | None, typer.Option("--data-dir", help="data directory (default: <repo>/data)")
+    ] = None,
+) -> None:
+    """Write every act's replay playlist from configs/demo.yaml (task 11.3). Deterministic; the
+    play order (the answer key) is printed here only."""
+    from cipherpeek.collector.demo import make_playlist, pick_traces
+    from cipherpeek.common import index
+    from cipherpeek.common.paths import resolve
+    from cipherpeek.console.acts import load_demo_config
+    from cipherpeek.observer.api import playlist_file
+    from cipherpeek.observer.config import load_observer_config
+
+    d = data or data_dir()
+    pl = load_demo_config().playlists
+    records = index.read(index.index_path(d))
+    pdir = resolve(load_observer_config().replay.playlist_dir)
+    for name, spec in pl.items.items():
+        try:
+            picks = pick_traces(
+                records, pl.env, spec.mode_tag, spec.kinds, spec.sites, None, pl.per_site, pl.seed
+            )
+        except ValueError as exc:
+            raise typer.BadParameter(f"{name}: {exc}") from exc
+        out = playlist_file(pdir, name)
+        make_playlist(out, picks)
+        order = ", ".join(p.site_id for p in picks)
+        typer.echo(f"wrote {out} ({len(picks)} traces of {spec.mode_tag}); play order: {order}")

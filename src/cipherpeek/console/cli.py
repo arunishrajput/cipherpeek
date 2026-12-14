@@ -57,7 +57,8 @@ async def _serve(cfg, host: str, port: int) -> None:  # noqa: ANN001 - ConsoleCo
     baseline = load_page_load_baseline(
         resolve(cfg.gauges.page_load_baseline), cfg.gauges.page_load_baseline
     )
-    hub = Hub(cfg, IndexTruth(data_dir()), baseline)
+    sites = load_sites()
+    hub = Hub(cfg, IndexTruth(data_dir(), {s.id: s.kind for s in sites.sites}), baseline)
     http = httpx.AsyncClient(timeout=cfg.endpoints.http_timeout_s)
     worker = VisitWorker(demo_session, lambda ev: loop.call_soon_threadsafe(hub.on_visit_event, ev))
     worker.start()
@@ -68,7 +69,7 @@ async def _serve(cfg, host: str, port: int) -> None:  # noqa: ANN001 - ConsoleCo
         asyncio.create_task(status_loop(ep, st, http, hub, stop)),
         asyncio.create_task(flush_loop(st, hub, stop)),
     ]
-    app = create_console_app(cfg, hub, Control(ep, http), worker, load_sites(), repo_root())
+    app = create_console_app(cfg, hub, Control(ep, http), worker, sites, repo_root())
 
     async def shutdown() -> None:
         stop.set()

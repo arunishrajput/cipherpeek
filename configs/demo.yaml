@@ -1,0 +1,23 @@
+# The demo's acts (docs/DEMO_RUNBOOK.md §3; tasks 11.3 + 11.5): the dashboard's act buttons and
+# each act's replay playlist. Choices of what to show, never results.
+
+algo: rf                     # the attacker algorithm the act buttons select (live default, ADR-014)
+
+acts:                        # one button each; `mode_tag` is the tunnel configuration of the act
+                             # (live: the client's own tag is used; replay: the aware model's tag)
+- {id: act1,  label: Act 1,  title: No defense,                       mode: 0, mode_tag: m0,          attacker: baseline, playlist: act1}
+- {id: act2a, label: Act 2a, title: Padding vs the original attacker, mode: 1, mode_tag: m1-62992b9a, attacker: baseline, playlist: act2}
+- {id: act2b, label: Act 2b, title: Padding vs a retrained attacker,  mode: 1, mode_tag: m1-62992b9a, attacker: aware,    playlist: act2}
+- {id: act3a, label: Act 3a, title: Morphing vs the original attacker, mode: 2, mode_tag: m2-794bb4c0, attacker: baseline, playlist: act3}
+- {id: act3b, label: Act 3b, title: Morphing vs a retrained attacker, mode: 2, mode_tag: m2-794bb4c0, attacker: aware,    playlist: act3}
+
+playlists:                   # `cipherpeek demo playlists` -> data/playlists/<name>.json (label-free)
+  # The interleaved overhead session (P9, kind `overhead`): the same tunnel configurations, but
+  # never trained on, so a replay shows the live models on traces they haven't seen.
+  env: home-wifi
+  per_site: 1
+  seed: 0
+  items:
+    act1: {mode_tag: overhead-m0,          kinds: [overhead], sites: [github, python, wikipedia]}
+    act2: {mode_tag: overhead-m1-62992b9a, kinds: [overhead], sites: [github, python, wikipedia]}
+    act3: {mode_tag: overhead-m2-794bb4c0, kinds: [overhead], sites: [python, github, wikipedia]}
