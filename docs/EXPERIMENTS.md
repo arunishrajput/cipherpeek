@@ -64,6 +64,7 @@ Let S(s) be the anonymity set of the true site s, with |S| = K.
 - **Bandwidth overhead (offline):** for site s and mode m, `BO_s = (median bytes_total(m, s) − median bytes_total(m0, s)) / median bytes_total(m0, s)`. Report the mean over sites, plus per direction.
 - **Time overhead (offline):** `TO_s = (median page_load_ms(m, s) − median page_load_ms(m0, s)) / median page_load_ms(m0, s)`, using Navigation Timing `loadEventEnd − startTime` from the collector. Also report an on-wire variant using trace duration.
 - **Fairness for TO:** network conditions drift between collection phases, so TO is computed primarily on the **`overhead` dataset**. That dataset interleaves the modes per site in the same session (e.g. m0, m1, m2, m0, …; 3 rounds × 3 visits per mode). The TO computed from the main datasets is a secondary figure.
+  - *As built (P9, `cipherpeek collect overhead`):* each round shuffles every monitored site × visit × mode together (seeded), and the tunnel is switched live before each visit; lines are `kind: overhead` with tags `overhead-<tag>`. `cipherpeek eval exp3` computes per site the median page load (and trace duration, bytes) of each mode relative to Mode 0 **of the same session** → `results/exp3/overhead_interleaved.json`.
 - **Live gauges (dashboard):**
   - `BO_live = (wire_frame_bytes − raw_frame_bytes) / raw_frame_bytes` over the current or last page load. "Wire" counts every frame byte in both directions (headers + payload + padding + PAD frames); "raw" counts the headers + payload of real frames only. BO_live is therefore 0 in Mode 0 by construction.
   - `TO_live = (page_load_ms of this launcher visit − median m0 page_load_ms for the site) / median m0` (median from `results/baselines/page_load_m0.json`), shown alongside the summed shaping delay reported by both ends.
@@ -160,6 +161,13 @@ Let S(s) be the anonymity set of the true site s, with |S| = K.
   - Ablations at K=3, P=2, D=250 ms, coverage 1.0: every load routed by the trie (with the decision at 500 and at 1000 ms), and coverage 0.75.
   - Every point also reports the forced- and tail-cell shares, the share of traces routed to their own set, the max delay, and the open-loop TO.
 - **LIVE validation (P9):** for the 2–3 chosen operating points, the same metrics measured on live `m2-<cfg>` traces with a defense-aware attacker (LORO), plus a sim-vs-live comparison → `results/exp3/metrics.json`, `pareto_live_vs_sim.png`, `within_set_vs_chance.png`.
+  - *As built (P9, `cipherpeek eval exp3`, `configs/experiments.yaml` → `exp3`):*
+    - data: per point its live dataset (`m2-794bb4c0` primary 5 × 6; `m2-8a00befa`, `m2-3425320e` reduced 3 × 4, labelled "LIVE (reduced: 3 rounds)"), monitored only; a point without traces is listed under `missing`, never estimated;
+    - attack: RF and XGB with Exp 2's nested LORO (`exp3_sim._loro`, the same code as the SIMULATED sweep); the stronger by mean top-1 is the point's attacker; top-1, set-level, within-set vs 1/K;
+    - overhead vs m0 (`overhead_vs_m0`): per site relative change of the median trace bytes (total/up/down), packets, page load and duration, mean and median over sites. Different sessions, so its TO mixes drift in;
+    - what Mode 2 did live (`mode2_live`, from the index's `mode2` views): forced and tail cell shares, loads routed to their own set, cap-hit share, max hold, mean hold per held frame;
+    - `simulated` (the same point in `results/exp3_sim/pareto.json`, by name) and `sim_vs_live_gap` = live − simulated for top-1, set-level, within-set and BO;
+    - the fair TO from the interleaved run → `results/exp3/overhead_interleaved.json` (§3.4).
 
 ## Exp 4 — Monitored vs background browsing (open world, Mode 0)
 - **Data:** `m0` monitored + unmonitored.

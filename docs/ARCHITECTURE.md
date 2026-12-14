@@ -157,9 +157,10 @@ Both ends have a **shaper** (`cipherpeek.tunnel.shaper`) per session, between th
 ```
 mux (real frames) ──► Shaper.send ──► policy.shape(frame) → wire frames ──► TLS writer ──► TCP
                        Shaper.run (cover): policy.cover_gap / cover_frame while active
-              policy: Mode0Passthrough | Mode1NaivePadding | (Mode2Morphing, P9)
+              policy: Mode0Passthrough | Mode1NaivePadding | Mode2Morphing (slotted, §6.6)
 ```
-- **Sending is synchronous.** `Session.send_nowait` → `Shaper.send` writes every wire frame at once, in order, so a policy swap always lands on a frame boundary. The policy decides the wire frame sizes (padding, splitting) and the cover traffic (PAD frames). Mode 2 (P9) adds release delay.
+- **Sending is synchronous.** `Session.send_nowait` → `Shaper.send` writes every wire frame at once, in order, so a policy swap always lands on a frame boundary. The policy decides the wire frame sizes (padding, splitting) and the cover traffic (PAD frames).
+- **Slotted policies (Mode 2, P9).** `Shaper.send` queues the frame in the session's Mode 2 endpoint instead, and `Shaper.run` becomes the slot timer that writes each slot's cells, one `Session._write_cell` (one TLS record) per cell. Every received frame is reported to the endpoint (`on_received`). Switching away from Mode 2 writes everything still queued at once, in order, through the new policy (§6.6, ADR-017).
 - **Invariant:** all real bytes go out, in order, per stream. Policies may only add padding, PAD frames and delay. Property tests: `tests/unit/test_shaper.py`.
 - **Activity rule:** an end is *active* for `active_window_ms` after application data moved (OPEN/OPEN_OK, or DATA with payload, sent or received). Teardown (FIN, CLOSE), WINDOW, CONTROL and PAD don't count. Cover traffic runs only while active, so it stops ≤ `active_window_ms` after the last data and idle-gap segmentation keeps working (§9). This is a deliberate, documented limitation.
 - **Cover only fills gaps:** a PAD frame is skipped while the TLS transport holds unsent bytes (`cover_skipped`).
@@ -172,10 +173,10 @@ mux (real frames) ──► Shaper.send ──► policy.shape(frame) → wire f
   - On the wire every TLS record is a bucket. Packets are too unless TCP merges queued records under congestion (ADR-016; measured share in `results/phase7/mode1_size_hist.json`).
 - **Config id and mode tag:** `config_id` = first 8 hex of sha256 of `{algo, params}` (the policy's `ALGO` + its YAML section); mode tag `m<mode>-<config_id>` (P7: `m1-62992b9a`). Both ends build the same policy book from the same `configs/tunnel.yaml`.
 - **Randomness** comes from `random.SystemRandom` (unseeded on purpose); tests inject a seeded RNG.
-- **Mode 2** (P8/P9): see §6.6.
+- **Mode 2** (P8 design, P9 live): see §6.6.
 
 ### 6.4 Control & live mode switching (P7 — final, ADR-016)
-- `PUT /mode {mode}` on the client control API:
+- `PUT /mode {mode, config_id?}` on the client control API (`config_id` picks a variant of the mode, i.e. a Mode 2 operating point; none = the mode's default, P9):
   1. swaps the client's policy immediately;
   2. sends `CONTROL {"op":"set_mode","seq","mode","config_id"}` (`cipherpeek.tunnel.control`);
   3. waits for `CONTROL {"op":"ack","seq","ok","mode","config_id","error"}`.
@@ -185,20 +186,20 @@ mux (real frames) ──► Shaper.send ──► policy.shape(frame) → wire f
 - Open streams are never interrupted, and neither the browser nor the tunnel is restarted. Tests:
   - `tests/unit/test_tunnel_modes.py`: switching six times during a 24 MB in-process download, a config mismatch, re-sync after an exit restart;
   - `tests/integration/test_mode_switching.py`: 0→1→0 eight times during a 50 MB download over tunnelnet, byte-exact, no reconnect.
-- `GET /status`: `mode` (= `mode_client`), `mode_exit`, `config_id`, `mode_tag`, `synced`, `supported_modes` (P7: `[0, 1]`), `shaping.cover_sent/skipped`. Exit `GET /stats`: `modes` (the mode tag per session), `mode_switches`, `shaping`.
+- `GET /status`: `mode` (= `mode_client`), `mode_exit`, `config_id`, `mode_tag`, `synced`, `supported_modes` (`[0, 1, 2]` when the Mode 2 books exist), `variants` (every policy with a config id: mode, tag, Mode 2 point, default), `shaping.cover_sent/skipped`, and `mode2` (operator-side: point, loads, the current load's template, routing, slot, cells by kind, max hold). Exit `GET /stats`: `modes` (the mode tag per session), `mode_switches`, `shaping`, `mode2` (per session).
 - A malformed or unexpected CONTROL message is a protocol error, so the session is dropped.
 
 ### 6.5 Counters & overhead (P7 — final)
 - The client sees **every** frame in both directions after decryption, so it can count everything itself.
-  - Both ends keep cumulative counters per direction (`up` = client→exit, `down` = exit→client): `*_real` (header + payload of non-PAD frames), `*_wire` (every frame byte), `*_pad` (padding inside real frames), `*_dummy` (whole PAD frames), `*_frames`, and `*_delay_ms`.
+  - Both ends keep cumulative counters per direction (`up` = client→exit, `down` = exit→client): `*_real` (header + payload of non-PAD frames), `*_wire` (every frame byte), `*_pad` (padding inside real frames), `*_dummy` (whole PAD frames), `*_frames`, `*_delay_ms` and `*_held` (P9: frames held back by a slotted policy).
   - `wire = real + pad + dummy`, so Mode 0 has `wire == real` by construction (unit + integration tests).
   - Counts are frame (TLS plaintext) bytes; each record adds 22 B on the wire (§5).
   - Served at client `GET /counters` and `/status`, and at exit `GET /stats`.
-- **Shaping delay:** each end counts the time its shaper holds frames it sends (`up_delay_ms` at the client, `down_delay_ms` at the exit). It is 0 in Modes 0 and 1, which never hold a frame. The total for a visit is client up + exit down: the collector stores it as `shaping_delay_ms`, and the console shows it on the TO gauge.
+- **Shaping delay:** each end counts the time its shaper holds frames it sends (`up_delay_ms` at the client, `down_delay_ms` at the exit), summed over the frames it held (`*_held`). It is 0 in Modes 0 and 1, which never hold a frame. The total for a visit is client up + exit down: the collector stores it as `shaping_delay_ms` (and `shaping_held_frames`), and the console's TO gauge shows the mean hold per frame (Δdelay ÷ Δheld) in Mode 2.
 - **BO_live** = (wire − real) / real over both directions between a visit's launch and close (EXPERIMENTS §3.4). It counts padding and PAD frames. The extra chunk headers from splitting count as real. Offline BO from the traces (Exp 2) includes everything.
 - Offline BO/TO come from stored traces and page-load times (`cipherpeek eval exp2` → `results/exp2/overhead_m1.json`).
 
-### 6.6 Mode 2 — Chameleon-inspired morphing (P8 design, ADR-007; live in P9)
+### 6.6 Mode 2 — Chameleon-inspired morphing (P8 design, ADR-007; live in P9, ADR-017)
 **Name:** Chameleon-inspired many-to-many morphing with radix-trie template synchronisation, adapted from Tor pluggable transports to our HTTPS tunnel (`RESEARCH.md` §4).
 
 - **Cells.** Every Mode 2 frame is a cell: a 1426 B frame, i.e. a 1448 B TLS record and one full TCP segment (`configs/mode2.yaml` `cell_wire`). The observer sees equal-size packets only.
@@ -219,13 +220,17 @@ mux (real frames) ──► Shaper.send ──► policy.shape(frame) → wire f
     - the key is direction runs normalized to `direction × (1 + log2 byte bucket)`;
     - lookup takes the deepest node with ≥ `min_support` training traces;
     - the template is drawn in proportion to its support there, seeded by (seed, session nonce).
-- **Sync (P9).** The client sends `CONTROL{op:"template", id, session}`. The exit applies the template to its down direction from the same slot index on its own clock.
+- **Sync (P9, as built).** The client queues `CONTROL{op:"template", load, config_id, template, slot}` ahead of the load's first frame (slot 0; `global` for a trie load) and, for a trie load, first in the decision slot. The exit starts its clock for the load when slot 0's message arrives and plays the template's down row; anything it sends while no template plays rides its regularized tail.
 - **Knobs:** K (set size), P (templates per set), D (delay budget), template coverage `quantile`. They are swept offline (SIMULATED, `cipherpeek eval exp3-sim` → `results/exp3_sim/pareto.{json,png}`). Validity of the simulator: Mode 1 simulated vs live (`results/exp3_sim/sim_validity.json`).
 - **Operating points** (`configs/mode2_points.yaml`, rule in EXPERIMENTS §4): **primary K3-P2-D500-q1** (the knee; the user's choice for P9 and Act 3), plus K2-P4-D500-q0.9 (lowest BO) and K6-P4-D500-q1 (most private within 500 ms). Their books are `artifacts/mode2/templates_273e37b1.json`, `…78c3e045.json` and `…4611ba0e.json`, and P9's mode tags will be `m2-<config_id>`. The numbers are in ADR-007's evidence.
-- **P9 notes:**
-  - the client needs a destination → set table from `configs/sites.yaml`;
-  - templates last up to ~25.6 s on the wire (full-template morphing), which matters for judge waits and for the segmenter;
-  - every frame must become a cell, including CONTROL and PAD.
+- **As built (P9, ADR-017; `cipherpeek.tunnel.morphing`, `cipherpeek.tunnel.policies.mode2`):**
+  - **Cells:** one TLS record of exactly 1426 B of frames, packed first in, first out (DATA split across cells with FIN on its last piece; the cell's last frame carries the leftover bytes as padding; an empty cell is one PAD frame). On the wire every Mode 2 packet is 1448 B (`tests/integration/test_mode_switching.py`).
+  - **Slot scheduler:** `morph.engine`'s rules on the live clock (frames available to a slot if queued before it started; plan cells, then forced cells while the oldest frame has waited since slot k − d; tail and quantum). A property test checks slot-by-slot equality with the engine (`tests/unit/test_morphing.py`).
+  - **Page loads:** only a new stream (OPEN) after `shaping.mode2.new_load_ms` (2500) of wire quiet starts a load; data on old streams (e.g. the browser's close burst) rides the template or the tail.
+  - **Routing:** the first OPEN's host → site (`configs/sites.yaml` URL host, `final_hosts`, subdomains) → the point's set → `Book.pick_in_set` with a fresh `secrets` nonce; other hosts: global schedule + trie at `decide_ms` from the client's view (own real up frames + real down frames received), decided once.
+  - **Points:** every point of `configs/mode2_points.yaml` with a book in `artifacts/mode2/` (mounted read-only into the client and exit) loads at start; `PUT /mode {"mode":2}` = the primary, `{"mode":2,"config_id":…}` = another, live. Tags: **`m2-794bb4c0`** (primary K3-P2-D500-q1), `m2-8a00befa` (K2-P4-D500-q0.9), `m2-3425320e` (K6-P4-D500-q1).
+  - **Caps:** loads drawing the largest primary template (`s3p0`, ~21 200 cells) are cut by the observer at 20 000 packets and kept flagged `cap_hit` (unchanged segmenter, ADR-017 point 9).
+  - Templates last up to ~25.6 s on the wire (full-template morphing), so a judge visit lasts at least that long.
 - **What leaks (measured, `THREAT_MODEL.md` §7):** the template, and so the set; forced cells, which mirror the site's own excess traffic; and the tail. We claim only ≈ 1/K within a set, and report set-level and within-set accuracy.
 
 ## 7. Capture path (P2 — final, ADR-003, ADR-005)

@@ -71,7 +71,8 @@ These tests are never weakened to make a feature pass (CLAUDE.md hard rule 1).
 - **Mode 2 set-level leakage.** A site in the defense's book is morphed toward one of its own anonymity set's templates (ADR-007: the client picks the set from the destination it connects to, which never goes on the wire). So the *anonymity set* a site belongs to leaks by design. We therefore claim only that within a set of K sites the attacker should do about 1/K, and we **measure and report set-level identification accuracy** honestly (Exp 3).
   - Within a set, what can still leak is *forced* cells (real bytes that would otherwise exceed the delay budget; they mirror the site's own excess traffic) and the regularized tail. Both are counted in every result.
   - Sites outside the book start on one global schedule and are routed by the radix trie after a fixed time. An observer can therefore tell a load to a book site from one to any other site. The book is public (Kerckhoffs), so this reveals "one of the book's sites" in the open world. Exp 3 is closed world, so this leak isn't measured there.
-  - P8's numbers are **SIMULATED** (`results/exp3_sim/`); P9 measures the chosen points LIVE.
+  - P8's numbers are **SIMULATED** (`results/exp3_sim/`); P9 measures the chosen points LIVE (`results/exp3/`).
+  - **Live (P9, ADR-017):** every Mode 2 packet is 1448 B, so lengths carry nothing; counts and times carry the template. The template id and the host → set table stay on the operator side: the client and exit control APIs, the collector's index and the dashboard's operator line. The observer never talks to the tunnel ends, and the console never forwards them to it (`tests/threat_model/test_console_label_free.py`, `tests/unit/test_console_stream.py`). Hostnames still travel only inside TLS (OPEN), never in CONTROL.
 
 ## 8. Out of scope (stated limitations)
 - Active attackers (injecting, dropping or delaying packets), endpoint compromise, malicious exits.

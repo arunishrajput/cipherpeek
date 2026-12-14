@@ -400,3 +400,56 @@
     - shuffled-label controls 0.0833 (RF) and 0.0750 (XGB) vs chance 0.0833.
     - Naive padding stops an attacker who doesn't retrain, and an attacker who retrains gets almost all of it back.
   - **Act 2 rehearsal** (`results/phase7/act2_rehearsal.json`, LIVE, 4 dashboard visits, nothing restarted): baseline UNKNOWN on github and python; defense-aware github 79 % and python 93 %, both match; 0 browser console errors.
+
+## ADR-017 — Mode 2 in the tunnel: cells, page loads, template sync and live points (P9)
+- **Status:** Accepted (P9, 2026-12-14). Evidence is added at the end of Phase 9.
+- **Context:** ADR-007 fixed the Mode 2 algorithm, and P8 measured it in a simulator. Running it live on both tunnel ends meets things the simulator abstracted away:
+  - frames rather than packets;
+  - a closed loop (a held request delays its response);
+  - two clocks;
+  - real hostnames;
+  - a browser that closes after every visit;
+  - live mode switching.
+- **Decision:**
+  1. **A cell is one TLS record of exactly 1426 B of frames** (`cipherpeek.tunnel.morphing`):
+     - queued frames are packed first in, first out;
+     - a DATA frame that doesn't fit is split, with FIN on its last piece;
+     - the cell's last frame carries the remaining bytes as padding (`pad_len`), and an empty cell is one PAD frame;
+     - one `write()` per cell (`Session._write_cell`) gives one 1448 B record = one full TCP segment;
+     - there is no new frame type, and the receiver's decoder is unchanged.
+  2. **The slot scheduler runs `cipherpeek.morph.engine`'s rules on the live clock:**
+     - a frame is available to slot k if it was queued before slot k started;
+     - `plan[k]` cells go first, then forced cells while the oldest queued frame has waited since slot k − d;
+     - the regularized tail and its quantum come after the plan;
+     - a property test checks that, with one-cell frames, the live scheduler sends exactly the engine's cells and kinds, slot by slot.
+  3. **Page-load boundaries.** A new load (a new template) starts only with a **new stream (OPEN)** after the wire has been quiet (no frame sent or received) for `shaping.mode2.new_load_ms`, which is 2500 ms (= the observer's idle gap). Anything else rides the running template, or the tail once it has ended.
+     - Found before collection: the browser's close burst (TLS close alerts on old streams, after the 2.5 s quiet that ends a trace) would otherwise have started a whole new template after every visit.
+  4. **Routing** (ADR-007 point 6, as built):
+     - The first OPEN's host (the host the browser asked SOCKS for) is mapped to a site (`configs/sites.yaml` URL host, `final_hosts`, subdomains), then to the point's set, then to `Book.pick_in_set` with a fresh `secrets` nonce per load.
+     - Any other host follows the global schedule, and at `decide_ms` the trie picks from the client's view: its own real up frames plus the real down frames received.
+     - The decision is made once. There is no re-matching (Lightening's fixed decision time).
+  5. **Sync.** `CONTROL{op:"template", load, config_id, template, slot}`:
+     - The client queues it ahead of the load's first frame (slot 0; template `global` for a trie load), and first in the decision slot for a trie load.
+     - The exit starts its own clock for the load when slot 0's message arrives, about one slot plus latency after the client's, and plays the template's down row.
+     - Frames the exit sends while no template plays ride its tail.
+     - A message for another config id is ignored, and an unknown template is a protocol error.
+  6. **Operating points are live variants.**
+     - Every point in `configs/mode2_points.yaml` whose book exists in `artifacts/mode2/` (mounted read-only into the client and exit) loads at tunnel start, the primary first.
+     - `PUT /mode {"mode":2}` selects the primary point, and `{"mode":2,"config_id":"<id>"}` selects any other, live.
+     - The policy's config id = sha256 of `{algo: 1, params: {point, book id, sets, cell, new_load_ms}}`, first 8 hex digits. The tags are **`m2-794bb4c0`** (primary K3-P2-D500-q1, book `273e37b1`), `m2-8a00befa` (K2-P4-D500-q0.9) and `m2-3425320e` (K6-P4-D500-q1).
+     - *Deviation from BUILD_PLAN 9.1 ("hot-reload"):* books load at tunnel start instead. All points are loaded at once, so switching between them is live; a new book needs `make up`.
+  7. **Mode switches:**
+     - Away from Mode 2: everything still queued goes out at once through the new policy, in order, with its hold time counted.
+     - Between two Mode 2 points: the queue moves to the new point with its arrival times.
+     - Into Mode 2 during traffic: the tail carries it until the next quiet gap and OPEN.
+  8. **Counters.**
+     - `*_held` counts the frames each end held back, and `*_delay_ms` sums their hold times. The gauge shows the mean hold per frame (Δdelay ÷ Δheld).
+     - The collector stores `shaping_held_frames` and each end's view of the load (`mode2`: template, routing, cells by kind, max hold). Like every index field, this is operator-side.
+     - The template id appears only in the operator line of the dashboard, never in the observer panel (`tests/unit/test_console_stream.py`). The observer can't receive it anyway: it never talks to the tunnel ends.
+  9. **The segmenter cap is unchanged.**
+     - Loads that draw the primary point's largest template (`s3p0`, about 21 200 cells) are cut at 20 000 packets and kept with the flag `cap_hit`; the live observer cuts them at the same place.
+     - Raising the cap would change `SEGMENTER_VERSION` and invalidate every model.
+- **Consequences:**
+  - In Mode 2 every packet on the tunnel is 1448 B (integration test).
+  - A load lasts at least its template, and page loads slow down in a closed loop, because every request waits for a slot. That is why TO is measured on the interleaved run.
+  - Judge visits in Act 3 take as long as the template.

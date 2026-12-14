@@ -389,9 +389,10 @@ Repo on GitHub · `pyproject.toml`, `uv.lock`, `Makefile`, `scripts/doctor.sh`, 
 **Read first:** ADR-007 · `ARCHITECTURE.md` §6.3–§6.6 · `EXPERIMENTS.md` Exp 3 · `configs/mode2_points.yaml`.
 
 ### Tasks
-- [ ] **9.1 Mode 2 policy** on both ends: load sets, templates and the trie (hot-reload); per-page-load session detection (idle → active); the client feeds the direction prefix to the trie, picks a template, and sends `CONTROL{op:"template", id, session}`; each end shapes its own direction (fill with real data, pad, emit PAD for missing bursts, delay within budget); overflow tail; session end at idle.
-- [ ] **9.2 Edge cases:** prefix mismatch / re-matching; mode switch mid-session; tiny pages; very long pages; many parallel streams; template exhaustion.
-- [ ] **9.3 Tests:** unit (policy schedules dominate input, add-only); integration (byte-exact in Mode 2; live switching 0↔1↔2 during a download); live (every monitored site loads in Mode 2 with no breakage).
+- [x] **9.1 Mode 2 policy** on both ends: load sets, templates and the trie (hot-reload); per-page-load session detection (idle → active); the client feeds the direction prefix to the trie, picks a template, and sends `CONTROL{op:"template", id, session}`; each end shapes its own direction (fill with real data, pad, emit PAD for missing bursts, delay within budget); overflow tail; session end at idle.
+- [x] **9.2 Edge cases:** prefix mismatch / re-matching; mode switch mid-session; tiny pages; very long pages; many parallel streams; template exhaustion.
+- [x] **9.3 Tests:** unit (policy schedules dominate input, add-only); integration (byte-exact in Mode 2; live switching 0↔1↔2 during a download); live (every monitored site loads in Mode 2 with no breakage).
+- *Amendment (P9, 2026-12-14, ADR-017):* the books load at tunnel start instead of hot-reloading. Every operating point with a book loads at once, so switching points is live (`PUT /mode {"mode":2,"config_id":…}`); a new book needs `make up`. A page load starts only with a new stream (OPEN) after `new_load_ms` of wire quiet, so a browser's close burst never starts a template. Trie routing decides once at `decide_ms` (no re-matching, as in ADR-007).
 - [ ] **9.4 Counters/gauges** for Mode 2; the dashboard Mode 2 switch is enabled. The template id appears only in the *operator* panel, never in the observer panel.
 - [ ] **9.5 Mode 2 datasets** (background, resumable): primary point 5 rounds × 6; secondary points 3 rounds × 4 (labelled "reduced" in reports). Pack and release.
 - [ ] **9.5b Interleaved overhead run** (`kind: overhead`): modes m0 / m1 / m2-primary alternate per site in the same session (3 rounds × 3 visits per mode), so TO compares like with like (`EXPERIMENTS.md` §3.4). Pack and release.
