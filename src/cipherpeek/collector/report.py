@@ -195,7 +195,8 @@ def figures(report: dict[str, Any], recs: list[IndexRecord], out_dir: Path, tag:
     sites = [x for x in report["sites"] if x["in_config"]]
     rounds = list(report["rounds"])
     sel = report["data_selector"]
-    caption = f"LIVE · mode tag {tag} · env {sel['env'] or 'all'} · {report['created_at']}"
+    # The data hash, not a timestamp, so a re-run on the same data draws the same figure.
+    caption = f"LIVE · mode tag {tag} · env {sel['env'] or 'all'} · data {report['data_hash'][:12]}"
     paths = []
 
     # 1. OK traces per site x round (sequential blue, counts printed in each cell).

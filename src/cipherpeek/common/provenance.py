@@ -8,19 +8,30 @@ from typing import Any
 
 from cipherpeek.common.paths import repo_root
 
+# Outputs the harness regenerates. Changes to them are not code changes, so they never mark a
+# sha dirty (otherwise every step of `make eval` after the first would read "-dirty").
+GENERATED_OUTPUTS = ("results/", "docs/RESULTS.md")
+
 
 def git_sha() -> str:
-    """HEAD's sha, with "-dirty" if the working tree has uncommitted changes ("unknown" if none)."""
+    """HEAD's sha, with "-dirty" if tracked files other than generated outputs have uncommitted
+    changes ("unknown" outside a git checkout)."""
 
     def git(*args: str) -> str:
         out = subprocess.run(
             ["git", *args], capture_output=True, text=True, cwd=repo_root(), check=False
         )
-        return out.stdout.strip() if out.returncode == 0 else ""
+        return out.stdout if out.returncode == 0 else ""
 
-    sha = git("rev-parse", "HEAD") or "unknown"
-    # Untracked files (e.g. a results file being regenerated) are not code changes.
-    return sha + ("-dirty" if git("status", "--porcelain", "--untracked-files=no") else "")
+    sha = git("rev-parse", "HEAD").strip() or "unknown"
+    # Untracked files (e.g. a results file being created) are not code changes either.
+    changed = [
+        line[3:].strip().strip('"')
+        for line in git("status", "--porcelain", "--untracked-files=no").splitlines()
+        if line.strip()
+    ]
+    dirty = any(not p.startswith(GENERATED_OUTPUTS) for p in changed)
+    return sha + ("-dirty" if dirty else "")
 
 
 def utc_now() -> str:

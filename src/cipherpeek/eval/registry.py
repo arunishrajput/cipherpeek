@@ -59,8 +59,13 @@ class EvalAll(StrictModel):
     runtime_file: str
 
 
+class CleanRoom(StrictModel):
+    releases: tuple[str, ...]
+
+
 class ResultsRegistry(StrictModel):
     eval_all: EvalAll
+    clean_room: CleanRoom = CleanRoom(releases=())
     labels_allowed: tuple[str, ...]
     groups: tuple[Group, ...]
 
