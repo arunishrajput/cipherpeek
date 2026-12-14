@@ -384,7 +384,8 @@ Host-side package `cipherpeek.collector` (CLI `cipherpeek collect …` / `cipher
 | `hub` | the one aggregated state, fanned out to every UI client (bounded queue each; a slow UI loses messages, never the console). Observer messages are forwarded in order: pending packets are flushed before any other message. Every component can be down: its part is `null` + an error, and the UI shows "disconnected" |
 | `stream` | pure logic: packet batching + display thinning (evenly spaced, the count is reported), the 30 s packet history for a UI that (re)connects, the ground-truth binder, `bo_live` / `to_live`, attacker → model tag |
 | `visits` | judge visits on **one worker thread** that owns the Playwright session (the shared launcher, headed, `collector.run.open_session` + `collector.demo.demo_visit`, ADR-011/012); one visit at a time; tunnel counters read at launch and after close; a broken session is rebuilt for the next visit |
-| `labels` | replay ground truth: `replay_item.trace_id` joined with `data/index.jsonl` (operator side, never in the observer) |
+| `labels` | replay ground truth: `replay_item.trace_id` joined with `data/index.jsonl` (operator side, never in the observer). P11: index kinds that name a collection (`overhead`, `parity`) are reported as the site's own kind from `sites.yaml` |
+| `acts` | P11: schema of `configs/demo.yaml` (act presets + their replay playlists) |
 | `results` | results-view cards: values read from `results/` at request time by JSON pointer (`configs/console.yaml` → `results.cards`), each with its source `<file>#<pointer>` and the file's provenance label |
 
 | Endpoint | Purpose |
@@ -395,6 +396,8 @@ Host-side package `cipherpeek.collector` (CLI `cipherpeek collect …` / `cipher
 | `POST /api/mode {mode}` | forwarded to the client; its 409 for an unsupported mode is passed through |
 | `POST /api/attacker {attacker: baseline\|aware, algo?}` | → observer `POST /model {mode_tag, attacker, algo}`, mode tag = `m0` for the baseline attacker, `m<current mode>` for the defense-aware one (THREAT_MODEL §7) |
 | `POST /api/source {kind: live}` · `{kind: replay, playlist, speed?, loop?}` | forwarded to the observer (playlist = a plain name in `data/playlists/`) |
+| `POST /api/act {act_id, speed?}` (P11) | an act preset from `configs/demo.yaml`. Live: client `PUT /mode` (if the mode differs), then the act's attacker on the client's own mode tag. Replay: the act's model first (`m0` or the act's `mode_tag`; no tunnel client needed), then the act's playlist. 409 while a visit runs |
+| `POST /api/reset` (P11) | back to the Act 1 start: live source (when the observer has a capture), mode 0, baseline; clears the hub's history, recent segments and last visit and broadcasts `{type: reset}`. 409 while a visit runs |
 | `GET /api/playlists` · `GET /api/results` | playlist names · result cards |
 | `WS /ws` | `snapshot` on connect (30 s packet history, recent segments/predictions/truths, status), then: `packets {source, events, thinned}` (≤ 20 Hz), the observer's `segment_start/end`, `prediction`, `model`, `source`, `replay_item`, `hello` (unchanged), `truth {seg_id, label, kind, via: visit\|replay}`, `visit {stage, …}`, `observer_link`, `status` (~2 Hz: health, client/exit/observer summaries, models, gauges, visit) |
 | `GET /results/<path>` · `GET /` | figures/JSON from `results/` · the built UI |
@@ -406,6 +409,7 @@ Host-side package `cipherpeek.collector` (CLI `cipherpeek collect …` / `cipher
 
 **UI** (`dashboard/web`, React 19 + Vite + TypeScript, `make web` → `dist/`, `make web-dev` = Vite on :5173 proxying the console). Fonts are bundled from `@fontsource` (B612, B612 Mono, Barlow Condensed); nothing loads from a CDN. Direction **A · Seismograph** (chosen by the user in P6): navy ink, amber = outgoing (above the line), azure = incoming (below), a colour-blind-safe pair always paired with ▲/▼; magenta only for REPLAY.
 - **Live view:** health bar (console link, tunnel client, exit, observer, capture, models, browser, each with a word) · control strip (mode, attacker, model, source) · the waveform (canvas, rolling 30 s, per-2-px column the largest packet per direction, page loads shaded, the early/final guess **pinned onto its load** with ✓/✗ against ground truth) · "What the observer sees" (the last rows of t/direction/length from the packet stream, the forbidden fields struck out and redacted) · the observer's guess (top-3 bars with τ, EARLY provisional / FINAL, UNKNOWN with its reason, ground truth, recent loads; a short segment doesn't replace the last verdict; from P7 every segment of the demo browser after its page load (a site's late requests and the close burst, which can pass the 50-packet floor in Mode 1) is tagged by the console (`kind: after`: while the visit runs and up to `stream.close_burst_window_s` after the browser closed). It never takes the verdict panel, stays out of "Recent page loads", and its pin is labelled "after load" (ADR-016) · site picker (12 monitored sites + a menu of background sites) · BO/TO gauges · the REPLAY banner (full width, magenta frame on the waveform).
+- **Act row (P11, task 11.5):** above the controls, one button per act (`Act 1` … `Act 3b`, title underneath) and **Reset for the next judge**. The button whose mode + attacker match the current state is highlighted (in replay: the attacker + model tag; the act clicked last wins a tie). Disabled while a visit runs. Site buttons are larger (a judge clicks them). Screenshot: `docs/screenshots/p11-kiosk-1920.png`; replay rung C with the act row: `p11-rungC-act3b-1920.png`.
 - **Results view:** one card per configured result file (values with `± std` / `x of n`, figures with a lightbox, source path, created_at, git sha).
 - **Layout:** root size `clamp(13px, min(0.95vw, 1.7vh), 22px)` (18 px at 1920×1080, 13 px at 1366×768); grid rows controls / waveform (the rest) / lower row. Screenshots of every state: `docs/screenshots/p6-*.png` (`scripts/dashboard_screens.py`).
 
@@ -437,6 +441,9 @@ Host-side package `cipherpeek.collector` (CLI `cipherpeek collect …` / `cipher
 | `configs/console.yaml` | console bind + dist + playlist dir, stack endpoints, UI stream rates/limits (P7: `close_burst_window_s`), UI settings, the TO baseline path, results-view cards (file + JSON pointers) | P6 (P7) |
 | `configs/mode2.yaml` | Mode 2 design parameters (cell, slot, coverage, trie prefix, tail, routing, seed, set costing; ADR-007) | P8 |
 | `configs/mode2_points.yaml` | chosen Mode 2 operating points, written by `cipherpeek eval exp3-sim` (rule in EXPERIMENTS §4) | P8 |
+| `configs/preflight.yaml` | P11: what `make preflight` checks per profile (compose services, egress URL, MTU + offloads, disk minimum, act playlists, the test-load site/modes/attackers and timeouts, the reset state) | P11 |
+| `configs/demo.yaml` | P11: the act presets (mode, mode tag, attacker, playlist) and the replay playlists' selectors (the interleaved overhead session) | P11 |
+| `configs/calibration.yaml` | P11: venue calibration sizes (modes, rounds, visits, background visits) and the evaluation's algorithm + the timing-free variant's dropped groups | P11 |
 | `configs/results.yaml` | the results registry: which command writes which `results/` files, what `make eval` runs and in which order, clean-room compare policies and the releases the clean room restores | P10 |
 
 ## 17. Repository layout
@@ -450,7 +457,7 @@ cipherpeek/
 │   ├── compose.yaml                  # client, exit, observer, origin(test)
 │   ├── docker/base.Dockerfile
 │   └── spike/                        # Phase 0 MTU/offload spike
-├── scripts/                          # doctor.sh, preflight.py, net/disable_offloads.sh, smoke_browser.py
+├── scripts/                          # doctor.sh, net/disable_offloads.sh, smoke_browser.py; P11: calibrate.sh, ladder_offline.sh, restore_data.sh
 ├── src/cipherpeek/
 │   ├── cli.py                        # typer root: tunnel, observer, collect, data, train, eval, report, console, demo
 │   ├── common/                       # config, schema (PacketEvent, TRACE_COLUMNS), tracestore, paths, logging
@@ -462,7 +469,9 @@ cipherpeek/
 │   ├── models/                       # dataset, cv, train, registry
 │   ├── morph/                        # P8 Mode 2 design: bursts/demand, radix trie, slot engine, sets, template books (operator-side)
 │   ├── eval/                         # exp1..exp5, sizes (P7 histogram), latency, parity, live_e2e, baselines, simulate (P8), exp3_sim (P8), plots; P10: all (make eval), registry (index), repro (clean room), report + templates/ (RESULTS.md)
-│   └── console/                      # aggregator, api, demo-visit bridge
+│   ├── console/                      # aggregator, api, demo-visit bridge; P11: acts (configs/demo.yaml)
+│   ├── preflight/                    # P11: `make preflight` (checks, profiles live/replay/host)
+│   └── calibration/                  # P11: venue calibration (held-out evaluation, apply)
 ├── dashboard/web/                    # React + Vite + TS (dist/ gitignored)
 ├── tests/{unit,threat_model,integration,live}/
 ├── docs/                             # P10: RESULTS.md (generated), POSTER_NOTES.md, references.bib
@@ -470,6 +479,11 @@ cipherpeek/
 ├── data/  artifacts/  certs/         # gitignored
 ```
 Import rules (enforced by `tests/threat_model/test_import_boundaries.py`): `features`, `models` and `observer` never import `tunnel`, `collector`, `console` or `morph` (P8). `console` imports only `common` and `collector` and talks to the stack over HTTP/WS (`tests/threat_model/test_console_label_free.py`). Only `capture` touches tshark output, IP fields or capture tools, and its public API returns `PacketEvent` only.
+
+### 17.1 Demo hardening (P11, ADR-019)
+- **Preflight** (`cipherpeek preflight`, `make preflight [PROFILE=live|replay|host] [SITE=…]`, `configs/preflight.yaml`): power, disk, Docker + compose health, tunnel (connected, synced, Modes 0–2 offered, every aware model's tag a default variant), capture (each end's tunnel iface: MTU, TSO/GSO/GRO off; the observer capturing the client's iface, no queue drops), egress through SOCKS, models (every `live.yaml` pair loaded with the same ids: a stale image fails here), results files, act playlists, the console (UI built, WebSocket snapshot, health bar), then per profile: **live** = one judge visit per mode through the console (mode + attacker switched like the act buttons, the visit's final verdict matched by its truth-bound segment) and a reset to the Act 1 start; **replay/host** = one replayed trace's final verdict (only segments that start after the observer's `source` message count). Each run's JSON goes to `logs/preflight/` (a health check, not a result).
+- **Fallback ladder:** A/A′ `make up` + `make preflight`; B `make up-offline` (`compose up --no-build`: a cached build still asks the registry for the base image) + `make preflight PROFILE=replay`; C `make replay-host ACT=…` (host observer, `--source replay`) + `make console` + `make preflight PROFILE=host`. `scripts/ladder_offline.sh` runs B and C with Wi-Fi off and restores it.
+- **Calibration** (`make calibrate ENV=<venue>` → `scripts/calibrate.sh`: `collect run` per demo mode with the venue env, then `cipherpeek calibrate fit`): `Selector(env="home-wifi+<venue>")` selects several envs, with rounds qualified by env (`<venue>/r01`) so each network round is its own CV group; a single env behaves as before. The venue's last round is held out and scored with the home model, a timing-free home model (`train_one(groups=…)`: a column-picking pipeline in front of the estimator, so it still takes the full feature vector; the groups enter the model id) and a home + venue model → `results/calibration/<venue>.json`. `cipherpeek calibrate apply --env <venue>` / `--no-timing` registers final + early models for every demo mode and rewrites `configs/live.yaml`; then `make up`.
 
 ## 18. Tech stack
 Python 3.12 (uv-managed) · asyncio + `ssl` (TLS 1.3) · FastAPI + uvicorn + websockets · pydantic · numpy · pandas · pyarrow · scikit-learn · xgboost · joblib · matplotlib · playwright (Chromium) · typer · pyyaml · httpx · pytest + pytest-asyncio + hypothesis · ruff · Docker Desktop + Compose v2 · tcpdump + tshark · React + Vite + TypeScript (dashboard) · PyTorch (stretch S1). Exact versions are pinned in `uv.lock` and `package-lock.json`.

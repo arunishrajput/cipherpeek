@@ -149,7 +149,8 @@ Details: `results/dataset/report_m0.json`, `results/dataset/report_m1-62992b9a.j
 
 ## 10. Drift & re-collection (brief §6.5–6.6)
 - Rounds carry dates and an `env`, so new rounds can be added without disturbing old ones. Evaluations select by env and date range.
-- Venue calibration (`calib-<env>`) is small by design (P11).
+- **The `home-wifi` env is the user's phone hotspot** (confirmed by the user in P11): every dataset above was collected with the Mac on the same phone's personal hotspot. The tag name predates that note and is kept, because model ids and data hashes depend on it. At the venue, the same hotspot is the uplink closest to training conditions (DEMO_RUNBOOK §2).
+- **Venue calibration (P11, ADR-019):** `make calibrate ENV=<venue>` collects `configs/calibration.yaml` → `collect` (per demo mode: rounds × visits per monitored site + background visits) under env `<venue>` with the usual mode tags and kinds, then `cipherpeek calibrate fit` → `results/calibration/<venue>.json`. Training on home + venue selects `env="home-wifi+<venue>"` (rounds qualified by env). Calibration sets are small and are not released unless they are used for the demo.
 
 ## 11. Ethics & rate limits (brief §15)
 - Only public landing pages, no login, no form submission.
