@@ -1,0 +1,15 @@
+node_modules
+dist
+.DS_Store
+.env
+
+# Rendered videos and stills (keep the final video out of git, like the 11.8 backup video)
+out
+
+# Derived from committed sources by scripts/assets.sh and scripts/audio.sh
+public/fonts/
+public/shots/
+public/sfx/
+public/voiceover/norm/
+public/voiceover/final/
+public/music/bed_fit.wav

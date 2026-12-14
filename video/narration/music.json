@@ -1,0 +1,7 @@
+{
+  "provider": "ElevenLabs (claude.ai connector)",
+  "model_id": "eleven_music_v2_5",
+  "parameters": { "duration_seconds": 192, "lyrics_type": "instrumental", "instrumental": true },
+  "prompt": "Minimal cinematic electronic underscore for a tech documentary: a soft pulsing synth arpeggio at a steady 96 BPM, warm analog pads, a deep sub-bass and light, crisp glitchy percussion. It opens sparse and mysterious, slowly builds tension and momentum through the middle, lifts into a confident, hopeful resolution near the end, then gently fades out. Instrumental, restrained and unobtrusive so a narrator sits clearly on top.",
+  "file": "public/music/bed.mp3"
+}

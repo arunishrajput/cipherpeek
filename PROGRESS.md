@@ -479,6 +479,14 @@
 - The spike takes about 3–4 minutes, mostly tshark draining a ~4 M-packet backlog at full iperf3 rate. That's fine for a one-off check.
 
 ## Session log
+### 2026-12-15 — Explainer video (not a phase task; Phase 11 stays 🟡 at 11.8)
+- **Asked by the user:** a ~3-minute narrated demo video for first-time, non-technical viewers (concept → research → what we built → the three acts), ElevenLabs narration, good motion design. This is **not** the 11.8 backup video (a screen recording of the live demo, still open).
+- **Built:** `video/` (Remotion 4, React → MP4; see `video/README.md`). Nine narrated scenes + a title sting: hook, envelope analogy → real traces, research timeline (citations from RESEARCH.md), architecture + "what the observer sees", Act 1 / 2 / 3 with measured numbers, the live dashboard (rehearsal screenshot) + reproducibility, takeaway. Dashboard palette and fonts; burned-in captions (`CipherPeekDemoNoCaptions` without).
+- **Honest numbers:** `video/scripts/extract.py` reads every on-screen and narrated number from `results/**.json` by JSON pointer (40 values, each shown with its file + LIVE/SIMULATED label) and fills the narration template, asserting each verbal claim against the value. Packet visuals are real `(t, direction, length)` traces from `data/traces/` (Mode 2: three loads that followed the same template, the selection rule written in the file).
+- **Audio:** the key the user pasted was an ElevenLabs API key *ID* (the API answered `api_key_id_used_as_api_key`), so narration + music came from the user's ElevenLabs account through the claude.ai connector: voice "Rishab – Warm Documentary Narrator", `eleven_v4`, 9 clips (~1,260 credits); music `eleven_music_v2_5`, 192 s instrumental (1,440 credits). Committed as mp3 (`video/public/voiceover/`, `video/public/music/bed.mp3`); `scripts/audio.sh` derives the −16 LUFS, 5 % faster (pitch-preserving) narration and the stretched music bed.
+- **Output (gitignored):** `video/out/CipherPeek-Demo-3min.mp4`: 1920×1080, 30 fps, H.264 + AAC 320k, 2:59.5, 77.9 MB, audio −14.0 LUFS / −1.2 dBTP (`scripts/master.sh`). Every scene checked frame by frame from stills and from the final MP4.
+- **Checks:** `make lint test` green (590 passed); `npx tsc` + `eslint` clean in `video/`.
+
 ### 2026-12-15 — Phase 11 session 2: cold-start dry run (🟡: 11.9 done; 11.8 video deferred by the user)
 - **Cold start:** the user ticked Docker's start-at-login and restarted the Mac; the session began 3 min after boot (Docker up, stack down, Mac on the phone hotspot, external display). `make test` 583 passed.
 - **Run 1 (Claude ran §2's commands; the user drove the dashboard from Claude's summary of §2–§3):** `make up` 18 s, `make console`, `make preflight` 15/15 PASS in 41 s. Issues logged from the observer and console records:

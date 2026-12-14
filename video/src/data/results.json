@@ -1,0 +1,294 @@
+{
+ "git_sha": "29afbc2",
+ "values": {
+  "exp1_rf_top1": {
+   "value": 1.0,
+   "source": "results/exp1/metrics.json#/results/rf/full/mean/top1",
+   "label": "LIVE"
+  },
+  "chance_top1": {
+   "value": 0.08333333333333333,
+   "source": "results/exp1/metrics.json#/controls/shuffled_labels/chance_top1",
+   "label": "LIVE"
+  },
+  "exp1_n_traces": {
+   "value": 360,
+   "source": "results/exp1/metrics.json#/provenance/n_traces",
+   "label": "LIVE"
+  },
+  "exp1_classes": {
+   "value": [
+    "archive",
+    "archlinux",
+    "arxiv",
+    "bitbucket",
+    "codeberg",
+    "debian",
+    "github",
+    "go",
+    "python",
+    "rust",
+    "ubuntu",
+    "wikipedia"
+   ],
+   "source": "results/exp1/metrics.json#/classes",
+   "label": "LIVE"
+  },
+  "exp1_rounds": {
+   "value": [
+    "r01",
+    "r02",
+    "r03",
+    "r04",
+    "r05"
+   ],
+   "source": "results/exp1/metrics.json#/rounds",
+   "label": "LIVE"
+  },
+  "exp1_n_features": {
+   "value": 84,
+   "source": "results/exp1/metrics.json#/results/rf/full/n_features",
+   "label": "LIVE"
+  },
+  "exp1_feature_groups": {
+   "value": [
+    "counts",
+    "bytes",
+    "sizes",
+    "bursts",
+    "timing",
+    "cumul",
+    "early",
+    "ordering"
+   ],
+   "source": "results/exp1/metrics.json#/results/rf/full/feature_groups",
+   "label": "LIVE"
+  },
+  "exp1_shuffled_rf": {
+   "value": 0.08888888888888888,
+   "source": "results/exp1/metrics.json#/controls/shuffled_labels/rf/mean/top1",
+   "label": "LIVE"
+  },
+  "exp2_rf_zero_shot": {
+   "value": 0.5277777777777778,
+   "source": "results/exp2/metrics.json#/results/rf/zero_shot/mean/top1",
+   "label": "LIVE"
+  },
+  "exp2_rf_aware": {
+   "value": 0.9888888888888889,
+   "source": "results/exp2/metrics.json#/results/rf/aware/mean/top1",
+   "label": "LIVE"
+  },
+  "exp2_imp_rf_m0": {
+   "value": {
+    "cumul": 0.42161199043086267,
+    "bytes": 0.15349486029063739,
+    "bursts": 0.12523314669126226,
+    "counts": 0.08484088930512532,
+    "early": 0.058006017207268765,
+    "sizes": 0.053561941569224995,
+    "timing": 0.053105458212951095,
+    "ordering": 0.050145696292667456
+   },
+   "source": "results/exp2/metrics.json#/importance_groups/rf/m0",
+   "label": "LIVE"
+  },
+  "exp2_imp_rf_m1": {
+   "value": {
+    "cumul": 0.4640282560640041,
+    "bytes": 0.1544509617061531,
+    "counts": 0.11041417170412515,
+    "bursts": 0.09130239181332722,
+    "timing": 0.08825989464662938,
+    "sizes": 0.06403798344423267,
+    "ordering": 0.027231216725529396,
+    "early": 0.0002751238959990389
+   },
+   "source": "results/exp2/metrics.json#/importance_groups/rf/m1",
+   "label": "LIVE"
+  },
+  "m1_bo": {
+   "value": 0.4796935271355269,
+   "source": "results/exp2/overhead_m1.json#/summary/bo_total/mean_over_sites",
+   "label": "LIVE"
+  },
+  "m1_buckets": {
+   "value": [
+    512,
+    1024,
+    1426
+   ],
+   "source": "results/phase7/mode1_size_hist.json#/buckets",
+   "label": "LIVE"
+  },
+  "m1_bucket_packet_lengths": {
+   "value": [
+    534,
+    1046,
+    1448
+   ],
+   "source": "results/phase7/mode1_size_hist.json#/bucket_packet_lengths",
+   "label": "LIVE"
+  },
+  "m1_distinct_down_m0": {
+   "value": 1448,
+   "source": "results/phase7/mode1_size_hist.json#/directions/down/m0/distinct_lengths",
+   "label": "LIVE"
+  },
+  "m1_distinct_down_m1": {
+   "value": 18,
+   "source": "results/phase7/mode1_size_hist.json#/directions/down/m1/distinct_lengths",
+   "label": "LIVE"
+  },
+  "m1_on_bucket_down": {
+   "value": 0.9998503203931375,
+   "source": "results/phase7/mode1_size_hist.json#/directions/down/m1/on_bucket_share",
+   "label": "LIVE"
+  },
+  "m1_to_page": {
+   "value": -0.007824823509498535,
+   "source": "results/exp3/overhead_interleaved.json#/modes/m1-62992b9a/summary/to_page_load/mean_over_sites",
+   "label": "LIVE"
+  },
+  "m2_K": {
+   "value": 3,
+   "source": "results/exp3/metrics.json#/points/K3-P2-D500-q1/K",
+   "label": "LIVE"
+  },
+  "m2_P": {
+   "value": 2,
+   "source": "results/exp3/metrics.json#/points/K3-P2-D500-q1/P",
+   "label": "LIVE"
+  },
+  "m2_delay_ms": {
+   "value": 500,
+   "source": "results/exp3/metrics.json#/points/K3-P2-D500-q1/delay_ms",
+   "label": "LIVE"
+  },
+  "m2_sets": {
+   "value": [
+    [
+     "archive",
+     "go",
+     "ubuntu"
+    ],
+    [
+     "archlinux",
+     "rust",
+     "wikipedia"
+    ],
+    [
+     "arxiv",
+     "codeberg",
+     "python"
+    ],
+    [
+     "bitbucket",
+     "debian",
+     "github"
+    ]
+   ],
+   "source": "results/exp3/metrics.json#/points/K3-P2-D500-q1/sets",
+   "label": "LIVE"
+  },
+  "m2_within": {
+   "value": 0.5555555555555556,
+   "source": "results/exp3/metrics.json#/points/K3-P2-D500-q1/privacy/within_set",
+   "label": "LIVE"
+  },
+  "m2_chance_within": {
+   "value": 0.3333333333333333,
+   "source": "results/exp3/metrics.json#/points/K3-P2-D500-q1/chance_within_set",
+   "label": "LIVE"
+  },
+  "m2_set_level": {
+   "value": 1.0,
+   "source": "results/exp3/metrics.json#/points/K3-P2-D500-q1/privacy/set_level",
+   "label": "LIVE"
+  },
+  "m2_sim_within": {
+   "value": 0.33333333333333337,
+   "source": "results/exp3/metrics.json#/points/K3-P2-D500-q1/simulated/within_set",
+   "label": "SIMULATED"
+  },
+  "m2_attacker": {
+   "value": "rf",
+   "source": "results/exp3/metrics.json#/points/K3-P2-D500-q1/strongest",
+   "label": "LIVE"
+  },
+  "m2_gap_within": {
+   "value": 0.2222222222222222,
+   "source": "results/exp3/metrics.json#/points/K3-P2-D500-q1/sim_vs_live_gap/within_set",
+   "label": "LIVE \u2212 SIMULATED"
+  },
+  "m2_bo": {
+   "value": 6.823364581190134,
+   "source": "results/exp3/metrics.json#/points/K3-P2-D500-q1/overhead_vs_m0/summary/bo_total/mean_over_sites",
+   "label": "LIVE"
+  },
+  "m2_to_page": {
+   "value": 0.5405719551160856,
+   "source": "results/exp3/overhead_interleaved.json#/modes/m2-794bb4c0/summary/to_page_load/mean_over_sites",
+   "label": "LIVE"
+  },
+  "m2_routed_own_set": {
+   "value": {
+    "n_visits": 360,
+    "visits_with_mode2_view": 360,
+    "cells": {
+     "scheduled": 2527709,
+     "forced": 13717,
+     "tail": 24237
+    },
+    "forced_cell_share": 0.005346376355741186,
+    "tail_cell_share": 0.00944668103332355,
+    "routed_to_own_set": 1.0,
+    "cap_hit_share": 0.12777777777777777,
+    "max_hold_ms": 510.466,
+    "mean_hold_ms_per_frame": 67.14968439985125
+   },
+   "source": "results/exp3/metrics.json#/points/K3-P2-D500-q1/mode2_live",
+   "label": "LIVE"
+  },
+  "live_final_correct": {
+   "value": 11,
+   "source": "results/phase5/live_e2e_m0.json#/summary/final/correct",
+   "label": "LIVE"
+  },
+  "live_final_n": {
+   "value": 12,
+   "source": "results/phase5/live_e2e_m0.json#/summary/final/n",
+   "label": "LIVE"
+  },
+  "live_final_in_top3": {
+   "value": 12,
+   "source": "results/phase5/live_e2e_m0.json#/summary/final/in_top3",
+   "label": "LIVE"
+  },
+  "live_final_p50_ms": {
+   "value": 28.9035,
+   "source": "results/perf/live_latency.json#/stages/final/p50",
+   "label": "LIVE"
+  },
+  "cr_compared": {
+   "value": 24,
+   "source": "results/repro/clean_room.json#/summary/exact_compared",
+   "label": "LIVE"
+  },
+  "cr_matched": {
+   "value": 24,
+   "source": "results/repro/clean_room.json#/summary/exact_matched",
+   "label": "LIVE"
+  },
+  "cr_figures_identical": {
+   "value": 35,
+   "source": "results/repro/clean_room.json#/summary/figures_identical",
+   "label": "LIVE"
+  },
+  "cr_figures_compared": {
+   "value": 35,
+   "source": "results/repro/clean_room.json#/summary/figures_compared",
+   "label": "LIVE"
+  }
+ }
+}

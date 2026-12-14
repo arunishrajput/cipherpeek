@@ -1,0 +1,46 @@
+{
+  "voice": {
+    "provider": "ElevenLabs (claude.ai connector)",
+    "voice_id": "MTqBov4zzTaS7e2ZO6wS",
+    "voice_name": "Rishab - Warm Documentary Narrator",
+    "model_id": "eleven_v4"
+  },
+  "scenes": [
+    {
+      "id": "s1_hook",
+      "text": "Every website you open is encrypted. No one in between can read it. But encryption hides what's inside your traffic... not its shape. And that shape can give you away."
+    },
+    {
+      "id": "s2_concept",
+      "text": "Think of sealed envelopes. You can't read the letters, but you can still count them, see how big they are, and note when they arrive. Every website loads with its own rhythm of packets, and that rhythm is a fingerprint. Researchers call this website fingerprinting."
+    },
+    {
+      "id": "s3_research",
+      "text": "For over a decade, research like k-fingerprinting and Deep Fingerprinting has shown that machine learning can read these rhythms. Defenses followed: padding, cover traffic, and morphing. One framework, Maybenot, already powers a defense in Mullvad VPN. CipherPeek puts both sides to the test, live."
+    },
+    {
+      "id": "s4_build",
+      "text": "Here's what we built. An encrypted tunnel, like a VPN, between the user and an exit. On the link in between sits our observer. It sees only three numbers per packet: time, direction, and size. No addresses, no DNS, no content, and our tests fail if anything more slips in. From those three numbers, a machine-learning model names the website."
+    },
+    {
+      "id": "s5_act1",
+      "text": "We loaded {n_sites} websites through the tunnel, hundreds of times, then tested on collection rounds the model had never seen. On our dataset, with no defense, it named the right site every single time, where blind guessing gets about {chance12} percent."
+    },
+    {
+      "id": "s6_act2",
+      "text": "So we switched on a defense. Mode 1 pads packets to a few fixed sizes, and adds dummy traffic. The original model falls to {zero_shot} percent. But attackers adapt. Retrained on padded traffic, it climbs back to {aware} percent. Padding cost {bo1} percent more bandwidth, and only moved the fingerprint somewhere else."
+    },
+    {
+      "id": "s7_act3",
+      "text": "Mode 2 goes further. Inspired by Chameleon, a 2026 research defense for Tor, we group sites into sets of {K}, and reshape every page load in a set into the same shared templates. The attacker still learns the set. That's by design. But inside it, the retrained model is right just {within} percent of the time, against {chance3} for pure guessing. Our simulator predicted pure chance. Real traffic leaks a little more, and we report it. The price: {bo2} percent more bandwidth, and pages that take {to2} percent longer to load."
+    },
+    {
+      "id": "s8_live",
+      "text": "And it all runs live. A judge picks a site, and the dashboard shows what the observer sees, an early guess, then a final verdict. Every number here is our own measurement, and a clean copy of the project reproduced all {cr_n} result files exactly."
+    },
+    {
+      "id": "s9_close",
+      "text": "Encryption is essential. But it isn't invisibility. CipherPeek shows how much the shape of traffic reveals, and what it really costs to hide it."
+    }
+  ]
+}
