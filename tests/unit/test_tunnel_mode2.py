@@ -193,3 +193,32 @@ def test_the_real_points_route_every_monitored_site_to_its_set() -> None:
             got = pol.set_for_host(urlsplit(s["url"]).hostname)
             want = pol.site_set[s["id"]] if s["kind"] == "monitored" else None
             assert got == want, (pol.point, s["id"])
+
+
+async def test_mode2_is_reapplied_after_a_reconnect(certs: CertPaths, targets: Targets) -> None:
+    from cipherpeek.tunnel.certs import server_context
+    from cipherpeek.tunnel.exit import ExitServer
+
+    cfg = mode2_config()
+    pol = toy_mode2(new_load_ms=NEW_LOAD_MS)
+    book = build(cfg, mode2=[pol])
+    t = await start_tunnel(cfg, certs, book=book)
+    port = t.exit.port
+    try:
+        await t.client.wait_connected(5)
+        await t.client.set_mode(2)
+        await t.exit.close()
+        await until(lambda: not t.client.connected)
+        t.exit = ExitServer(
+            cfg, server_context(certs.cert, certs.key), listen=("127.0.0.1", port), policy_book=book
+        )
+        await t.exit.start()
+        await t.client.wait_connected(5)
+        await until(lambda: t.client.synced)
+        assert t.exit.stats()["modes"] == [pol.mode_tag]
+        await quiet()
+        assert await download(t, targets, "again", 40_000) == content("again", 40_000)
+        assert t.client.status()["mode2"]["current"]["routed"] == "destination"
+    finally:
+        await t.client.close()
+        await t.exit.close()
