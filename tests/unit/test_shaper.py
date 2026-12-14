@@ -111,7 +111,7 @@ def test_config_id_is_a_stable_hash_of_the_parameters() -> None:
 
 
 def test_both_ends_build_the_same_policy_book() -> None:
-    a, b = build(CFG), build(load_tunnel_config())
+    a, b = build(CFG, mode2=[]), build(load_tunnel_config(), mode2=[])
     assert sorted(a) == [0, 1]
     assert {m: p.config_id for m, p in a.items()} == {m: p.config_id for m, p in b.items()}
 

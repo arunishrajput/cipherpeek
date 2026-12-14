@@ -73,8 +73,9 @@ class OpenFailed(Exception):
 class DirectionCounters:
     """`wire` = every frame byte; `real` = header + payload of real (non-PAD) frames;
     `pad` = padding inside real frames; `dummy` = whole PAD frames. wire = real + pad + dummy.
-    `delay_ms` = shaping delay added to frames this end sent (0 unless a mode holds frames back;
-    Modes 0 and 1 never do)."""
+    `delay_ms` = shaping delay added to frames this end sent, summed over `held` frames (only a
+    slotted mode holds frames back; Modes 0 and 1 never do, so both stay 0). The mean hold per
+    frame over an interval is Δdelay_ms / Δheld."""
 
     real: int = 0
     wire: int = 0
@@ -82,6 +83,7 @@ class DirectionCounters:
     dummy: int = 0
     frames: int = 0
     delay_ms: float = 0.0
+    held: int = 0
 
     def add(self, frame: Frame) -> None:
         n = frame.wire_len
@@ -107,6 +109,7 @@ class Counters:
             for key in ("real", "wire", "pad", "dummy", "frames"):
                 out[f"{name}_{key}"] = getattr(d, key)
             out[f"{name}_delay_ms"] = round(d.delay_ms, 3)
+            out[f"{name}_held"] = d.held
         return out
 
 
@@ -254,7 +257,7 @@ class Stream:
 # --- the session -------------------------------------------------------------------------------
 
 OpenHandler = Callable[[Stream, str, int], Awaitable[None]]
-ControlHandler = Callable[["Session", control.SetMode | control.Ack], None]
+ControlHandler = Callable[["Session", control.AnyMessage], None]
 
 
 class Session:
@@ -290,6 +293,9 @@ class Session:
             policy or Mode0Passthrough(),
             rng or random.SystemRandom(),
             can_send_cover=lambda: writer.transport.get_write_buffer_size() == 0,
+            role=role.value,
+            write_cell=self._write_cell,
+            account_delay=self._account_delay,
         )
         self.streams: dict[int, Stream] = {}
         self._pending_opens: dict[int, asyncio.Future[int]] = {}
@@ -309,6 +315,18 @@ class Session:
         data = encode(frame, self._max_frame)
         self._writer.write(data)  # exactly one write per frame -> one TLS record
         self._tx.add(frame)
+
+    def _write_cell(self, frames: tuple[Frame, ...]) -> None:
+        """One Mode 2 cell: its frames back to back in ONE write() -> one TLS record."""
+        if self.closed:
+            raise ConnectionError("tunnel session is closed")
+        self._writer.write(b"".join(encode(f, self._max_frame) for f in frames))
+        for f in frames:
+            self._tx.add(f)
+
+    def _account_delay(self, held_s: float, frames: int) -> None:
+        self._tx.delay_ms += held_s * 1000
+        self._tx.held += frames
 
     async def send(self, frame: Frame) -> None:
         self.send_nowait(frame)
@@ -357,6 +375,7 @@ class Session:
                     break
                 for frame in self._decoder.feed(data):
                     self._rx.add(frame)
+                    self.shaper.on_received(frame)
                     if is_activity(frame):
                         self.shaper.note_activity()
                     self._dispatch(frame)

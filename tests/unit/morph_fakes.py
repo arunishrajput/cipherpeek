@@ -39,3 +39,41 @@ def toy_recs(seed: int = 0) -> list[TraceRec]:
                         rows.append((t, IN, 1448))
                 recs.append(TraceRec(site, f"r0{r + 1}", f"{site}-{r}-{i}", ev(sorted(rows))))
     return recs
+
+
+TOY_SETS = [["big", "mid"], ["small", "tiny"]]
+
+
+def toy_book(delay_ms: int = 250, P: int = 2):  # noqa: N803
+    """A K=2 book from `toy_recs` with the real design (configs/mode2.yaml)."""
+    from cipherpeek.morph.build import build_book
+    from cipherpeek.morph.config import load_mode2_design, make_params
+
+    params = make_params(load_mode2_design(), K=2, P=P, delay_ms=delay_ms)
+    return build_book(toy_recs(), [tuple(s) for s in TOY_SETS], params)
+
+
+def toy_mode2(
+    hosts: dict[str, str] | None = None,
+    new_load_ms: int = 300,
+    point: str = "toy",
+    book=None,
+):
+    """A Mode 2 policy around `toy_book`. `hosts` maps a host to a toy site (destination routing);
+    any other host is routed by the trie."""
+    from cipherpeek.tunnel.config import Mode2LiveConfig, load_tunnel_config
+    from cipherpeek.tunnel.policies.mode2 import Mode2Morphing
+
+    cfg = load_tunnel_config()
+    live = Mode2LiveConfig(
+        points="mode2_points", books_dir="artifacts/mode2", new_load_ms=new_load_ms
+    )
+    return Mode2Morphing(
+        point,
+        book or toy_book(),
+        "toybook0",
+        TOY_SETS,
+        hosts if hosts is not None else {"127.0.0.1": "tiny"},
+        live,
+        cfg.network.max_shaped_frame,
+    )

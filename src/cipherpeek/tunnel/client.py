@@ -49,6 +49,7 @@ class TunnelClient:
         pinned_fingerprint: str,
         exit_addr: tuple[str, int] | None = None,
         socks_listen: tuple[str, int] | None = None,
+        policy_book: policies.PolicyBook | None = None,
     ) -> None:
         self.cfg = cfg
         self._ssl = ssl_ctx
@@ -56,7 +57,7 @@ class TunnelClient:
         self.exit_addr = exit_addr or (str(cfg.network.exit_ip), cfg.exit.tunnel_port)
         self._socks_listen = socks_listen or (cfg.client.socks_host, cfg.client.socks_port)
         self.counters = Counters()
-        self.policies = policies.build(cfg)
+        self.policies = policy_book if policy_book is not None else policies.build(cfg)
         self.policy: Policy = self.policies[0]
         self.exit_mode: tuple[int, str | None] | None = None  # what the exit acknowledged
         self._seq = 0
@@ -141,9 +142,9 @@ class TunnelClient:
     def synced(self) -> bool:
         return self.connected and self.exit_mode == (self.policy.mode, self.policy.config_id)
 
-    def _on_control(self, session: Session, msg: control.SetMode | control.Ack) -> None:
+    def _on_control(self, session: Session, msg: control.AnyMessage) -> None:
         if not isinstance(msg, control.Ack):
-            raise ProtocolError("the exit may not send set_mode")
+            raise ProtocolError(f"the exit may not send {msg.op}")
         if session is self.session:
             self.exit_mode = (msg.mode, msg.config_id)
         fut = self._acks.get(msg.seq)
@@ -161,12 +162,14 @@ class TunnelClient:
         session.send_nowait(control.encode(msg))
         return fut
 
-    async def set_mode(self, mode: int) -> None:
-        """Switch both ends to `mode`, live. Raises ModeError if it isn't available or the exit
-        refuses or doesn't answer (the client then keeps the mode and re-syncs on reconnect)."""
-        policy = self.policies.get(mode)
+    async def set_mode(self, mode: int, config_id: str | None = None) -> None:
+        """Switch both ends to `mode` (its default policy, or the variant `config_id`: a Mode 2
+        operating point), live. Raises ModeError if it isn't available or the exit refuses or
+        doesn't answer (the client then keeps the mode and re-syncs on reconnect)."""
+        policy = self.policies.lookup(mode, config_id)
         if policy is None:
-            raise ModeError(409, f"mode {mode} is not available in this build")
+            what = f"mode {mode}" if config_id is None else f"mode {mode} config {config_id}"
+            raise ModeError(409, f"{what} is not available in this build")
         async with self._mode_lock:
             previous, self.policy = self.policy, policy
             session = self.session
@@ -282,10 +285,25 @@ class TunnelClient:
             "mode_tag": policy.mode_tag,
             "synced": self.synced,
             "supported_modes": sorted(self.policies),
+            "variants": [
+                {
+                    "mode": p.mode,
+                    "config_id": cid,
+                    "mode_tag": p.mode_tag,
+                    "point": getattr(p, "point", None),
+                    "default": self.policies[p.mode] is p,
+                }
+                for cid, p in self.policies.variants.items()
+            ],
             "shaping": {
                 "cover_sent": session.shaper.cover_sent if live else 0,
                 "cover_skipped": session.shaper.cover_skipped if live else 0,
             },
+            # Operator-side only (never on the wire, never to the observer): the current page
+            # load's template and progress in Mode 2.
+            "mode2": session.shaper.endpoint.status()
+            if live and session.shaper.endpoint is not None
+            else None,
             "uptime_s": round(time.monotonic() - self._started, 3),
             "tunnel": {
                 "state": "connected" if self.connected else "connecting",

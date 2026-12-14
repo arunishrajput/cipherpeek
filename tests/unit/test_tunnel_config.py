@@ -70,12 +70,16 @@ def test_client_never_mounts_the_exit_key(compose: dict[str, Any]) -> None:
     def targets(service: str) -> set[str]:
         return {v["target"] for v in compose["services"][service]["volumes"]}
 
-    assert targets("client") == {"/certs/exit.crt", "/certs/exit.fingerprint"}
-    assert targets("exit") == {"/certs/exit.crt", "/certs/exit.key"}
+    books = "/app/artifacts/mode2"  # P9: the Mode 2 template books, read-only, at both ends
+    assert targets("client") == {"/certs/exit.crt", "/certs/exit.fingerprint", books}
+    assert targets("exit") == {"/certs/exit.crt", "/certs/exit.key", books}
     for service in ("client", "exit"):
         for v in compose["services"][service]["volumes"]:
             assert v["read_only"] is True
-            assert v["bind"]["create_host_path"] is False  # missing certs fail, not mkdir
+            if v["target"].startswith("/certs/"):
+                assert v["bind"]["create_host_path"] is False  # missing certs fail, not mkdir
+            else:  # missing books only make Mode 2 unavailable
+                assert v["source"] == "../artifacts/mode2"
 
 
 def test_window_threshold_is_positive() -> None:

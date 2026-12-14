@@ -48,12 +48,13 @@ class ExitServer:
         cfg: TunnelConfig,
         ssl_ctx: ssl.SSLContext,
         listen: tuple[str, int] | None = None,
+        policy_book: policies.PolicyBook | None = None,
     ) -> None:
         self.cfg = cfg
         self._ssl = ssl_ctx
         self._listen = listen or (str(cfg.network.exit_ip), cfg.exit.tunnel_port)
         self.counters = Counters()
-        self.policies = policies.build(cfg)
+        self.policies = policy_book if policy_book is not None else policies.build(cfg)
         self.mode_switches = 0
         self.sessions: set[Session] = set()
         self.sessions_total = 0
@@ -107,16 +108,24 @@ class ExitServer:
             self.sessions.discard(session)
             log.info("tunnel session ended (%d active)", len(self.sessions))
 
-    def _on_control(self, session: Session, msg: control.SetMode | control.Ack) -> None:
+    def _on_control(self, session: Session, msg: control.AnyMessage) -> None:
+        if isinstance(msg, control.Template):
+            try:
+                if not session.shaper.on_template(msg):
+                    log.warning("ignored a Mode 2 template message (not in that mode)")
+            except ValueError as exc:  # a template the book doesn't have: a bug
+                raise ProtocolError(str(exc)) from None
+            return
         if not isinstance(msg, control.SetMode):
-            raise ProtocolError("the client may not send ack")
-        policy = self.policies.get(msg.mode)
+            raise ProtocolError(f"the client may not send {msg.op}")
+        policy = self.policies.lookup(msg.mode, msg.config_id)
         error: control.ErrorCode | None = None
-        if policy is None:
+        if msg.mode not in self.policies:
             error = "unsupported_mode"
-        elif policy.config_id != msg.config_id:
+        elif policy is None:
             error = "config_mismatch"
         else:
+            assert policy is not None
             session.shaper.set_policy(policy)  # the ack below already goes out in the new mode
             self.mode_switches += 1
             log.info("session switched to mode %d (%s)", policy.mode, policy.mode_tag)
@@ -172,6 +181,7 @@ class ExitServer:
                 "cover_sent": sum(s.shaper.cover_sent for s in self.sessions),
                 "cover_skipped": sum(s.shaper.cover_skipped for s in self.sessions),
             },
+            "mode2": [s.shaper.endpoint.status() for s in self.sessions if s.shaper.endpoint],
             "uptime_s": round(time.monotonic() - self._started, 3),
             "listen": f"{self._listen[0]}:{self._listen[1]}",
             "sessions": {"active": len(self.sessions), "total": self.sessions_total},

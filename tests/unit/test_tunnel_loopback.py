@@ -25,6 +25,7 @@ from cipherpeek.tunnel.client import TunnelClient
 from cipherpeek.tunnel.config import TunnelConfig, load_tunnel_config
 from cipherpeek.tunnel.control_api import create_client_app, create_exit_app
 from cipherpeek.tunnel.exit import ExitServer
+from cipherpeek.tunnel.policies import PolicyBook, build
 from cipherpeek.tunnel.socks5 import Reply
 
 SMALL_WINDOW = 64 * 1024  # so multi-MB transfers need many WINDOW round trips
@@ -124,8 +125,15 @@ def certs(tmp_path: Path) -> CertPaths:
     return generate_exit_cert(tmp_path / "certs", "cipherpeek-exit", IPv4Address("10.77.0.20"), 30)
 
 
-async def start_tunnel(cfg: TunnelConfig, certs: CertPaths, pin: str | None = None) -> Tunnel:
-    exit_server = ExitServer(cfg, server_context(certs.cert, certs.key), listen=("127.0.0.1", 0))
+async def start_tunnel(
+    cfg: TunnelConfig, certs: CertPaths, pin: str | None = None, book: PolicyBook | None = None
+) -> Tunnel:
+    """Both ends get the same policy book: by default Modes 0 and 1 only, so unit tests never
+    depend on the Mode 2 books in artifacts/ (Mode 2 tests pass a toy book)."""
+    book = book if book is not None else build(cfg, mode2=[])
+    exit_server = ExitServer(
+        cfg, server_context(certs.cert, certs.key), listen=("127.0.0.1", 0), policy_book=book
+    )
     await exit_server.start()
     client = TunnelClient(
         cfg,
@@ -133,6 +141,7 @@ async def start_tunnel(cfg: TunnelConfig, certs: CertPaths, pin: str | None = No
         pin or read_fingerprint(certs.fingerprint),
         exit_addr=("127.0.0.1", exit_server.port),
         socks_listen=("127.0.0.1", 0),
+        policy_book=book,
     )
     await client.start()
     return Tunnel(cfg, certs, exit_server, client)
@@ -352,7 +361,10 @@ async def test_exit_restart_client_reconnects(certs: CertPaths, targets: Targets
         await until(lambda: not t.client.connected)
 
         new_exit = ExitServer(
-            cfg, server_context(certs.cert, certs.key), listen=("127.0.0.1", port)
+            cfg,
+            server_context(certs.cert, certs.key),
+            listen=("127.0.0.1", port),
+            policy_book=build(cfg, mode2=[]),
         )
         await new_exit.start()
         t.exit = new_exit

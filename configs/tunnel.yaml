@@ -55,3 +55,11 @@ shaping:                        # ARCHITECTURE §6.3–§6.4: the shaper between
     buckets: [512, 1024, 1426]  # frame sizes (TLS plaintext bytes); the largest must fit one packet (§5)
     pad_rate_hz: 20             # Poisson rate of PAD frames per direction while the tunnel is active
     active_window_ms: 500       # active = a real stream frame sent or received within this window
+  mode2:                        # Mode 2, Chameleon-inspired morphing (ARCHITECTURE §6.6, ADR-007, ADR-017)
+    points: mode2_points        # configs/mode2_points.yaml: every point whose book exists is loaded at
+                                #   start; `primary` is what PUT /mode {"mode": 2} selects
+    books_dir: artifacts/mode2  # templates_<sim_config_id>.json from `cipherpeek mode2 build`
+    new_load_ms: 2500           # a page load starts a new template only after the wire (both directions,
+                                #   any frame) was quiet this long (= observer idle_gap_s, so a new template
+                                #   starts a new observer segment); anything sooner rides the running
+                                #   template or the regularized tail

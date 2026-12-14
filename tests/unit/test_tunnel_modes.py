@@ -24,6 +24,7 @@ from cipherpeek.tunnel.certs import CertPaths, server_context
 from cipherpeek.tunnel.client import ModeError
 from cipherpeek.tunnel.exit import ExitServer
 from cipherpeek.tunnel.framing import Frame
+from cipherpeek.tunnel.policies import build
 
 BUCKETS = set(config().shaping.mode1.buckets)
 
@@ -115,7 +116,12 @@ async def test_exit_refuses_a_mismatched_config_and_the_client_reverts(
         }
     )
     await t.exit.close()
-    t.exit = ExitServer(other, server_context(certs.cert, certs.key), listen=("127.0.0.1", 0))
+    t.exit = ExitServer(
+        other,
+        server_context(certs.cert, certs.key),
+        listen=("127.0.0.1", 0),
+        policy_book=build(other, mode2=[]),
+    )
     await t.exit.start()
     t.client.exit_addr = ("127.0.0.1", t.exit.port)
     try:
@@ -142,7 +148,12 @@ async def test_the_mode_is_reapplied_after_a_reconnect(
         await t.exit.close()
         await until(lambda: not t.client.connected)
         assert t.client.mode == 1  # the client keeps its mode while disconnected
-        t.exit = ExitServer(cfg, server_context(certs.cert, certs.key), listen=("127.0.0.1", port))
+        t.exit = ExitServer(
+            cfg,
+            server_context(certs.cert, certs.key),
+            listen=("127.0.0.1", port),
+            policy_book=build(cfg, mode2=[]),
+        )
         await t.exit.start()
         await t.client.wait_connected(5)
         await until(lambda: t.client.synced)

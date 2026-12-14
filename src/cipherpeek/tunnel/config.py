@@ -98,9 +98,19 @@ class Mode1Config(_Strict):
         return self
 
 
+class Mode2LiveConfig(_Strict):
+    """Mode 2 in the tunnel (ARCHITECTURE §6.6, ADR-017). The design and the per-point knobs live in
+    `configs/mode2.yaml` and `configs/mode2_points.yaml`; the template books in `books_dir`."""
+
+    points: str  # configs/ name (or path) of the operating points file; `primary` = the default
+    books_dir: Path  # repo-relative; a point whose book file is missing is not available
+    new_load_ms: PositiveInt  # a new page load (a new template) starts only after this much quiet
+
+
 class ShapingConfig(_Strict):
     control_ack_timeout_s: PositiveFloat
     mode1: Mode1Config
+    mode2: Mode2LiveConfig
 
 
 class TunnelConfig(_Strict):

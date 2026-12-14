@@ -19,6 +19,7 @@ MAX_MODE = 2  # Mode 0 off, Mode 1 naive padding, Mode 2 morphing (ARCHITECTURE 
 class ModeRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     mode: int = Field(ge=0, le=MAX_MODE)
+    config_id: str | None = None  # a variant of the mode (a Mode 2 operating point); None = default
 
 
 def _app(title: str) -> FastAPI:
@@ -48,7 +49,7 @@ def create_client_app(client: TunnelClient) -> FastAPI:
         """Switch both tunnel ends live (ARCHITECTURE §6.4). 409: unavailable or refused by the
         exit; 504: no acknowledgement in time (the client keeps the new mode)."""
         try:
-            await client.set_mode(req.mode)
+            await client.set_mode(req.mode, req.config_id)
         except ModeError as exc:
             raise HTTPException(exc.status, exc.detail) from None
         return client.status()

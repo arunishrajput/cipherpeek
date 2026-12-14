@@ -37,6 +37,8 @@ services:
     volumes:
       - { type: bind, source: ../certs/exit.crt, target: /certs/exit.crt, read_only: true, bind: { create_host_path: false } }
       - { type: bind, source: ../certs/exit.key, target: /certs/exit.key, read_only: true, bind: { create_host_path: false } }
+      # Mode 2 template books (`cipherpeek mode2 build`); a point without its book is not offered
+      - { type: bind, source: ../artifacts/mode2, target: /app/artifacts/mode2, read_only: true, bind: { create_host_path: true } }
     healthcheck:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:7003/health"]
       interval: 5s
@@ -62,6 +64,7 @@ services:
     volumes: # the client gets the pinned cert + fingerprint, never the exit's key
       - { type: bind, source: ../certs/exit.crt, target: /certs/exit.crt, read_only: true, bind: { create_host_path: false } }
       - { type: bind, source: ../certs/exit.fingerprint, target: /certs/exit.fingerprint, read_only: true, bind: { create_host_path: false } }
+      - { type: bind, source: ../artifacts/mode2, target: /app/artifacts/mode2, read_only: true, bind: { create_host_path: true } }
     healthcheck: # /health is 503 until the tunnel is connected
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:7001/health"]
       interval: 5s
