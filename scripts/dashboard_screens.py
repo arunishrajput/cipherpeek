@@ -9,6 +9,7 @@ one exercised. Every page's browser console is watched; any error or warning fai
   uv run python scripts/dashboard_screens.py [--background-site w3c] [--playlist p5-host-replay]
   uv run python scripts/dashboard_screens.py --act1 github,rust,debian   # task 6.6 rehearsal
   uv run python scripts/dashboard_screens.py --act2 github,python         # task 7.10 rehearsal
+  uv run python scripts/dashboard_screens.py --act3 github,python         # task 9.8 rehearsal
 
 `--act1` is the Act 1 rehearsal instead: each site is picked in the site picker, the time from
 the click to the early and final guesses is read off the dashboard (DOM polled every 0.15 s),
@@ -20,7 +21,13 @@ defense-aware and the same sites are picked again (2b); nothing is restarted. Ve
 and screenshots (docs/screenshots/p7-act2*) → results/phase7/act2_rehearsal.json. The tunnel and
 attacker are switched back to Mode 0 / baseline at the end.
 
-Headed Chromium windows (the judge browser) open on the Mac's screen during the two visits.
+`--act3` is the full show in one sitting (task 9.8), nothing restarted: Act 1 (Mode 0, baseline),
+Act 2 (Mode 1: baseline, then defense-aware) and Act 3 (Mode 2 at the primary point: the baseline
+attacker, then the defense-aware one retrained on Mode 2), the same sites in each, all through the
+dashboard's buttons. Verdicts, gauges, the operator's Mode 2 line and screenshots
+(docs/screenshots/p9-*) → results/phase9/act3_rehearsal.json.
+
+Headed Chromium windows (the judge browser) open on the Mac's screen during the visits.
 """
 
 import argparse
@@ -255,7 +262,90 @@ def gauges(url: str) -> dict:
         "bo": g["bo"]["value"],
         "to": g["to"]["value"],
         "shaping_delay_ms": g["to"]["shaping_delay_ms"],
+        "shaping_delay_mean_ms": g["to"].get("shaping_delay_mean_ms"),
         "baseline_ms": g["to"]["baseline_ms"],
+    }
+
+
+def operator_mode2(url: str) -> dict | None:
+    """The operator's Mode 2 line (client and exit views of the current load), Mode 2 only."""
+    st = state(url)["status"]
+    c = ((st.get("client") or {}).get("mode2") or {}).get("current")
+    e = ((st.get("exit") or {}).get("mode2") or {}).get("current")
+    if not c:
+        return None
+    keep = ("load", "template", "routed", "cells", "max_delay_ms")
+    return {"client": {k: c.get(k) for k in keep}, "exit": {k: (e or {}).get(k) for k in keep}}
+
+
+def act3(s: Shots, url: str, sites: list[str]) -> dict:
+    """Acts 1 → 2 → 3 in one sitting, nothing restarted (task 9.8)."""
+    p = s.big
+    client = lambda: state(url)["status"]["client"] or {}  # noqa: E731
+    model = lambda: (state(url)["status"]["observer"] or {}).get("model") or {}  # noqa: E731
+    visits: list[dict] = []
+
+    def attacker(name: str, label: str) -> None:
+        tag = client().get("mode_tag")
+        want = (
+            (lambda m: m.get("attacker") == "baseline")
+            if name == "baseline"
+            else (lambda m: m.get("attacker") == "aware" and m.get("mode_tag") == tag)
+        )
+        pick(p, "Attacker", label, lambda _: want(model()), f"the {name} attacker")
+
+    def mode(n: int, label: str) -> str:
+        pick(
+            p,
+            "Tunnel mode",
+            label,
+            lambda _: client().get("mode") == n and client().get("synced"),
+            f"Mode {n} at both ends",
+        )
+        return client()["mode_tag"]
+
+    def run(phase: str) -> None:
+        for i, site in enumerate(sites, 1):
+            rec = timed_visit(s, url, site, f"act{phase}-{i}-{site}", settle_s=4.0)
+            rec |= {"phase": phase, "gauges": gauges(url), "mode2": operator_mode2(url)}
+            visits.append(rec)
+
+    attacker("baseline", "Baseline")
+    tags = {"1": mode(0, "0 · Off")}
+    print("Act 1: Mode 0, baseline")
+    run("1")
+    tags["2"] = mode(1, "1 · Padding")
+    print(f"Act 2a: {tags['2']}, baseline")
+    run("2a")
+    attacker("aware", "Defense-aware")
+    print(f"Act 2b: {tags['2']}, defense-aware")
+    run("2b")
+    attacker("baseline", "Baseline")
+    tags["3"] = mode(2, "2 · Morphing")
+    print(f"Act 3a: {tags['3']}, baseline")
+    run("3a")
+    attacker("aware", "Defense-aware")
+    print(f"Act 3b: {tags['3']}, defense-aware")
+    run("3b")
+    s.shoot("act3-operator-line", ("big",))
+    attacker("baseline", "Baseline")
+    mode(0, "0 · Off")
+    return {
+        "provenance": {
+            "experiment": "phase9-act3-rehearsal",
+            "label": "LIVE",
+            "created_at": utc_now(),
+            "git_sha": git_sha(),
+            "mode_tags": tags,
+            "n_visits": len(visits),
+        },
+        "what": "The full show from the dashboard in one sitting (task 9.8), nothing restarted: "
+        "Act 1 Mode 0 + baseline; Act 2 Mode 1 (2a baseline, 2b defense-aware); Act 3 Mode 2 at "
+        "the primary point (3a baseline, 3b defense-aware retrained on Mode 2); the same sites "
+        "in each, picked in the site picker. Each verdict was read 4 s after the visit "
+        "finished. Gauges and the operator's Mode 2 line as the dashboard showed them. Small "
+        "n: rehearsal evidence, not an accuracy metric (Exp 3 is: results/exp3/metrics.json)",
+        "visits": visits,
     }
 
 
@@ -324,9 +414,24 @@ def main() -> int:
     ap.add_argument("--port", type=int, default=8090)
     ap.add_argument("--act1", help="comma-separated site ids: run the Act 1 rehearsal only")
     ap.add_argument("--act2", help="comma-separated site ids: run the Act 2 rehearsal only")
+    ap.add_argument("--act3", help="comma-separated site ids: run Acts 1 -> 2 -> 3 in one sitting")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     errors: list[str] = []
+    if args.act3:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            with console(args.port) as url:
+                s = Shots(browser, url, prefix="p9")
+                report = act3(s, url, [x.strip() for x in args.act3.split(",") if x.strip()])
+                errors += s.errors
+                s.close()
+            browser.close()
+        report["browser_console_errors"] = errors
+        out = ROOT / "results" / "phase9" / "act3_rehearsal.json"
+        write_json(out, report)
+        print(f"wrote {out.relative_to(ROOT)}")
+        return 1 if errors else 0
     if args.act2:
         with sync_playwright() as pw:
             browser = pw.chromium.launch()
