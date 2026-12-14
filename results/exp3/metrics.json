@@ -2,14 +2,14 @@
   "provenance": {
     "experiment": "exp3",
     "label": "LIVE",
-    "created_at": "2026-12-14T12:09:59+00:00",
-    "git_sha": "c3013cea7894ee5bdb4a0e6e11519f9a6ce6068c-dirty",
+    "created_at": "2026-12-14T15:41:46+00:00",
+    "git_sha": "cfbcaffc8039694332abea273cae85acd60b0ac8-dirty",
     "points": {
       "K3-P2-D500-q1": {
         "experiment": "exp3",
         "label": "LIVE",
-        "created_at": "2026-12-14T12:09:59+00:00",
-        "git_sha": "c3013cea7894ee5bdb4a0e6e11519f9a6ce6068c-dirty",
+        "created_at": "2026-12-14T15:41:39+00:00",
+        "git_sha": "cfbcaffc8039694332abea273cae85acd60b0ac8-dirty",
         "data_selector": {
           "env": "home-wifi",
           "mode_tag": "m2-794bb4c0",
@@ -20,6 +20,64 @@
         },
         "data_hash": "5b626b7bc5abdddf89adf55165498a01493a9fbcae4e7cb061cca8c377788f8c",
         "n_traces": 360,
+        "versions": {
+          "feature": "1-76cb6a8f",
+          "segmenter": "1-9fc426e9",
+          "cipherpeek": "0.1.0",
+          "sklearn": "1.10.0",
+          "xgboost": "3.4.1",
+          "numpy": "2.5.5"
+        },
+        "seeds": {
+          "cv": 0,
+          "search": 0,
+          "model": 0
+        }
+      },
+      "K2-P4-D500-q0.9": {
+        "experiment": "exp3",
+        "label": "LIVE",
+        "created_at": "2026-12-14T15:41:42+00:00",
+        "git_sha": "cfbcaffc8039694332abea273cae85acd60b0ac8-dirty",
+        "data_selector": {
+          "env": "home-wifi",
+          "mode_tag": "m2-8a00befa",
+          "kind": [
+            "monitored"
+          ],
+          "status": "ok"
+        },
+        "data_hash": "490ef573a4fa277b037e239e36dd5d5c2b571f63999589e1ba8b39d2c26e0c6a",
+        "n_traces": 144,
+        "versions": {
+          "feature": "1-76cb6a8f",
+          "segmenter": "1-9fc426e9",
+          "cipherpeek": "0.1.0",
+          "sklearn": "1.10.0",
+          "xgboost": "3.4.1",
+          "numpy": "2.5.5"
+        },
+        "seeds": {
+          "cv": 0,
+          "search": 0,
+          "model": 0
+        }
+      },
+      "K6-P4-D500-q1": {
+        "experiment": "exp3",
+        "label": "LIVE",
+        "created_at": "2026-12-14T15:41:46+00:00",
+        "git_sha": "cfbcaffc8039694332abea273cae85acd60b0ac8-dirty",
+        "data_selector": {
+          "env": "home-wifi",
+          "mode_tag": "m2-3425320e",
+          "kind": [
+            "monitored"
+          ],
+          "status": "ok"
+        },
+        "data_hash": "34be21b89db6a27e81962b0b35c6ba324c392b3663008f27eb73e2bacec74c02",
+        "n_traces": 144,
         "versions": {
           "feature": "1-76cb6a8f",
           "segmenter": "1-9fc426e9",
@@ -62,8 +120,8 @@
       "provenance": {
         "experiment": "exp3",
         "label": "LIVE",
-        "created_at": "2026-12-14T12:09:59+00:00",
-        "git_sha": "c3013cea7894ee5bdb4a0e6e11519f9a6ce6068c-dirty",
+        "created_at": "2026-12-14T15:41:39+00:00",
+        "git_sha": "cfbcaffc8039694332abea273cae85acd60b0ac8-dirty",
         "data_selector": {
           "env": "home-wifi",
           "mode_tag": "m2-794bb4c0",
@@ -1509,17 +1567,2833 @@
         "bo_total": 0.2535432525823227,
         "definition": "live \u2212 simulated (same point, same metric definitions)"
       }
+    },
+    "K2-P4-D500-q0.9": {
+      "provenance": {
+        "experiment": "exp3",
+        "label": "LIVE",
+        "created_at": "2026-12-14T15:41:42+00:00",
+        "git_sha": "cfbcaffc8039694332abea273cae85acd60b0ac8-dirty",
+        "data_selector": {
+          "env": "home-wifi",
+          "mode_tag": "m2-8a00befa",
+          "kind": [
+            "monitored"
+          ],
+          "status": "ok"
+        },
+        "data_hash": "490ef573a4fa277b037e239e36dd5d5c2b571f63999589e1ba8b39d2c26e0c6a",
+        "n_traces": 144,
+        "versions": {
+          "feature": "1-76cb6a8f",
+          "segmenter": "1-9fc426e9",
+          "cipherpeek": "0.1.0",
+          "sklearn": "1.10.0",
+          "xgboost": "3.4.1",
+          "numpy": "2.5.5"
+        },
+        "seeds": {
+          "cv": 0,
+          "search": 0,
+          "model": 0
+        }
+      },
+      "label": "LIVE (reduced: 3 rounds)",
+      "mode_tag": "m2-8a00befa",
+      "K": 2,
+      "P": 4,
+      "delay_ms": 500,
+      "quantile": 0.9,
+      "sets": [
+        [
+          "archive",
+          "go"
+        ],
+        [
+          "archlinux",
+          "wikipedia"
+        ],
+        [
+          "arxiv",
+          "rust"
+        ],
+        [
+          "bitbucket",
+          "github"
+        ],
+        [
+          "codeberg",
+          "python"
+        ],
+        [
+          "debian",
+          "ubuntu"
+        ]
+      ],
+      "rounds": [
+        "r01",
+        "r02",
+        "r03"
+      ],
+      "n_traces": 144,
+      "chance_within_set": 0.5,
+      "chance_top1": 0.08333333333333333,
+      "attack": {
+        "rf": {
+          "folds": [
+            {
+              "fold": "r01",
+              "n_test": 48,
+              "top1": 0.8541666666666666,
+              "top3": 1.0,
+              "set_level": 0.9791666666666666,
+              "within_set": 0.875
+            },
+            {
+              "fold": "r02",
+              "n_test": 48,
+              "top1": 0.8541666666666666,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 0.8541666666666666
+            },
+            {
+              "fold": "r03",
+              "n_test": 48,
+              "top1": 0.9166666666666666,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 0.9166666666666666
+            }
+          ],
+          "mean": {
+            "top1": 0.875,
+            "top3": 1.0,
+            "set_level": 0.9930555555555555,
+            "within_set": 0.8819444444444443
+          },
+          "std": {
+            "top1": 0.03608439182435161,
+            "top3": 0.0,
+            "set_level": 0.012028130608117225,
+            "within_set": 0.03182344232608222
+          },
+          "pooled": {
+            "top1": 0.875,
+            "top3": 1.0,
+            "set_level": 0.9930555555555556,
+            "within_set": 0.8819444444444444
+          },
+          "per_site": {
+            "archive": {
+              "n": 12,
+              "top1": 0.9166666666666666,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 0.9166666666666666
+            },
+            "archlinux": {
+              "n": 12,
+              "top1": 0.75,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 0.75
+            },
+            "arxiv": {
+              "n": 12,
+              "top1": 0.9166666666666666,
+              "top3": 1.0,
+              "set_level": 0.9166666666666666,
+              "within_set": 1.0
+            },
+            "bitbucket": {
+              "n": 12,
+              "top1": 0.9166666666666666,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 0.9166666666666666
+            },
+            "codeberg": {
+              "n": 12,
+              "top1": 0.75,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 0.75
+            },
+            "debian": {
+              "n": 12,
+              "top1": 1.0,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 1.0
+            },
+            "github": {
+              "n": 12,
+              "top1": 0.9166666666666666,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 0.9166666666666666
+            },
+            "go": {
+              "n": 12,
+              "top1": 0.9166666666666666,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 0.9166666666666666
+            },
+            "python": {
+              "n": 12,
+              "top1": 0.8333333333333334,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 0.8333333333333334
+            },
+            "rust": {
+              "n": 12,
+              "top1": 0.8333333333333334,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 0.8333333333333334
+            },
+            "ubuntu": {
+              "n": 12,
+              "top1": 0.9166666666666666,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 0.9166666666666666
+            },
+            "wikipedia": {
+              "n": 12,
+              "top1": 0.8333333333333334,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 0.8333333333333334
+            }
+          },
+          "confusion": [
+            [
+              0.9166666666666666,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.75,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.25
+            ],
+            [
+              0.0,
+              0.0,
+              0.9166666666666666,
+              0.0,
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.9166666666666666,
+              0.0,
+              0.0,
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.75,
+              0.0,
+              0.0,
+              0.0,
+              0.25,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.9166666666666666,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.9166666666666666,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.16666666666666666,
+              0.0,
+              0.0,
+              0.0,
+              0.8333333333333334,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.16666666666666666,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.8333333333333334,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.9166666666666666,
+              0.0
+            ],
+            [
+              0.0,
+              0.16666666666666666,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.8333333333333334
+            ]
+          ],
+          "importance_groups": {
+            "timing": 0.2993287014387955,
+            "cumul": 0.25905138878059736,
+            "bursts": 0.14698405673525913,
+            "ordering": 0.11040794660593294,
+            "counts": 0.06990812113972374,
+            "bytes": 0.0659041290508371,
+            "early": 0.04841565624885426,
+            "sizes": 0.0
+          },
+          "best_params": [
+            {
+              "n_estimators": 300,
+              "max_features": 0.4,
+              "min_samples_leaf": 1,
+              "max_depth": 20
+            },
+            {
+              "n_estimators": 300,
+              "max_features": 0.4,
+              "min_samples_leaf": 1,
+              "max_depth": 20
+            },
+            {
+              "n_estimators": 300,
+              "max_features": 0.4,
+              "min_samples_leaf": 1,
+              "max_depth": 20
+            }
+          ]
+        },
+        "xgb": {
+          "folds": [
+            {
+              "fold": "r01",
+              "n_test": 48,
+              "top1": 0.8541666666666666,
+              "top3": 1.0,
+              "set_level": 0.9791666666666666,
+              "within_set": 0.875
+            },
+            {
+              "fold": "r02",
+              "n_test": 48,
+              "top1": 0.8333333333333334,
+              "top3": 0.9791666666666666,
+              "set_level": 1.0,
+              "within_set": 0.8333333333333334
+            },
+            {
+              "fold": "r03",
+              "n_test": 48,
+              "top1": 0.8958333333333334,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 0.8958333333333334
+            }
+          ],
+          "mean": {
+            "top1": 0.8611111111111112,
+            "top3": 0.9930555555555555,
+            "set_level": 0.9930555555555555,
+            "within_set": 0.8680555555555557
+          },
+          "std": {
+            "top1": 0.03182344232608223,
+            "top3": 0.012028130608117225,
+            "set_level": 0.012028130608117225,
+            "within_set": 0.03182344232608222
+          },
+          "pooled": {
+            "top1": 0.8611111111111112,
+            "top3": 0.9930555555555556,
+            "set_level": 0.9930555555555556,
+            "within_set": 0.8680555555555556
+          },
+          "per_site": {
+            "archive": {
+              "n": 12,
+              "top1": 0.9166666666666666,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 0.9166666666666666
+            },
+            "archlinux": {
+              "n": 12,
+              "top1": 0.75,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 0.75
+            },
+            "arxiv": {
+              "n": 12,
+              "top1": 0.8333333333333334,
+              "top3": 1.0,
+              "set_level": 0.9166666666666666,
+              "within_set": 0.9166666666666666
+            },
+            "bitbucket": {
+              "n": 12,
+              "top1": 0.9166666666666666,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 0.9166666666666666
+            },
+            "codeberg": {
+              "n": 12,
+              "top1": 0.75,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 0.75
+            },
+            "debian": {
+              "n": 12,
+              "top1": 0.9166666666666666,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 0.9166666666666666
+            },
+            "github": {
+              "n": 12,
+              "top1": 0.9166666666666666,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 0.9166666666666666
+            },
+            "go": {
+              "n": 12,
+              "top1": 0.9166666666666666,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 0.9166666666666666
+            },
+            "python": {
+              "n": 12,
+              "top1": 0.8333333333333334,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 0.8333333333333334
+            },
+            "rust": {
+              "n": 12,
+              "top1": 0.8333333333333334,
+              "top3": 0.9166666666666666,
+              "set_level": 1.0,
+              "within_set": 0.8333333333333334
+            },
+            "ubuntu": {
+              "n": 12,
+              "top1": 0.9166666666666666,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 0.9166666666666666
+            },
+            "wikipedia": {
+              "n": 12,
+              "top1": 0.8333333333333334,
+              "top3": 1.0,
+              "set_level": 1.0,
+              "within_set": 0.8333333333333334
+            }
+          },
+          "confusion": [
+            [
+              0.9166666666666666,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.75,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.25
+            ],
+            [
+              0.0,
+              0.0,
+              0.8333333333333334,
+              0.0,
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.08333333333333333,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.9166666666666666,
+              0.0,
+              0.0,
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.75,
+              0.0,
+              0.0,
+              0.0,
+              0.25,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.9166666666666666,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.08333333333333333,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.9166666666666666,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.9166666666666666,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.16666666666666666,
+              0.0,
+              0.0,
+              0.0,
+              0.8333333333333334,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.16666666666666666,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.8333333333333334,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.9166666666666666,
+              0.0
+            ],
+            [
+              0.0,
+              0.16666666666666666,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.8333333333333334
+            ]
+          ],
+          "importance_groups": {
+            "timing": 0.2950917450027649,
+            "cumul": 0.14158747231029717,
+            "counts": 0.13147078056020986,
+            "bursts": 0.1255991865502419,
+            "bytes": 0.10761453176421838,
+            "ordering": 0.10697361584324097,
+            "early": 0.09166266796902682,
+            "sizes": 0.0
+          },
+          "best_params": [
+            {
+              "n_estimators": 400,
+              "max_depth": 5,
+              "learning_rate": 0.2,
+              "subsample": 0.8,
+              "colsample_bytree": 0.5,
+              "min_child_weight": 3
+            },
+            {
+              "n_estimators": 200,
+              "max_depth": 3,
+              "learning_rate": 0.05,
+              "subsample": 0.8,
+              "colsample_bytree": 0.8,
+              "min_child_weight": 1
+            },
+            {
+              "n_estimators": 200,
+              "max_depth": 5,
+              "learning_rate": 0.2,
+              "subsample": 0.8,
+              "colsample_bytree": 0.8,
+              "min_child_weight": 1
+            }
+          ]
+        }
+      },
+      "strongest": "rf",
+      "privacy": {
+        "top1": 0.875,
+        "set_level": 0.9930555555555555,
+        "within_set": 0.8819444444444443
+      },
+      "privacy_std": {
+        "top1": 0.03608439182435161,
+        "set_level": 0.012028130608117225,
+        "within_set": 0.03182344232608222
+      },
+      "overhead_vs_m0": {
+        "sites": {
+          "archive": {
+            "n": {
+              "m0": 30,
+              "m2": 12
+            },
+            "bo_total": 1.9574330225089445,
+            "bo_up": 2.9158544493090917,
+            "bo_down": 1.8783814669932088,
+            "packets_change": 1.4508908177249886,
+            "to_page_load": 0.4023296818764373,
+            "to_wire": 0.5539283645293099,
+            "medians": {
+              "m0": {
+                "n": 30,
+                "bytes_total": 1313389.0,
+                "bytes_up": 99470.5,
+                "bytes_down": 1214136.5,
+                "packets": 1094.5,
+                "page_load_ms": 2665.60000000149,
+                "duration_s": 8.304883122444153
+              },
+              "m2": {
+                "n": 12,
+                "bytes_total": 3884260.0,
+                "bytes_up": 389512.0,
+                "bytes_down": 3494748.0,
+                "packets": 2682.5,
+                "page_load_ms": 3738.050000011921,
+                "duration_s": 12.905193448066711
+              }
+            }
+          },
+          "archlinux": {
+            "n": {
+              "m0": 30,
+              "m2": 12
+            },
+            "bo_total": 8.461603938913461,
+            "bo_up": 33.778834430626674,
+            "bo_down": 6.552074558652209,
+            "packets_change": 5.525,
+            "to_page_load": 0.7582405689480394,
+            "to_wire": 0.7703509860619993,
+            "medians": {
+              "m0": {
+                "n": 30,
+                "bytes_total": 59915.0,
+                "bytes_up": 4101.0,
+                "bytes_down": 55795.0,
+                "packets": 60.0,
+                "page_load_ms": 3234.0000000074506,
+                "duration_s": 3.7736434936523438
+              },
+              "m2": {
+                "n": 12,
+                "bytes_total": 566892.0,
+                "bytes_up": 142628.0,
+                "bytes_down": 421368.0,
+                "packets": 391.5,
+                "page_load_ms": 5686.149999991059,
+                "duration_s": 6.6806734800338745
+              }
+            }
+          },
+          "arxiv": {
+            "n": {
+              "m0": 30,
+              "m2": 12
+            },
+            "bo_total": 1.1100469595803082,
+            "bo_up": 4.064127431963793,
+            "bo_down": 1.026886718091728,
+            "packets_change": 0.7563559322033898,
+            "to_page_load": 1.4308932846174325,
+            "to_wire": 1.461877845709511,
+            "medians": {
+              "m0": {
+                "n": 30,
+                "bytes_total": 568893.5,
+                "bytes_up": 17013.0,
+                "bytes_down": 551871.0,
+                "packets": 472.0,
+                "page_load_ms": 1190.5499999970198,
+                "duration_s": 1.2694509029388428
+              },
+              "m2": {
+                "n": 12,
+                "bytes_total": 1200392.0,
+                "bytes_up": 86156.0,
+                "bytes_down": 1118580.0,
+                "packets": 829.0,
+                "page_load_ms": 2894.0999999940395,
+                "duration_s": 3.1252330541610718
+              }
+            }
+          },
+          "bitbucket": {
+            "n": {
+              "m0": 30,
+              "m2": 12
+            },
+            "bo_total": 2.2035096146953768,
+            "bo_up": 2.7789416013243238,
+            "bo_down": 2.1814467237424195,
+            "packets_change": 1.7165584109950107,
+            "to_page_load": 1.4089803609364862,
+            "to_wire": 1.4132722367835377,
+            "medians": {
+              "m0": {
+                "n": 30,
+                "bytes_total": 6521969.5,
+                "bytes_up": 339494.0,
+                "bytes_down": 6180558.0,
+                "packets": 5311.5,
+                "page_load_ms": 6846.05000000447,
+                "duration_s": 8.556523442268372
+              },
+              "m2": {
+                "n": 12,
+                "bytes_total": 20893192.0,
+                "bytes_up": 1282928.0,
+                "bytes_down": 19663116.0,
+                "packets": 14429.0,
+                "page_load_ms": 16492.0,
+                "duration_s": 20.64922046661377
+              }
+            }
+          },
+          "codeberg": {
+            "n": {
+              "m0": 30,
+              "m2": 12
+            },
+            "bo_total": 2.433322167161444,
+            "bo_up": 21.70245104751472,
+            "bo_down": 2.214948612974747,
+            "packets_change": 2.0364891518737673,
+            "to_page_load": 0.3269894459492073,
+            "to_wire": 0.420279037246957,
+            "medians": {
+              "m0": {
+                "n": 30,
+                "bytes_total": 649282.5,
+                "bytes_up": 7303.0,
+                "bytes_down": 642039.5,
+                "packets": 507.0,
+                "page_load_ms": 3491.5499999970198,
+                "duration_s": 4.209209442138672
+              },
+              "m2": {
+                "n": 12,
+                "bytes_total": 2229196.0,
+                "bytes_up": 165796.0,
+                "bytes_down": 2064124.0,
+                "packets": 1539.5,
+                "page_load_ms": 4633.25,
+                "duration_s": 5.978251934051514
+              }
+            }
+          },
+          "debian": {
+            "n": {
+              "m0": 30,
+              "m2": 12
+            },
+            "bo_total": 2.0022304226721936,
+            "bo_up": 80.04477611940298,
+            "bo_down": 1.8206225432658343,
+            "packets_change": 1.7334741925747057,
+            "to_page_load": 0.39232237489309185,
+            "to_wire": 1.9841219813781208,
+            "medians": {
+              "m0": {
+                "n": 30,
+                "bytes_total": 2183891.0,
+                "bytes_up": 5360.0,
+                "bytes_down": 2178451.0,
+                "packets": 1656.5,
+                "page_load_ms": 4217.45000000298,
+                "duration_s": 4.726036906242371
+              },
+              "m2": {
+                "n": 12,
+                "bytes_total": 6556544.0,
+                "bytes_up": 434400.0,
+                "bytes_down": 6144588.0,
+                "packets": 4528.0,
+                "page_load_ms": 5872.04999999702,
+                "duration_s": 14.103070616722107
+              }
+            }
+          },
+          "github": {
+            "n": {
+              "m0": 30,
+              "m2": 12
+            },
+            "bo_total": 2.3865240453190086,
+            "bo_up": 12.97451171011931,
+            "bo_down": 2.2507410119586084,
+            "packets_change": 2.004293210367308,
+            "to_page_load": 1.4241893312466298,
+            "to_wire": 2.2930163540739,
+            "medians": {
+              "m0": {
+                "n": 30,
+                "bytes_total": 4039320.5,
+                "bytes_up": 56575.0,
+                "bytes_down": 3969065.5,
+                "packets": 3144.5,
+                "page_load_ms": 1854.9499999955297,
+                "duration_s": 3.251299500465393
+              },
+              "m2": {
+                "n": 12,
+                "bytes_total": 13679256.0,
+                "bytes_up": 790608.0,
+                "bytes_down": 12902404.0,
+                "packets": 9447.0,
+                "page_load_ms": 4496.749999985099,
+                "duration_s": 10.706582427024841
+              }
+            }
+          },
+          "go": {
+            "n": {
+              "m0": 30,
+              "m2": 12
+            },
+            "bo_total": 2.47603514506295,
+            "bo_up": 9.49897165963677,
+            "bo_down": 2.2541685389858244,
+            "packets_change": 1.7533291058972733,
+            "to_page_load": 0.5311150362958703,
+            "to_wire": 0.7462276300902642,
+            "medians": {
+              "m0": {
+                "n": 30,
+                "bytes_total": 904366.0,
+                "bytes_up": 28687.0,
+                "bytes_down": 875696.5,
+                "packets": 788.5,
+                "page_load_ms": 4897.14999999851,
+                "duration_s": 5.77397346496582
+              },
+              "m2": {
+                "n": 12,
+                "bytes_total": 3143608.0,
+                "bytes_up": 301184.0,
+                "bytes_down": 2849664.0,
+                "packets": 2171.0,
+                "page_load_ms": 7498.0999999940395,
+                "duration_s": 10.082671999931335
+              }
+            }
+          },
+          "python": {
+            "n": {
+              "m0": 30,
+              "m2": 12
+            },
+            "bo_total": 2.4407827548641507,
+            "bo_up": 5.10395350740771,
+            "bo_down": 2.3376223442925586,
+            "packets_change": 1.8027397260273972,
+            "to_page_load": 1.5777418485622663,
+            "to_wire": 2.0230781991487303,
+            "medians": {
+              "m0": {
+                "n": 30,
+                "bytes_total": 645770.5,
+                "bytes_up": 24434.0,
+                "bytes_down": 621044.5,
+                "packets": 547.5,
+                "page_load_ms": 1298.8500000014901,
+                "duration_s": 1.9359281063079834
+              },
+              "m2": {
+                "n": 12,
+                "bytes_total": 2221956.0,
+                "bytes_up": 149144.0,
+                "bytes_down": 2072812.0,
+                "packets": 1534.5,
+                "page_load_ms": 3348.1000000089407,
+                "duration_s": 5.85246205329895
+              }
+            }
+          },
+          "rust": {
+            "n": {
+              "m0": 30,
+              "m2": 12
+            },
+            "bo_total": 4.66030837751982,
+            "bo_up": 5.589228748358041,
+            "bo_down": 4.55206963372407,
+            "packets_change": 3.235483870967742,
+            "to_page_load": 0.8347325723962513,
+            "to_wire": 1.7446094772547034,
+            "medians": {
+              "m0": {
+                "n": 30,
+                "bytes_total": 167943.5,
+                "bytes_up": 10658.0,
+                "bytes_down": 157395.0,
+                "packets": 155.0,
+                "page_load_ms": 1060.1000000014901,
+                "duration_s": 1.1028720140457153
+              },
+              "m2": {
+                "n": 12,
+                "bytes_total": 950612.0,
+                "bytes_up": 70228.0,
+                "bytes_down": 873868.0,
+                "packets": 656.5,
+                "page_load_ms": 1945.0,
+                "duration_s": 3.0269529819488525
+              }
+            }
+          },
+          "ubuntu": {
+            "n": {
+              "m0": 30,
+              "m2": 12
+            },
+            "bo_total": 3.021070399126209,
+            "bo_up": 4.210858818600754,
+            "bo_down": 2.943589042080659,
+            "packets_change": 2.3653846153846154,
+            "to_page_load": 0.6120544188964331,
+            "to_wire": 0.455438567347063,
+            "medians": {
+              "m0": {
+                "n": 30,
+                "bytes_total": 2048086.5,
+                "bytes_up": 119350.0,
+                "bytes_down": 1933560.5,
+                "packets": 1690.0,
+                "page_load_ms": 4741.000000007451,
+                "duration_s": 12.919705986976624
+              },
+              "m2": {
+                "n": 12,
+                "bytes_total": 8235500.0,
+                "bytes_up": 621916.0,
+                "bytes_down": 7625168.0,
+                "packets": 5687.5,
+                "page_load_ms": 7642.75,
+                "duration_s": 18.80383837223053
+              }
+            }
+          },
+          "wikipedia": {
+            "n": {
+              "m0": 30,
+              "m2": 12
+            },
+            "bo_total": 3.680531819050479,
+            "bo_up": 32.09274515014616,
+            "bo_down": 2.429951030634324,
+            "packets_change": 2.7468354430379747,
+            "to_page_load": 1.3610090789202345,
+            "to_wire": 5.866245170626461,
+            "medians": {
+              "m0": {
+                "n": 30,
+                "bytes_total": 91572.5,
+                "bytes_up": 3763.0,
+                "bytes_down": 87810.0,
+                "packets": 79.0,
+                "page_load_ms": 721.4500000029802,
+                "duration_s": 0.8013730049133301
+              },
+              "m2": {
+                "n": 12,
+                "bytes_total": 428608.0,
+                "bytes_up": 124528.0,
+                "bytes_down": 301184.0,
+                "packets": 296.0,
+                "page_load_ms": 1703.3499999940395,
+                "duration_s": 5.502423524856567
+              }
+            }
+          }
+        },
+        "summary": {
+          "bo_total": {
+            "mean_over_sites": 3.069449888872862,
+            "median_over_sites": 2.4370524610127973,
+            "n_sites": 12
+          },
+          "bo_up": {
+            "mean_over_sites": 17.896271222867526,
+            "median_over_sites": 7.544100203997405,
+            "n_sites": 12
+          },
+          "bo_down": {
+            "mean_over_sites": 2.703541852116349,
+            "median_over_sites": 2.2524547754722164,
+            "n_sites": 12
+          },
+          "packets_change": {
+            "mean_over_sites": 2.2605695397545142,
+            "median_over_sites": 1.9035164681973527,
+            "n_sites": 12
+          },
+          "to_page_load": {
+            "mean_over_sites": 0.9217165002948651,
+            "median_over_sites": 0.7964865706721453,
+            "n_sites": 12
+          },
+          "to_wire": {
+            "mean_over_sites": 1.64437048752088,
+            "median_over_sites": 1.4375750412465242,
+            "n_sites": 12
+          }
+        }
+      },
+      "mode2_live": {
+        "n_visits": 144,
+        "visits_with_mode2_view": 144,
+        "cells": {
+          "scheduled": 467383,
+          "forced": 26911,
+          "tail": 59721
+        },
+        "forced_cell_share": 0.04857449708040396,
+        "tail_cell_share": 0.10779672030540689,
+        "routed_to_own_set": 0.9930555555555556,
+        "cap_hit_share": 0.0,
+        "max_hold_ms": 510.678,
+        "mean_hold_ms_per_frame": 125.48197238916471
+      },
+      "mode2_live_per_site": {
+        "archive": {
+          "n_visits": 12,
+          "visits_with_mode2_view": 12,
+          "cells": {
+            "scheduled": 25936,
+            "forced": 97,
+            "tail": 10130
+          },
+          "forced_cell_share": 0.0026822995879766613,
+          "tail_cell_share": 0.2801205652185936,
+          "routed_to_own_set": 1.0,
+          "cap_hit_share": 0.0,
+          "max_hold_ms": 495.338,
+          "mean_hold_ms_per_frame": 68.10338888888889
+        },
+        "archlinux": {
+          "n_visits": 12,
+          "visits_with_mode2_view": 12,
+          "cells": {
+            "scheduled": 3441,
+            "forced": 6,
+            "tail": 1378
+          },
+          "forced_cell_share": 0.001243523316062176,
+          "tail_cell_share": 0.2855958549222798,
+          "routed_to_own_set": 1.0,
+          "cap_hit_share": 0.0,
+          "max_hold_ms": 492.984,
+          "mean_hold_ms_per_frame": 98.20792518703242
+        },
+        "arxiv": {
+          "n_visits": 12,
+          "visits_with_mode2_view": 12,
+          "cells": {
+            "scheduled": 7869,
+            "forced": 418,
+            "tail": 2505
+          },
+          "forced_cell_share": 0.03873239436619718,
+          "tail_cell_share": 0.2321163825055597,
+          "routed_to_own_set": 1.0,
+          "cap_hit_share": 0.0,
+          "max_hold_ms": 504.588,
+          "mean_hold_ms_per_frame": 105.85492776639343
+        },
+        "bitbucket": {
+          "n_visits": 12,
+          "visits_with_mode2_view": 12,
+          "cells": {
+            "scheduled": 127471,
+            "forced": 11889,
+            "tail": 31422
+          },
+          "forced_cell_share": 0.06961506481947746,
+          "tail_cell_share": 0.18398894497078147,
+          "routed_to_own_set": 1.0,
+          "cap_hit_share": 0.0,
+          "max_hold_ms": 510.678,
+          "mean_hold_ms_per_frame": 140.32691715109178
+        },
+        "codeberg": {
+          "n_visits": 12,
+          "visits_with_mode2_view": 12,
+          "cells": {
+            "scheduled": 17375,
+            "forced": 601,
+            "tail": 993
+          },
+          "forced_cell_share": 0.03168327270810269,
+          "tail_cell_share": 0.05234856871738099,
+          "routed_to_own_set": 1.0,
+          "cap_hit_share": 0.0,
+          "max_hold_ms": 506.104,
+          "mean_hold_ms_per_frame": 137.98600963081861
+        },
+        "debian": {
+          "n_visits": 12,
+          "visits_with_mode2_view": 12,
+          "cells": {
+            "scheduled": 52499,
+            "forced": 2559,
+            "tail": 0
+          },
+          "forced_cell_share": 0.04647825929020306,
+          "tail_cell_share": 0.0,
+          "routed_to_own_set": 1.0,
+          "cap_hit_share": 0.0,
+          "max_hold_ms": 508.089,
+          "mean_hold_ms_per_frame": 106.60567976244862
+        },
+        "github": {
+          "n_visits": 12,
+          "visits_with_mode2_view": 12,
+          "cells": {
+            "scheduled": 114773,
+            "forced": 4332,
+            "tail": 919
+          },
+          "forced_cell_share": 0.03609278144371126,
+          "tail_cell_share": 0.007656801972938746,
+          "routed_to_own_set": 1.0,
+          "cap_hit_share": 0.0,
+          "max_hold_ms": 504.847,
+          "mean_hold_ms_per_frame": 142.73733667916315
+        },
+        "go": {
+          "n_visits": 12,
+          "visits_with_mode2_view": 12,
+          "cells": {
+            "scheduled": 34687,
+            "forced": 1118,
+            "tail": 3806
+          },
+          "forced_cell_share": 0.02822448309812931,
+          "tail_cell_share": 0.0960844209941683,
+          "routed_to_own_set": 0.9166666666666666,
+          "cap_hit_share": 0.0,
+          "max_hold_ms": 502.904,
+          "mean_hold_ms_per_frame": 103.57657650042266
+        },
+        "python": {
+          "n_visits": 12,
+          "visits_with_mode2_view": 12,
+          "cells": {
+            "scheduled": 17497,
+            "forced": 863,
+            "tail": 712
+          },
+          "forced_cell_share": 0.045249580536912755,
+          "tail_cell_share": 0.03733221476510067,
+          "routed_to_own_set": 1.0,
+          "cap_hit_share": 0.0,
+          "max_hold_ms": 504.112,
+          "mean_hold_ms_per_frame": 118.71467944397641
+        },
+        "rust": {
+          "n_visits": 12,
+          "visits_with_mode2_view": 12,
+          "cells": {
+            "scheduled": 7731,
+            "forced": 5,
+            "tail": 522
+          },
+          "forced_cell_share": 0.0006054734802615645,
+          "tail_cell_share": 0.06321143133930734,
+          "routed_to_own_set": 1.0,
+          "cap_hit_share": 0.0,
+          "max_hold_ms": 497.414,
+          "mean_hold_ms_per_frame": 72.90648244473341
+        },
+        "ubuntu": {
+          "n_visits": 12,
+          "visits_with_mode2_view": 12,
+          "cells": {
+            "scheduled": 54666,
+            "forced": 4941,
+            "tail": 7310
+          },
+          "forced_cell_share": 0.07383773928896992,
+          "tail_cell_share": 0.10923980453397493,
+          "routed_to_own_set": 1.0,
+          "cap_hit_share": 0.0,
+          "max_hold_ms": 510.154,
+          "mean_hold_ms_per_frame": 134.2843169857937
+        },
+        "wikipedia": {
+          "n_visits": 12,
+          "visits_with_mode2_view": 12,
+          "cells": {
+            "scheduled": 3438,
+            "forced": 82,
+            "tail": 24
+          },
+          "forced_cell_share": 0.023137697516930022,
+          "tail_cell_share": 0.006772009029345372,
+          "routed_to_own_set": 1.0,
+          "cap_hit_share": 0.0,
+          "max_hold_ms": 505.538,
+          "mean_hold_ms_per_frame": 131.7990665137615
+        }
+      },
+      "simulated": {
+        "config_id": "78c3e045",
+        "attacker": "rf",
+        "top1": 0.6972222222222222,
+        "set_level": 1.0,
+        "within_set": 0.6972222222222222,
+        "privacy_std": {
+          "top1": 0.02846375212766557,
+          "set_level": 0.0,
+          "within_set": 0.02846375212766557
+        },
+        "bo_total": 2.3882377030114204,
+        "to_sim": 0.04937791544452926,
+        "forced_cell_share": 0.026302713604693804,
+        "tail_cell_share": 0.01286028602860286
+      },
+      "sim_vs_live_gap": {
+        "top1": 0.1777777777777778,
+        "set_level": -0.006944444444444531,
+        "within_set": 0.18472222222222212,
+        "bo_total": 0.6812121858614417,
+        "definition": "live \u2212 simulated (same point, same metric definitions)"
+      }
+    },
+    "K6-P4-D500-q1": {
+      "provenance": {
+        "experiment": "exp3",
+        "label": "LIVE",
+        "created_at": "2026-12-14T15:41:46+00:00",
+        "git_sha": "cfbcaffc8039694332abea273cae85acd60b0ac8-dirty",
+        "data_selector": {
+          "env": "home-wifi",
+          "mode_tag": "m2-3425320e",
+          "kind": [
+            "monitored"
+          ],
+          "status": "ok"
+        },
+        "data_hash": "34be21b89db6a27e81962b0b35c6ba324c392b3663008f27eb73e2bacec74c02",
+        "n_traces": 144,
+        "versions": {
+          "feature": "1-76cb6a8f",
+          "segmenter": "1-9fc426e9",
+          "cipherpeek": "0.1.0",
+          "sklearn": "1.10.0",
+          "xgboost": "3.4.1",
+          "numpy": "2.5.5"
+        },
+        "seeds": {
+          "cv": 0,
+          "search": 0,
+          "model": 0
+        }
+      },
+      "label": "LIVE (reduced: 3 rounds)",
+      "mode_tag": "m2-3425320e",
+      "K": 6,
+      "P": 4,
+      "delay_ms": 500,
+      "quantile": 1.0,
+      "sets": [
+        [
+          "archive",
+          "bitbucket",
+          "debian",
+          "github",
+          "go",
+          "ubuntu"
+        ],
+        [
+          "archlinux",
+          "arxiv",
+          "codeberg",
+          "python",
+          "rust",
+          "wikipedia"
+        ]
+      ],
+      "rounds": [
+        "r01",
+        "r02",
+        "r03"
+      ],
+      "n_traces": 144,
+      "chance_within_set": 0.16666666666666666,
+      "chance_top1": 0.08333333333333333,
+      "attack": {
+        "rf": {
+          "folds": [
+            {
+              "fold": "r01",
+              "n_test": 48,
+              "top1": 0.3333333333333333,
+              "top3": 0.6875,
+              "set_level": 1.0,
+              "within_set": 0.3333333333333333
+            },
+            {
+              "fold": "r02",
+              "n_test": 48,
+              "top1": 0.22916666666666666,
+              "top3": 0.6458333333333334,
+              "set_level": 1.0,
+              "within_set": 0.22916666666666666
+            },
+            {
+              "fold": "r03",
+              "n_test": 48,
+              "top1": 0.375,
+              "top3": 0.6875,
+              "set_level": 1.0,
+              "within_set": 0.375
+            }
+          ],
+          "mean": {
+            "top1": 0.3125,
+            "top3": 0.6736111111111112,
+            "set_level": 1.0,
+            "within_set": 0.3125
+          },
+          "std": {
+            "top1": 0.07511565157216644,
+            "top3": 0.024056261216234387,
+            "set_level": 0.0,
+            "within_set": 0.07511565157216644
+          },
+          "pooled": {
+            "top1": 0.3125,
+            "top3": 0.6736111111111112,
+            "set_level": 1.0,
+            "within_set": 0.3125
+          },
+          "per_site": {
+            "archive": {
+              "n": 12,
+              "top1": 0.16666666666666666,
+              "top3": 0.6666666666666666,
+              "set_level": 1.0,
+              "within_set": 0.16666666666666666
+            },
+            "archlinux": {
+              "n": 12,
+              "top1": 0.3333333333333333,
+              "top3": 0.6666666666666666,
+              "set_level": 1.0,
+              "within_set": 0.3333333333333333
+            },
+            "arxiv": {
+              "n": 12,
+              "top1": 0.4166666666666667,
+              "top3": 0.6666666666666666,
+              "set_level": 1.0,
+              "within_set": 0.4166666666666667
+            },
+            "bitbucket": {
+              "n": 12,
+              "top1": 0.9166666666666666,
+              "top3": 0.9166666666666666,
+              "set_level": 1.0,
+              "within_set": 0.9166666666666666
+            },
+            "codeberg": {
+              "n": 12,
+              "top1": 0.4166666666666667,
+              "top3": 0.75,
+              "set_level": 1.0,
+              "within_set": 0.4166666666666667
+            },
+            "debian": {
+              "n": 12,
+              "top1": 0.0,
+              "top3": 0.6666666666666666,
+              "set_level": 1.0,
+              "within_set": 0.0
+            },
+            "github": {
+              "n": 12,
+              "top1": 0.9166666666666666,
+              "top3": 0.9166666666666666,
+              "set_level": 1.0,
+              "within_set": 0.9166666666666666
+            },
+            "go": {
+              "n": 12,
+              "top1": 0.0,
+              "top3": 0.6666666666666666,
+              "set_level": 1.0,
+              "within_set": 0.0
+            },
+            "python": {
+              "n": 12,
+              "top1": 0.16666666666666666,
+              "top3": 0.5,
+              "set_level": 1.0,
+              "within_set": 0.16666666666666666
+            },
+            "rust": {
+              "n": 12,
+              "top1": 0.0,
+              "top3": 0.3333333333333333,
+              "set_level": 1.0,
+              "within_set": 0.0
+            },
+            "ubuntu": {
+              "n": 12,
+              "top1": 0.3333333333333333,
+              "top3": 0.8333333333333334,
+              "set_level": 1.0,
+              "within_set": 0.3333333333333333
+            },
+            "wikipedia": {
+              "n": 12,
+              "top1": 0.08333333333333333,
+              "top3": 0.5,
+              "set_level": 1.0,
+              "within_set": 0.08333333333333333
+            }
+          },
+          "confusion": [
+            [
+              0.16666666666666666,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.4166666666666667,
+              0.16666666666666666,
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.16666666666666666,
+              0.0
+            ],
+            [
+              0.0,
+              0.3333333333333333,
+              0.16666666666666666,
+              0.0,
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.25,
+              0.08333333333333333,
+              0.0,
+              0.08333333333333333
+            ],
+            [
+              0.0,
+              0.0,
+              0.4166666666666667,
+              0.0,
+              0.25,
+              0.0,
+              0.0,
+              0.0,
+              0.16666666666666666,
+              0.0,
+              0.0,
+              0.16666666666666666
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.9166666666666666,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.08333333333333333,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.08333333333333333,
+              0.0,
+              0.4166666666666667,
+              0.0,
+              0.0,
+              0.0,
+              0.16666666666666666,
+              0.08333333333333333,
+              0.0,
+              0.25
+            ],
+            [
+              0.5833333333333334,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.3333333333333333,
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.9166666666666666,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.16666666666666666,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.3333333333333333,
+              0.5,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.16666666666666666,
+              0.0,
+              0.0,
+              0.0,
+              0.16666666666666666,
+              0.3333333333333333,
+              0.0,
+              0.3333333333333333
+            ],
+            [
+              0.0,
+              0.25,
+              0.08333333333333333,
+              0.0,
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.5
+            ],
+            [
+              0.25,
+              0.0,
+              0.0,
+              0.16666666666666666,
+              0.0,
+              0.16666666666666666,
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.3333333333333333,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.25,
+              0.0,
+              0.16666666666666666,
+              0.0,
+              0.0,
+              0.0,
+              0.3333333333333333,
+              0.16666666666666666,
+              0.0,
+              0.08333333333333333
+            ]
+          ],
+          "importance_groups": {
+            "timing": 0.3705481237645418,
+            "bursts": 0.2711949601499248,
+            "ordering": 0.1670405796059121,
+            "cumul": 0.129246941828769,
+            "bytes": 0.026891452569611292,
+            "counts": 0.024864171703467566,
+            "early": 0.010213770377773511,
+            "sizes": 0.0
+          },
+          "best_params": [
+            {
+              "n_estimators": 300,
+              "max_features": 0.4,
+              "min_samples_leaf": 4,
+              "max_depth": null
+            },
+            {
+              "n_estimators": 600,
+              "max_features": 0.4,
+              "min_samples_leaf": 2,
+              "max_depth": null
+            },
+            {
+              "n_estimators": 300,
+              "max_features": 0.4,
+              "min_samples_leaf": 4,
+              "max_depth": null
+            }
+          ]
+        },
+        "xgb": {
+          "folds": [
+            {
+              "fold": "r01",
+              "n_test": 48,
+              "top1": 0.3541666666666667,
+              "top3": 0.6666666666666666,
+              "set_level": 1.0,
+              "within_set": 0.3541666666666667
+            },
+            {
+              "fold": "r02",
+              "n_test": 48,
+              "top1": 0.22916666666666666,
+              "top3": 0.5625,
+              "set_level": 1.0,
+              "within_set": 0.22916666666666666
+            },
+            {
+              "fold": "r03",
+              "n_test": 48,
+              "top1": 0.4166666666666667,
+              "top3": 0.7291666666666666,
+              "set_level": 1.0,
+              "within_set": 0.4166666666666667
+            }
+          ],
+          "mean": {
+            "top1": 0.3333333333333333,
+            "top3": 0.6527777777777777,
+            "set_level": 1.0,
+            "within_set": 0.3333333333333333
+          },
+          "std": {
+            "top1": 0.09547032697824667,
+            "top3": 0.08419691425682041,
+            "set_level": 0.0,
+            "within_set": 0.09547032697824667
+          },
+          "pooled": {
+            "top1": 0.3333333333333333,
+            "top3": 0.6527777777777778,
+            "set_level": 1.0,
+            "within_set": 0.3333333333333333
+          },
+          "per_site": {
+            "archive": {
+              "n": 12,
+              "top1": 0.08333333333333333,
+              "top3": 0.5833333333333334,
+              "set_level": 1.0,
+              "within_set": 0.08333333333333333
+            },
+            "archlinux": {
+              "n": 12,
+              "top1": 0.3333333333333333,
+              "top3": 0.6666666666666666,
+              "set_level": 1.0,
+              "within_set": 0.3333333333333333
+            },
+            "arxiv": {
+              "n": 12,
+              "top1": 0.5,
+              "top3": 0.5833333333333334,
+              "set_level": 1.0,
+              "within_set": 0.5
+            },
+            "bitbucket": {
+              "n": 12,
+              "top1": 0.8333333333333334,
+              "top3": 0.9166666666666666,
+              "set_level": 1.0,
+              "within_set": 0.8333333333333334
+            },
+            "codeberg": {
+              "n": 12,
+              "top1": 0.3333333333333333,
+              "top3": 0.75,
+              "set_level": 1.0,
+              "within_set": 0.3333333333333333
+            },
+            "debian": {
+              "n": 12,
+              "top1": 0.08333333333333333,
+              "top3": 0.5,
+              "set_level": 1.0,
+              "within_set": 0.08333333333333333
+            },
+            "github": {
+              "n": 12,
+              "top1": 0.6666666666666666,
+              "top3": 0.9166666666666666,
+              "set_level": 1.0,
+              "within_set": 0.6666666666666666
+            },
+            "go": {
+              "n": 12,
+              "top1": 0.25,
+              "top3": 0.75,
+              "set_level": 1.0,
+              "within_set": 0.25
+            },
+            "python": {
+              "n": 12,
+              "top1": 0.25,
+              "top3": 0.5833333333333334,
+              "set_level": 1.0,
+              "within_set": 0.25
+            },
+            "rust": {
+              "n": 12,
+              "top1": 0.08333333333333333,
+              "top3": 0.3333333333333333,
+              "set_level": 1.0,
+              "within_set": 0.08333333333333333
+            },
+            "ubuntu": {
+              "n": 12,
+              "top1": 0.4166666666666667,
+              "top3": 0.8333333333333334,
+              "set_level": 1.0,
+              "within_set": 0.4166666666666667
+            },
+            "wikipedia": {
+              "n": 12,
+              "top1": 0.16666666666666666,
+              "top3": 0.4166666666666667,
+              "set_level": 1.0,
+              "within_set": 0.16666666666666666
+            }
+          },
+          "confusion": [
+            [
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.5,
+              0.08333333333333333,
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.25,
+              0.0
+            ],
+            [
+              0.0,
+              0.3333333333333333,
+              0.16666666666666666,
+              0.0,
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.25,
+              0.08333333333333333,
+              0.0,
+              0.08333333333333333
+            ],
+            [
+              0.0,
+              0.0,
+              0.5,
+              0.0,
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.25,
+              0.08333333333333333,
+              0.0,
+              0.08333333333333333
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.8333333333333334,
+              0.0,
+              0.0,
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.08333333333333333,
+              0.0
+            ],
+            [
+              0.0,
+              0.16666666666666666,
+              0.25,
+              0.0,
+              0.3333333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.08333333333333333,
+              0.08333333333333333,
+              0.0,
+              0.08333333333333333
+            ],
+            [
+              0.6666666666666666,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.08333333333333333,
+              0.16666666666666666,
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.16666666666666666,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.08333333333333333,
+              0.6666666666666666,
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.25,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.3333333333333333,
+              0.16666666666666666,
+              0.25,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.16666666666666666,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.25,
+              0.25,
+              0.0,
+              0.3333333333333333
+            ],
+            [
+              0.0,
+              0.16666666666666666,
+              0.08333333333333333,
+              0.0,
+              0.16666666666666666,
+              0.0,
+              0.0,
+              0.0,
+              0.16666666666666666,
+              0.08333333333333333,
+              0.0,
+              0.3333333333333333
+            ],
+            [
+              0.16666666666666666,
+              0.0,
+              0.0,
+              0.08333333333333333,
+              0.0,
+              0.16666666666666666,
+              0.08333333333333333,
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.4166666666666667,
+              0.0
+            ],
+            [
+              0.0,
+              0.08333333333333333,
+              0.16666666666666666,
+              0.0,
+              0.08333333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.4166666666666667,
+              0.08333333333333333,
+              0.0,
+              0.16666666666666666
+            ]
+          ],
+          "importance_groups": {
+            "timing": 0.20990944860805363,
+            "cumul": 0.1967185942357275,
+            "bursts": 0.1909271624559295,
+            "ordering": 0.12067184916526669,
+            "bytes": 0.09433638478982012,
+            "counts": 0.09401744825448896,
+            "early": 0.09341911249071354,
+            "sizes": 0.0
+          },
+          "best_params": [
+            {
+              "n_estimators": 200,
+              "max_depth": 7,
+              "learning_rate": 0.2,
+              "subsample": 1.0,
+              "colsample_bytree": 0.5,
+              "min_child_weight": 3
+            },
+            {
+              "n_estimators": 200,
+              "max_depth": 5,
+              "learning_rate": 0.2,
+              "subsample": 0.8,
+              "colsample_bytree": 0.8,
+              "min_child_weight": 1
+            },
+            {
+              "n_estimators": 400,
+              "max_depth": 3,
+              "learning_rate": 0.2,
+              "subsample": 1.0,
+              "colsample_bytree": 0.5,
+              "min_child_weight": 1
+            }
+          ]
+        }
+      },
+      "strongest": "xgb",
+      "privacy": {
+        "top1": 0.3333333333333333,
+        "set_level": 1.0,
+        "within_set": 0.3333333333333333
+      },
+      "privacy_std": {
+        "top1": 0.09547032697824667,
+        "set_level": 0.0,
+        "within_set": 0.09547032697824667
+      },
+      "overhead_vs_m0": {
+        "sites": {
+          "archive": {
+            "n": {
+              "m0": 30,
+              "m2": 12
+            },
+            "bo_total": 16.744598135053668,
+            "bo_up": 15.245700986724707,
+            "bo_down": 16.88269770326483,
+            "packets_change": 13.705344906349932,
+            "to_page_load": 0.2249212184833561,
+            "to_wire": 0.9816617647107374,
+            "medians": {
+              "m0": {
+                "n": 30,
+                "bytes_total": 1313389.0,
+                "bytes_up": 99470.5,
+                "bytes_down": 1214136.5,
+                "packets": 1094.5,
+                "page_load_ms": 2665.60000000149,
+                "duration_s": 8.304883122444153
+              },
+              "m2": {
+                "n": 12,
+                "bytes_total": 23305560.0,
+                "bytes_up": 1615968.0,
+                "bytes_down": 21712036.0,
+                "packets": 16095.0,
+                "page_load_ms": 3265.1499999910593,
+                "duration_s": 16.4574693441391
+              }
+            }
+          },
+          "archlinux": {
+            "n": {
+              "m0": 30,
+              "m2": 12
+            },
+            "bo_total": 55.99921555537011,
+            "bo_up": 50.90343818580834,
+            "bo_down": 56.39317143113182,
+            "packets_change": 38.30833333333333,
+            "to_page_load": 0.5758348794026775,
+            "to_wire": 1.129093017807646,
+            "medians": {
+              "m0": {
+                "n": 30,
+                "bytes_total": 59915.0,
+                "bytes_up": 4101.0,
+                "bytes_down": 55795.0,
+                "packets": 60.0,
+                "page_load_ms": 3234.0000000074506,
+                "duration_s": 3.7736434936523438
+              },
+              "m2": {
+                "n": 12,
+                "bytes_total": 3415108.0,
+                "bytes_up": 212856.0,
+                "bytes_down": 3202252.0,
+                "packets": 2358.5,
+                "page_load_ms": 5096.25,
+                "duration_s": 8.034438014030457
+              }
+            }
+          },
+          "arxiv": {
+            "n": {
+              "m0": 30,
+              "m2": 12
+            },
+            "bo_total": 5.225783912103056,
+            "bo_up": 13.89449244695233,
+            "bo_down": 4.975708091202473,
+            "packets_change": 4.182203389830509,
+            "to_page_load": 1.4315652429660302,
+            "to_wire": 7.311331771861313,
+            "medians": {
+              "m0": {
+                "n": 30,
+                "bytes_total": 568893.5,
+                "bytes_up": 17013.0,
+                "bytes_down": 551871.0,
+                "packets": 472.0,
+                "page_load_ms": 1190.5499999970198,
+                "duration_s": 1.2694509029388428
+              },
+              "m2": {
+                "n": 12,
+                "bytes_total": 3541808.0,
+                "bytes_up": 253400.0,
+                "bytes_down": 3297820.0,
+                "packets": 2446.0,
+                "page_load_ms": 2894.9000000059605,
+                "duration_s": 10.550827622413635
+              }
+            }
+          },
+          "bitbucket": {
+            "n": {
+              "m0": 30,
+              "m2": 12
+            },
+            "bo_total": 3.0351921302299867,
+            "bo_up": 4.583108979834695,
+            "bo_down": 2.9514179787650243,
+            "packets_change": 2.4218205779911512,
+            "to_page_load": 1.2188926461238292,
+            "to_wire": 1.55630054791262,
+            "medians": {
+              "m0": {
+                "n": 30,
+                "bytes_total": 6521969.5,
+                "bytes_up": 339494.0,
+                "bytes_down": 6180558.0,
+                "packets": 5311.5,
+                "page_load_ms": 6846.05000000447,
+                "duration_s": 8.556523442268372
+              },
+              "m2": {
+                "n": 12,
+                "bytes_total": 26317400.0,
+                "bytes_up": 1895432.0,
+                "bytes_down": 24421968.0,
+                "packets": 18175.0,
+                "page_load_ms": 15190.65000000596,
+                "duration_s": 21.873045563697815
+              }
+            }
+          },
+          "codeberg": {
+            "n": {
+              "m0": 30,
+              "m2": 12
+            },
+            "bo_total": 4.264278646043902,
+            "bo_up": 27.35327947418869,
+            "bo_down": 4.006794753282314,
+            "packets_change": 3.655818540433925,
+            "to_page_load": 0.44526070083695996,
+            "to_wire": 0.640303513443216,
+            "medians": {
+              "m0": {
+                "n": 30,
+                "bytes_total": 649282.5,
+                "bytes_up": 7303.0,
+                "bytes_down": 642039.5,
+                "packets": 507.0,
+                "page_load_ms": 3491.5499999970198,
+                "duration_s": 4.209209442138672
+              },
+              "m2": {
+                "n": 12,
+                "bytes_total": 3418004.0,
+                "bytes_up": 207064.0,
+                "bytes_down": 3214560.0,
+                "packets": 2360.5,
+                "page_load_ms": 5046.20000000298,
+                "duration_s": 6.904381036758423
+              }
+            }
+          },
+          "debian": {
+            "n": {
+              "m0": 30,
+              "m2": 12
+            },
+            "bo_total": 9.974915872632838,
+            "bo_up": 316.96567164179106,
+            "bo_down": 9.21997924213122,
+            "packets_change": 8.992453969212194,
+            "to_page_load": 0.2894047350878273,
+            "to_wire": 2.3648569067105805,
+            "medians": {
+              "m0": {
+                "n": 30,
+                "bytes_total": 2183891.0,
+                "bytes_up": 5360.0,
+                "bytes_down": 2178451.0,
+                "packets": 1656.5,
+                "page_load_ms": 4217.45000000298,
+                "duration_s": 4.726036906242371
+              },
+              "m2": {
+                "n": 12,
+                "bytes_total": 23968020.0,
+                "bytes_up": 1704296.0,
+                "bytes_down": 22263724.0,
+                "packets": 16552.5,
+                "page_load_ms": 5438.0,
+                "duration_s": 15.902437925338745
+              }
+            }
+          },
+          "github": {
+            "n": {
+              "m0": 30,
+              "m2": 12
+            },
+            "bo_total": 4.401697637015928,
+            "bo_up": 26.002032699955812,
+            "bo_down": 4.1412454644550465,
+            "packets_change": 3.7920178088726346,
+            "to_page_load": 0.751853149681593,
+            "to_wire": 3.7989463690842338,
+            "medians": {
+              "m0": {
+                "n": 30,
+                "bytes_total": 4039320.5,
+                "bytes_up": 56575.0,
+                "bytes_down": 3969065.5,
+                "packets": 3144.5,
+                "page_load_ms": 1854.9499999955297,
+                "duration_s": 3.251299500465393
+              },
+              "m2": {
+                "n": 12,
+                "bytes_total": 21819188.0,
+                "bytes_up": 1527640.0,
+                "bytes_down": 20405940.0,
+                "packets": 15068.5,
+                "page_load_ms": 3249.5999999940395,
+                "duration_s": 15.602811932563782
+              }
+            }
+          },
+          "go": {
+            "n": {
+              "m0": 30,
+              "m2": 12
+            },
+            "bo_total": 25.46173783623002,
+            "bo_up": 58.41004636246383,
+            "bo_down": 24.381853187719717,
+            "packets_change": 19.96005072923272,
+            "to_page_load": 0.3267206436412888,
+            "to_wire": 1.7541159601615341,
+            "medians": {
+              "m0": {
+                "n": 30,
+                "bytes_total": 904366.0,
+                "bytes_up": 28687.0,
+                "bytes_down": 875696.5,
+                "packets": 788.5,
+                "page_load_ms": 4897.14999999851,
+                "duration_s": 5.77397346496582
+              },
+              "m2": {
+                "n": 12,
+                "bytes_total": 23931096.0,
+                "bytes_up": 1704296.0,
+                "bytes_down": 22226800.0,
+                "packets": 16527.0,
+                "page_load_ms": 6497.1500000059605,
+                "duration_s": 15.90219247341156
+              }
+            }
+          },
+          "python": {
+            "n": {
+              "m0": 30,
+              "m2": 12
+            },
+            "bo_total": 3.5069881637516733,
+            "bo_up": 6.22992551362855,
+            "bo_down": 3.4019776360631164,
+            "packets_change": 2.671232876712329,
+            "to_page_load": 1.136928821645175,
+            "to_wire": 2.037413894875916,
+            "medians": {
+              "m0": {
+                "n": 30,
+                "bytes_total": 645770.5,
+                "bytes_up": 24434.0,
+                "bytes_down": 621044.5,
+                "packets": 547.5,
+                "page_load_ms": 1298.8500000014901,
+                "duration_s": 1.9359281063079834
+              },
+              "m2": {
+                "n": 12,
+                "bytes_total": 2910480.0,
+                "bytes_up": 176656.0,
+                "bytes_down": 2733824.0,
+                "packets": 2010.0,
+                "page_load_ms": 2775.5499999970198,
+                "duration_s": 5.8802149295806885
+              }
+            }
+          },
+          "rust": {
+            "n": {
+              "m0": 30,
+              "m2": 12
+            },
+            "bo_total": 18.0458815018146,
+            "bo_up": 18.224244698817788,
+            "bo_down": 18.066552304711077,
+            "packets_change": 13.251612903225807,
+            "to_page_load": 1.2876143760074823,
+            "to_wire": 5.032475600604049,
+            "medians": {
+              "m0": {
+                "n": 30,
+                "bytes_total": 167943.5,
+                "bytes_up": 10658.0,
+                "bytes_down": 157395.0,
+                "packets": 155.0,
+                "page_load_ms": 1060.1000000014901,
+                "duration_s": 1.1028720140457153
+              },
+              "m2": {
+                "n": 12,
+                "bytes_total": 3198632.0,
+                "bytes_up": 204892.0,
+                "bytes_down": 3000980.0,
+                "packets": 2209.0,
+                "page_load_ms": 2425.1000000089407,
+                "duration_s": 6.653048515319824
+              }
+            }
+          },
+          "ubuntu": {
+            "n": {
+              "m0": 30,
+              "m2": 12
+            },
+            "bo_total": 11.230063525148962,
+            "bo_up": 14.347465437788019,
+            "bo_down": 11.024726404992242,
+            "packets_change": 9.235798816568048,
+            "to_page_load": 0.9706707445661881,
+            "to_wire": 0.6432639788598367,
+            "medians": {
+              "m0": {
+                "n": 30,
+                "bytes_total": 2048086.5,
+                "bytes_up": 119350.0,
+                "bytes_down": 1933560.5,
+                "packets": 1690.0,
+                "page_load_ms": 4741.000000007451,
+                "duration_s": 12.919705986976624
+              },
+              "m2": {
+                "n": 12,
+                "bytes_total": 25048228.0,
+                "bytes_up": 1831720.0,
+                "bytes_down": 23250536.0,
+                "packets": 17298.5,
+                "page_load_ms": 9342.95000000298,
+                "duration_s": 21.23048746585846
+              }
+            }
+          },
+          "wikipedia": {
+            "n": {
+              "m0": 30,
+              "m2": 12
+            },
+            "bo_total": 33.408233913019735,
+            "bo_up": 49.985915492957744,
+            "bo_down": 32.69761986106366,
+            "packets_change": 26.544303797468356,
+            "to_page_load": 0.5520826114011704,
+            "to_wire": 6.963489995543261,
+            "medians": {
+              "m0": {
+                "n": 30,
+                "bytes_total": 91572.5,
+                "bytes_up": 3763.0,
+                "bytes_down": 87810.0,
+                "packets": 79.0,
+                "page_load_ms": 721.4500000029802,
+                "duration_s": 0.8013730049133301
+              },
+              "m2": {
+                "n": 12,
+                "bytes_total": 3150848.0,
+                "bytes_up": 191860.0,
+                "bytes_down": 2958988.0,
+                "packets": 2176.0,
+                "page_load_ms": 1119.75,
+                "duration_s": 6.381725907325745
+              }
+            }
+          }
+        },
+        "summary": {
+          "bo_total": {
+            "mean_over_sites": 15.941548902367872,
+            "median_over_sites": 10.6024896988909,
+            "n_sites": 12
+          },
+          "bo_up": {
+            "mean_over_sites": 50.17877682674263,
+            "median_over_sites": 22.113138699386802,
+            "n_sites": 12
+          },
+          "bo_down": {
+            "mean_over_sites": 15.67864533823188,
+            "median_over_sites": 10.12235282356173,
+            "n_sites": 12
+          },
+          "packets_change": {
+            "mean_over_sites": 12.226749304102578,
+            "median_over_sites": 9.114126392890121,
+            "n_sites": 12
+          },
+          "to_page_load": {
+            "mean_over_sites": 0.7676458141536315,
+            "median_over_sites": 0.6638440145421353,
+            "n_sites": 12
+          },
+          "to_wire": {
+            "mean_over_sites": 2.8511044434645783,
+            "median_over_sites": 1.8957649275187252,
+            "n_sites": 12
+          }
+        }
+      },
+      "mode2_live": {
+        "n_visits": 144,
+        "visits_with_mode2_view": 144,
+        "cells": {
+          "scheduled": 1340712,
+          "forced": 9374,
+          "tail": 28989
+        },
+        "forced_cell_share": 0.006797309790983087,
+        "tail_cell_share": 0.021020611641861392,
+        "routed_to_own_set": 1.0,
+        "cap_hit_share": 0.1111111111111111,
+        "max_hold_ms": 509.029,
+        "mean_hold_ms_per_frame": 77.65313541233772
+      },
+      "mode2_live_per_site": {
+        "archive": {
+          "n_visits": 12,
+          "visits_with_mode2_view": 12,
+          "cells": {
+            "scheduled": 198885,
+            "forced": 434,
+            "tail": 1342
+          },
+          "forced_cell_share": 0.0021628517748840084,
+          "tail_cell_share": 0.0066878965020606895,
+          "routed_to_own_set": 1.0,
+          "cap_hit_share": 0.3333333333333333,
+          "max_hold_ms": 505.765,
+          "mean_hold_ms_per_frame": 57.6406568120736
+        },
+        "archlinux": {
+          "n_visits": 12,
+          "visits_with_mode2_view": 12,
+          "cells": {
+            "scheduled": 26568,
+            "forced": 1,
+            "tail": 922
+          },
+          "forced_cell_share": 3.637554108617366e-05,
+          "tail_cell_share": 0.03353824888145211,
+          "routed_to_own_set": 1.0,
+          "cap_hit_share": 0.0,
+          "max_hold_ms": 498.916,
+          "mean_hold_ms_per_frame": 45.56631481481482
+        },
+        "arxiv": {
+          "n_visits": 12,
+          "visits_with_mode2_view": 12,
+          "cells": {
+            "scheduled": 26984,
+            "forced": 235,
+            "tail": 464
+          },
+          "forced_cell_share": 0.008488964346349746,
+          "tail_cell_share": 0.01676118917747354,
+          "routed_to_own_set": 1.0,
+          "cap_hit_share": 0.0,
+          "max_hold_ms": 509.029,
+          "mean_hold_ms_per_frame": 93.04668707482993
+        },
+        "bitbucket": {
+          "n_visits": 12,
+          "visits_with_mode2_view": 12,
+          "cells": {
+            "scheduled": 193487,
+            "forced": 5944,
+            "tail": 15437
+          },
+          "forced_cell_share": 0.02766349572760951,
+          "tail_cell_share": 0.0718441089413035,
+          "routed_to_own_set": 1.0,
+          "cap_hit_share": 0.16666666666666666,
+          "max_hold_ms": 508.231,
+          "mean_hold_ms_per_frame": 99.75953427997705
+        },
+        "codeberg": {
+          "n_visits": 12,
+          "visits_with_mode2_view": 12,
+          "cells": {
+            "scheduled": 25392,
+            "forced": 793,
+            "tail": 2104
+          },
+          "forced_cell_share": 0.028032097281628903,
+          "tail_cell_share": 0.07437519884053873,
+          "routed_to_own_set": 1.0,
+          "cap_hit_share": 0.0,
+          "max_hold_ms": 505.99,
+          "mean_hold_ms_per_frame": 138.3572304452467
+        },
+        "debian": {
+          "n_visits": 12,
+          "visits_with_mode2_view": 12,
+          "cells": {
+            "scheduled": 200445,
+            "forced": 0,
+            "tail": 0
+          },
+          "forced_cell_share": 0.0,
+          "tail_cell_share": 0.0,
+          "routed_to_own_set": 1.0,
+          "cap_hit_share": 0.25,
+          "max_hold_ms": 451.665,
+          "mean_hold_ms_per_frame": 51.726644570963806
+        },
+        "github": {
+          "n_visits": 12,
+          "visits_with_mode2_view": 12,
+          "cells": {
+            "scheduled": 191366,
+            "forced": 87,
+            "tail": 20
+          },
+          "forced_cell_share": 0.0004543721569098515,
+          "tail_cell_share": 0.00010445336940456356,
+          "routed_to_own_set": 1.0,
+          "cap_hit_share": 0.16666666666666666,
+          "max_hold_ms": 503.412,
+          "mean_hold_ms_per_frame": 58.67985852576384
+        },
+        "go": {
+          "n_visits": 12,
+          "visits_with_mode2_view": 12,
+          "cells": {
+            "scheduled": 195818,
+            "forced": 0,
+            "tail": 24
+          },
+          "forced_cell_share": 0.0,
+          "tail_cell_share": 0.0001225477680987735,
+          "routed_to_own_set": 1.0,
+          "cap_hit_share": 0.16666666666666666,
+          "max_hold_ms": 159.094,
+          "mean_hold_ms_per_frame": 33.46750571584104
+        },
+        "python": {
+          "n_visits": 12,
+          "visits_with_mode2_view": 12,
+          "cells": {
+            "scheduled": 25016,
+            "forced": 24,
+            "tail": 74
+          },
+          "forced_cell_share": 0.0009556422712431313,
+          "tail_cell_share": 0.0029465636696663217,
+          "routed_to_own_set": 1.0,
+          "cap_hit_share": 0.0,
+          "max_hold_ms": 506.241,
+          "mean_hold_ms_per_frame": 67.95445985691575
+        },
+        "rust": {
+          "n_visits": 12,
+          "visits_with_mode2_view": 12,
+          "cells": {
+            "scheduled": 26708,
+            "forced": 124,
+            "tail": 226
+          },
+          "forced_cell_share": 0.004582748170596496,
+          "tail_cell_share": 0.008352428117377485,
+          "routed_to_own_set": 1.0,
+          "cap_hit_share": 0.0,
+          "max_hold_ms": 500.98,
+          "mean_hold_ms_per_frame": 78.2212801992528
+        },
+        "ubuntu": {
+          "n_visits": 12,
+          "visits_with_mode2_view": 12,
+          "cells": {
+            "scheduled": 204015,
+            "forced": 1732,
+            "tail": 8348
+          },
+          "forced_cell_share": 0.008089866647983371,
+          "tail_cell_share": 0.03899203624559191,
+          "routed_to_own_set": 1.0,
+          "cap_hit_share": 0.25,
+          "max_hold_ms": 507.953,
+          "mean_hold_ms_per_frame": 82.16841173462866
+        },
+        "wikipedia": {
+          "n_visits": 12,
+          "visits_with_mode2_view": 12,
+          "cells": {
+            "scheduled": 26028,
+            "forced": 0,
+            "tail": 28
+          },
+          "forced_cell_share": 0.0,
+          "tail_cell_share": 0.0010746085354620817,
+          "routed_to_own_set": 1.0,
+          "cap_hit_share": 0.0,
+          "max_hold_ms": 107.635,
+          "mean_hold_ms_per_frame": 33.76888986784141
+        }
+      },
+      "simulated": {
+        "config_id": "4611ba0e",
+        "attacker": "rf",
+        "top1": 0.16111111111111112,
+        "set_level": 1.0,
+        "within_set": 0.16111111111111112,
+        "privacy_std": {
+          "top1": 0.045643546458763846,
+          "set_level": 0.0,
+          "within_set": 0.045643546458763846
+        },
+        "bo_total": 14.64075696387606,
+        "to_sim": 0.012380902838638285,
+        "forced_cell_share": 0.0019856782415392875,
+        "tail_cell_share": 0.0019432915293094834
+      },
+      "sim_vs_live_gap": {
+        "top1": 0.1722222222222222,
+        "set_level": 0.0,
+        "within_set": 0.1722222222222222,
+        "bo_total": 1.3007919384918125,
+        "definition": "live \u2212 simulated (same point, same metric definitions)"
+      }
     }
   },
-  "missing": {
-    "K2-P4-D500-q0.9": "incomplete: rounds ['r01'], not every site in every round",
-    "K6-P4-D500-q1": "no OK traces for {'env': 'home-wifi', 'mode_tag': 'm2-3425320e', 'kind': ['monitored'], 'status': 'ok'} in /Users/arunishrajput/Developer/02Projects/Hackathons/13 Hackathon - Cybersecurity Project Expo - SIT - CipherPeek/Project/CipherPeek/data"
+  "missing": {},
+  "overhead_interleaved": {
+    "m1-62992b9a": {
+      "to_page_load": {
+        "mean_over_sites": -0.007824823509498535,
+        "median_over_sites": -0.04162744923262382,
+        "n_sites": 12
+      },
+      "to_wire": {
+        "mean_over_sites": 0.26476325002892065,
+        "median_over_sites": 0.0957856784848611,
+        "n_sites": 12
+      },
+      "bo_total": {
+        "mean_over_sites": 0.5572273715841781,
+        "median_over_sites": 0.30997339758949627,
+        "n_sites": 12
+      }
+    },
+    "m2-794bb4c0": {
+      "to_page_load": {
+        "mean_over_sites": 0.5405719551160856,
+        "median_over_sites": 0.533352320048174,
+        "n_sites": 12
+      },
+      "to_wire": {
+        "mean_over_sites": 2.979599890229655,
+        "median_over_sites": 2.614049992915069,
+        "n_sites": 12
+      },
+      "bo_total": {
+        "mean_over_sites": 7.491702816306319,
+        "median_over_sites": 6.272984290633431,
+        "n_sites": 12
+      }
+    }
   },
-  "overhead_interleaved": null,
   "figures": [
     "results/exp3/pareto_live_vs_sim.png",
     "results/exp3/within_set_vs_chance.png",
-    "results/exp3/confusion_K3-P2-D500-q1.png"
+    "results/exp3/confusion_K3-P2-D500-q1.png",
+    "results/exp3/confusion_K2-P4-D500-q0.9.png",
+    "results/exp3/confusion_K6-P4-D500-q1.png"
   ],
-  "files": []
+  "files": [
+    "results/exp3/overhead_interleaved.json"
+  ]
 }

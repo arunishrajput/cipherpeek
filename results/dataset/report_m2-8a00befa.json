@@ -1,44 +1,44 @@
 {
   "experiment": "dataset-report-m2-8a00befa",
   "label": "LIVE",
-  "created_at": "2026-12-14T13:45:52+00:00",
-  "git_sha": "2961f137fba81e9a5479f651126dc47e05153076",
+  "created_at": "2026-12-14T15:38:22+00:00",
+  "git_sha": "cfbcaffc8039694332abea273cae85acd60b0ac8",
   "data_selector": {
     "mode_tag": "m2-8a00befa",
     "env": null,
     "status": "ok"
   },
-  "data_hash": "868fb3599e8b2839768ef15f83d136e14eee4e09e69b85cd9fc9db80b5ee787e",
+  "data_hash": "490ef573a4fa277b037e239e36dd5d5c2b571f63999589e1ba8b39d2c26e0c6a",
   "versions": {
     "chromium": {
-      "160.0.8195.19": 147
+      "160.0.8195.19": 149
     },
     "collector_version": {
-      "2-646d9caa": 147
+      "2-646d9caa": 149
     },
     "segmenter_version": {
-      "1-9fc426e9": 147
+      "1-9fc426e9": 149
     }
   },
   "totals": {
-    "attempts": 147,
-    "ok": 143,
-    "quarantined": 4,
-    "ok_monitored": 143,
+    "attempts": 149,
+    "ok": 144,
+    "quarantined": 5,
+    "ok_monitored": 144,
     "ok_unmonitored": 0,
-    "packets_in_ok_traces": 534898
+    "packets_in_ok_traces": 540326
   },
   "quarantine_reasons": {
     "cut_before_load": 3,
-    "nav_error": 1
+    "nav_error": 2
   },
   "flags_on_ok_traces": {},
   "rounds": {
     "r01": {
-      "attempts": 51,
-      "ok": 47,
+      "attempts": 53,
+      "ok": 48,
       "first_visit": "2026-12-14T12:06:41+00:00",
-      "last_visit": "2026-12-14T12:22:21+00:00",
+      "last_visit": "2026-12-14T15:37:50+00:00",
       "envs": [
         "home-wifi"
       ]
@@ -65,7 +65,7 @@
   "criteria": {
     "min_ok_per_monitored_site": 12,
     "monitored_sites": 12,
-    "monitored_sites_meeting_min_ok": 11,
+    "monitored_sites_meeting_min_ok": 12,
     "monitored_sites_in_every_round": 12,
     "rounds": 3,
     "unmonitored_sites": 20,
@@ -74,10 +74,10 @@
     "met": false
   },
   "integrity": {
-    "ok_lines": 143,
+    "ok_lines": 144,
     "ok_files_missing": 0,
     "ok_row_count_mismatch": 0,
-    "quarantine_files_present": 4,
+    "quarantine_files_present": 5,
     "orphan_trace_files": 0,
     "note": "orphans are files written by a recording whose visit never got an index line (e.g. an interrupted run); they are ignored by pack and training"
   },
@@ -281,49 +281,49 @@
       "kind": "monitored",
       "in_config": true,
       "group_hint": "distro",
-      "attempts": 14,
-      "ok": 11,
+      "attempts": 16,
+      "ok": 12,
       "ok_per_round": {
-        "r01": 3,
+        "r01": 4,
         "r02": 4,
         "r03": 4
       },
       "quarantined": {
-        "nav_error": 1,
+        "nav_error": 2,
         "cut_before_load": 2
       },
-      "quarantine_rate": 0.2143,
+      "quarantine_rate": 0.25,
       "cap_hit": 0,
       "n_packets": {
-        "n": 11,
+        "n": 12,
         "min": 4522.0,
-        "p05": 4712.0,
-        "p50": 5784.0,
-        "p95": 6380.5,
+        "p05": 4731.0,
+        "p50": 5687.5,
+        "p95": 6374.55,
         "max": 6440.0
       },
       "duration_s": {
-        "n": 11,
+        "n": 12,
         "min": 15.151832103729248,
-        "p05": 15.803571462631226,
-        "p50": 18.1054527759552,
-        "p95": 26.82541799545288,
+        "p05": 15.868745398521423,
+        "p50": 18.80383837223053,
+        "p95": 26.76257469654083,
         "max": 27.453850984573364
       },
       "bytes_in": {
-        "n": 11,
+        "n": 12,
         "min": 6030920.0,
-        "p05": 6288664.0,
-        "p50": 7742456.0,
-        "p95": 8531616.0,
+        "p05": 6314438.4,
+        "p50": 7625168.0,
+        "p95": 8516991.2,
         "max": 8677864.0
       },
       "load_event_s": {
-        "n": 11,
+        "n": 12,
         "min": 4.9607,
-        "p05": 5.29345,
-        "p50": 8.273,
-        "p95": 9.97035,
+        "p05": 5.326725,
+        "p50": 7.64715,
+        "p95": 9.965455,
         "max": 10.0193
       }
     },

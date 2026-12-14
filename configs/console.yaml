@@ -87,6 +87,7 @@ results:                         # the results view (FR-UI6): each card names it
     - {label: "Chance within its set (1/K)", pointer: /points/K3-P2-D500-q1/chance_within_set, format: fixed3}
     - {label: "Set-level accuracy (leaks by design)", pointer: /points/K3-P2-D500-q1/privacy/set_level, format: fixed3}
     - {label: "Bandwidth overhead vs Mode 0", pointer: /points/K3-P2-D500-q1/overhead_vs_m0/summary/bo_total/mean_over_sites, format: pct}
+    - {label: "Time overhead, interleaved session (page load)", pointer: /overhead_interleaved/m2-794bb4c0/to_page_load/mean_over_sites, format: pct}
     - {label: "Top-1 gap, live − simulated", pointer: /points/K3-P2-D500-q1/sim_vs_live_gap/top1, format: fixed3}
   - id: exp3_sim
     title: Exp 3 · Mode 2 morphing vs a retrained attacker (SIMULATED sweep)

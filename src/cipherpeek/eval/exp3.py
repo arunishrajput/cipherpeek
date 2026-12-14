@@ -377,8 +377,8 @@ def run(
             np.array(a["confusion"]),
             classes,
             f"Exp 3 ({r['label']}) · {name} · retrained attacker ({r['strongest'].upper()})",
-            "pooled out-of-fold predictions, nested LORO · sets: "
-            + " | ".join(",".join(x) for x in r["sets"]),
+            f"pooled out-of-fold predictions, nested LORO · {len(r['sets'])} sets of K={r['K']}"
+            " (results/exp3/metrics.json → sets)",
             LIVE,
             out_dir / f"confusion_{name}.png",
         )
@@ -434,19 +434,19 @@ def _pareto_figure(report: dict[str, Any], pareto: dict[str, Any], out_dir: Path
     for i, (name, r) in enumerate(report["points"].items()):
         color = plots.SERIES[i % len(plots.SERIES)]
         live = (r["overhead_vs_m0"]["summary"]["bo_total"]["mean_over_sites"], r["privacy"]["top1"])
-        ax.scatter(*live, s=70, color=color, zorder=3, label=f"{name} LIVE ({r['label']})")
+        ax.scatter(*live, s=70, color=color, zorder=3, label=f"{name} ({r['label']})")
         if r["simulated"] is not None:
             sim = (r["simulated"]["bo_total"], r["simulated"]["top1"])
             ax.scatter(*sim, s=70, facecolors="none", edgecolors=color, linewidths=1.5, zorder=3)
             ax.annotate("", xy=live, xytext=sim, arrowprops={"arrowstyle": "->", "color": color})
-    for label, bo, top1 in _references():
+    for j, (label, bo, top1) in enumerate(_references()):
         ax.scatter(bo, top1, s=50, marker="D", color=plots.INK, zorder=3)
         ax.annotate(
             label,
             (bo, top1),
             fontsize=7,
             color=plots.INK,
-            xytext=(6, -3),
+            xytext=(10, 4 - 12 * j),
             textcoords="offset points",
         )
     ax.axhline(1 / 12, color=plots.INK2, linewidth=1, linestyle=(0, (4, 3)))
@@ -516,7 +516,7 @@ def _within_figure(report: dict[str, Any], out_dir: Path) -> str:
         )
     ax.set_xticks(x, [f"{n}\n{report['points'][n]['label']}" for n in names], fontsize=8)
     ax.set_ylim(0, 1.1)
-    ax.set_ylabel("accuracy of the retrained attacker (mean over LORO folds)")
+    ax.set_ylabel("retrained attacker's accuracy\n(mean over LORO folds)")
     ax.grid(axis="y", color=plots.GRID, linewidth=0.8)
     ax.set_axisbelow(True)
     plots._style(ax)

@@ -1,0 +1,768 @@
+{
+  "provenance": {
+    "experiment": "exp3-overhead-interleaved",
+    "label": "LIVE",
+    "created_at": "2026-12-14T15:41:46+00:00",
+    "git_sha": "cfbcaffc8039694332abea273cae85acd60b0ac8-dirty",
+    "data_selector": {
+      "env": "home-wifi",
+      "kind": "overhead",
+      "mode_tags": [
+        "m0",
+        "m1-62992b9a",
+        "m2-794bb4c0"
+      ]
+    },
+    "data_hash": "1c7b8e0f93ea63e72e810a37247840a17a626d89ca6237d97f8f10ea58d50b79",
+    "n_traces": {
+      "m0": 108,
+      "m1-62992b9a": 106,
+      "m2-794bb4c0": 108
+    },
+    "collected": {
+      "first": "2026-12-14T13:45:19+00:00",
+      "last": "2026-12-14T15:35:16+00:00"
+    }
+  },
+  "what": "per site, the relative change of the median over OK visits of each mode vs Mode 0 in the same interleaved session (EXPERIMENTS \u00a73.4): to_page_load from Navigation Timing, to_wire from the trace duration, bo_total from the trace bytes",
+  "modes": {
+    "m1-62992b9a": {
+      "sites": {
+        "archive": {
+          "n": {
+            "m0": 9,
+            "m1-62992b9a": 9
+          },
+          "to_page_load": 0.035163520334252664,
+          "to_wire": 0.07753596991484937,
+          "bo_total": 0.3791445265331821,
+          "medians": {
+            "m0": {
+              "n": 9,
+              "bytes_total": 1315108.0,
+              "bytes_up": 99174.0,
+              "bytes_down": 1215785.0,
+              "packets": 1096.0,
+              "page_load_ms": 3008.800000011921,
+              "duration_s": 9.738745927810669
+            },
+            "m1-62992b9a": {
+              "n": 9,
+              "bytes_total": 1813724.0,
+              "bytes_up": 326812.0,
+              "bytes_down": 1486912.0,
+              "packets": 1483.0,
+              "page_load_ms": 3114.5999999940395,
+              "duration_s": 10.493849039077759
+            }
+          }
+        },
+        "archlinux": {
+          "n": {
+            "m0": 9,
+            "m1-62992b9a": 9
+          },
+          "to_page_load": 0.26727572103217856,
+          "to_wire": 0.3877952856398661,
+          "bo_total": 3.169758084712089,
+          "medians": {
+            "m0": {
+              "n": 9,
+              "bytes_total": 59897.0,
+              "bytes_up": 4133.0,
+              "bytes_down": 55796.0,
+              "packets": 60.0,
+              "page_load_ms": 3765.4000000059605,
+              "duration_s": 4.296627998352051
+            },
+            "m1-62992b9a": {
+              "n": 9,
+              "bytes_total": 249756.0,
+              "bytes_up": 105490.0,
+              "bytes_down": 144740.0,
+              "packets": 241.0,
+              "page_load_ms": 4771.799999982119,
+              "duration_s": 5.9628400802612305
+            }
+          }
+        },
+        "arxiv": {
+          "n": {
+            "m0": 9,
+            "m1-62992b9a": 9
+          },
+          "to_page_load": -0.0832017774723318,
+          "to_wire": 0.05699080299625896,
+          "bo_total": 0.25777552370606827,
+          "medians": {
+            "m0": {
+              "n": 9,
+              "bytes_total": 569833.0,
+              "bytes_up": 16949.0,
+              "bytes_down": 553044.0,
+              "packets": 472.0,
+              "page_load_ms": 1710.300000011921,
+              "duration_s": 2.0041980743408203
+            },
+            "m1-62992b9a": {
+              "n": 9,
+              "bytes_total": 716722.0,
+              "bytes_up": 77522.0,
+              "bytes_down": 639828.0,
+              "packets": 572.0,
+              "page_load_ms": 1568.0,
+              "duration_s": 2.1184189319610596
+            }
+          }
+        },
+        "bitbucket": {
+          "n": {
+            "m0": 9,
+            "m1-62992b9a": 9
+          },
+          "to_page_load": -0.06682490198594201,
+          "to_wire": -0.02203808306572228,
+          "bo_total": 0.14044325394242943,
+          "medians": {
+            "m0": {
+              "n": 9,
+              "bytes_total": 6515272.0,
+              "bytes_up": 333729.0,
+              "bytes_down": 6167810.0,
+              "packets": 5286.0,
+              "page_load_ms": 8468.399999976158,
+              "duration_s": 11.205923080444336
+            },
+            "m1-62992b9a": {
+              "n": 9,
+              "bytes_total": 7430298.0,
+              "bytes_up": 678208.0,
+              "bytes_down": 6768348.0,
+              "packets": 5758.0,
+              "page_load_ms": 7902.5,
+              "duration_s": 10.95896601676941
+            }
+          }
+        },
+        "codeberg": {
+          "n": {
+            "m0": 9,
+            "m1-62992b9a": 9
+          },
+          "to_page_load": -0.1739330078764535,
+          "to_wire": -0.06292847598671665,
+          "bo_total": 0.3587992821059048,
+          "medians": {
+            "m0": {
+              "n": 9,
+              "bytes_total": 649678.0,
+              "bytes_up": 7211.0,
+              "bytes_down": 642447.0,
+              "packets": 505.0,
+              "page_load_ms": 4137.799999982119,
+              "duration_s": 5.01715612411499
+            },
+            "m1-62992b9a": {
+              "n": 9,
+              "bytes_total": 882782.0,
+              "bytes_up": 107686.0,
+              "bytes_down": 773796.0,
+              "packets": 699.0,
+              "page_load_ms": 3418.0999999940395,
+              "duration_s": 4.701434135437012
+            }
+          }
+        },
+        "debian": {
+          "n": {
+            "m0": 9,
+            "m1-62992b9a": 9
+          },
+          "to_page_load": -0.14027198946747577,
+          "to_wire": -0.0017008374844597488,
+          "bo_total": 0.1562076317102551,
+          "medians": {
+            "m0": {
+              "n": 9,
+              "bytes_total": 2182499.0,
+              "bytes_up": 5328.0,
+              "bytes_down": 2177171.0,
+              "packets": 1643.0,
+              "page_load_ms": 5470.799999982119,
+              "duration_s": 5.769551992416382
+            },
+            "m1-62992b9a": {
+              "n": 9,
+              "bytes_total": 2523422.0,
+              "bytes_up": 118174.0,
+              "bytes_down": 2396544.0,
+              "packets": 1881.0,
+              "page_load_ms": 4703.4000000059605,
+              "duration_s": 5.759738922119141
+            }
+          }
+        },
+        "github": {
+          "n": {
+            "m0": 9,
+            "m1-62992b9a": 9
+          },
+          "to_page_load": 0.023711035610142827,
+          "to_wire": 1.0957199897853607,
+          "bo_total": 0.1881492837496474,
+          "medians": {
+            "m0": {
+              "n": 9,
+              "bytes_total": 3814588.0,
+              "bytes_up": 57060.0,
+              "bytes_down": 3758828.0,
+              "packets": 2944.0,
+              "page_load_ms": 2707.5999999940395,
+              "duration_s": 3.870850086212158
+            },
+            "m1-62992b9a": {
+              "n": 9,
+              "bytes_total": 4532300.0,
+              "bytes_up": 235958.0,
+              "bytes_down": 4214888.0,
+              "packets": 3427.0,
+              "page_load_ms": 2771.800000011921,
+              "duration_s": 8.112217903137207
+            }
+          }
+        },
+        "go": {
+          "n": {
+            "m0": 9,
+            "m1-62992b9a": 9
+          },
+          "to_page_load": -0.016429996479305622,
+          "to_wire": 0.11403538705487282,
+          "bo_total": 0.3708306342236441,
+          "medians": {
+            "m0": {
+              "n": 9,
+              "bytes_total": 906163.0,
+              "bytes_up": 29068.0,
+              "bytes_down": 877875.0,
+              "packets": 790.0,
+              "page_load_ms": 5112.5999999940395,
+              "duration_s": 5.903826951980591
+            },
+            "m1-62992b9a": {
+              "n": 9,
+              "bytes_total": 1242196.0,
+              "bytes_up": 183302.0,
+              "bytes_down": 1063116.0,
+              "packets": 1036.0,
+              "page_load_ms": 5028.5999999940395,
+              "duration_s": 6.5770721435546875
+            }
+          }
+        },
+        "python": {
+          "n": {
+            "m0": 9,
+            "m1-62992b9a": 9
+          },
+          "to_page_load": -0.12578179292633276,
+          "to_wire": 0.39991014294054117,
+          "bo_total": 0.2529165968173549,
+          "medians": {
+            "m0": {
+              "n": 9,
+              "bytes_total": 644244.0,
+              "bytes_up": 24604.0,
+              "bytes_down": 620217.0,
+              "packets": 548.0,
+              "page_load_ms": 1582.9000000059605,
+              "duration_s": 2.1093809604644775
+            },
+            "m1-62992b9a": {
+              "n": 9,
+              "bytes_total": 807184.0,
+              "bytes_up": 97402.0,
+              "bytes_down": 716708.0,
+              "packets": 655.0,
+              "page_load_ms": 1383.7999999821186,
+              "duration_s": 2.952943801879883
+            }
+          }
+        },
+        "rust": {
+          "n": {
+            "m0": 9,
+            "m1-62992b9a": 9
+          },
+          "to_page_load": -0.14204180063350408,
+          "to_wire": 0.1854914133656039,
+          "bo_total": 0.4708371884793314,
+          "medians": {
+            "m0": {
+              "n": 9,
+              "bytes_total": 167525.0,
+              "bytes_up": 10642.0,
+              "bytes_down": 156851.0,
+              "packets": 152.0,
+              "page_load_ms": 1244.0,
+              "duration_s": 1.353895902633667
+            },
+            "m1-62992b9a": {
+              "n": 9,
+              "bytes_total": 246402.0,
+              "bytes_up": 49400.0,
+              "bytes_down": 196848.0,
+              "packets": 212.0,
+              "page_load_ms": 1067.300000011921,
+              "duration_s": 1.605031967163086
+            }
+          }
+        },
+        "ubuntu": {
+          "n": {
+            "m0": 9,
+            "m1-62992b9a": 7
+          },
+          "to_page_load": -0.01500551520817341,
+          "to_wire": 0.008365523146967304,
+          "bo_total": 0.2611475130730877,
+          "medians": {
+            "m0": {
+              "n": 9,
+              "bytes_total": 2055750.0,
+              "bytes_up": 58663.0,
+              "bytes_down": 1935387.0,
+              "packets": 1699.0,
+              "page_load_ms": 4804.9000000059605,
+              "duration_s": 12.579819202423096
+            },
+            "m1-62992b9a": {
+              "n": 7,
+              "bytes_total": 2592604.0,
+              "bytes_up": 330716.0,
+              "bytes_down": 2265208.0,
+              "packets": 2086.0,
+              "page_load_ms": 4732.799999982119,
+              "duration_s": 12.68505597114563
+            }
+          }
+        },
+        "wikipedia": {
+          "n": {
+            "m0": 9,
+            "m1-62992b9a": 9
+          },
+          "to_page_load": 0.3434426229589624,
+          "to_wire": 0.937981882039626,
+          "bo_total": 0.6807189399571435,
+          "medians": {
+            "m0": {
+              "n": 9,
+              "bytes_total": 91468.0,
+              "bytes_up": 3765.0,
+              "bytes_down": 87671.0,
+              "packets": 79.0,
+              "page_load_ms": 732.0,
+              "duration_s": 0.8003449440002441
+            },
+            "m1-62992b9a": {
+              "n": 9,
+              "bytes_total": 153732.0,
+              "bytes_up": 34618.0,
+              "bytes_down": 120804.0,
+              "packets": 134.0,
+              "page_load_ms": 983.4000000059605,
+              "duration_s": 1.5510540008544922
+            }
+          }
+        }
+      },
+      "summary": {
+        "to_page_load": {
+          "mean_over_sites": -0.007824823509498535,
+          "median_over_sites": -0.04162744923262382,
+          "n_sites": 12
+        },
+        "to_wire": {
+          "mean_over_sites": 0.26476325002892065,
+          "median_over_sites": 0.0957856784848611,
+          "n_sites": 12
+        },
+        "bo_total": {
+          "mean_over_sites": 0.5572273715841781,
+          "median_over_sites": 0.30997339758949627,
+          "n_sites": 12
+        }
+      }
+    },
+    "m2-794bb4c0": {
+      "sites": {
+        "archive": {
+          "n": {
+            "m0": 9,
+            "m2-794bb4c0": 9
+          },
+          "to_page_load": 0.3114530709885425,
+          "to_wire": 1.279819300491164,
+          "bo_total": 5.850734692511946,
+          "medians": {
+            "m0": {
+              "n": 9,
+              "bytes_total": 1315108.0,
+              "bytes_up": 99174.0,
+              "bytes_down": 1215785.0,
+              "packets": 1096.0,
+              "page_load_ms": 3008.800000011921,
+              "duration_s": 9.738745927810669
+            },
+            "m2-794bb4c0": {
+              "n": 9,
+              "bytes_total": 9009456.0,
+              "bytes_up": 1103376.0,
+              "bytes_down": 7906080.0,
+              "packets": 6222.0,
+              "page_load_ms": 3945.9000000059605,
+              "duration_s": 22.20258092880249
+            }
+          }
+        },
+        "archlinux": {
+          "n": {
+            "m0": 9,
+            "m2-794bb4c0": 9
+          },
+          "to_page_load": 0.4916874701235008,
+          "to_wire": 0.5366987759639059,
+          "bo_total": 16.52675426148221,
+          "medians": {
+            "m0": {
+              "n": 9,
+              "bytes_total": 59897.0,
+              "bytes_up": 4133.0,
+              "bytes_down": 55796.0,
+              "packets": 60.0,
+              "page_load_ms": 3765.4000000059605,
+              "duration_s": 4.296627998352051
+            },
+            "m2-794bb4c0": {
+              "n": 9,
+              "bytes_total": 1049800.0,
+              "bytes_up": 156384.0,
+              "bytes_down": 893416.0,
+              "packets": 725.0,
+              "page_load_ms": 5616.800000011921,
+              "duration_s": 6.602622985839844
+            }
+          }
+        },
+        "arxiv": {
+          "n": {
+            "m0": 9,
+            "m2-794bb4c0": 9
+          },
+          "to_page_load": 0.705841080500301,
+          "to_wire": 5.9115253521917595,
+          "bo_total": 6.862149085784782,
+          "medians": {
+            "m0": {
+              "n": 9,
+              "bytes_total": 569833.0,
+              "bytes_up": 16949.0,
+              "bytes_down": 553044.0,
+              "packets": 472.0,
+              "page_load_ms": 1710.300000011921,
+              "duration_s": 2.0041980743408203
+            },
+            "m2-794bb4c0": {
+              "n": 9,
+              "bytes_total": 4480112.0,
+              "bytes_up": 305528.0,
+              "bytes_down": 4174584.0,
+              "packets": 3094.0,
+              "page_load_ms": 2917.5,
+              "duration_s": 13.852065801620483
+            }
+          }
+        },
+        "bitbucket": {
+          "n": {
+            "m0": 9,
+            "m2-794bb4c0": 9
+          },
+          "to_page_load": 1.1273440083178403,
+          "to_wire": 0.7270869789967237,
+          "bo_total": 3.4300505028800026,
+          "medians": {
+            "m0": {
+              "n": 9,
+              "bytes_total": 6515272.0,
+              "bytes_up": 333729.0,
+              "bytes_down": 6167810.0,
+              "packets": 5286.0,
+              "page_load_ms": 8468.399999976158,
+              "duration_s": 11.205923080444336
+            },
+            "m2-794bb4c0": {
+              "n": 9,
+              "bytes_total": 28862984.0,
+              "bytes_up": 1980864.0,
+              "bytes_down": 26759040.0,
+              "packets": 19933.0,
+              "page_load_ms": 18015.19999998808,
+              "duration_s": 19.353603839874268
+            }
+          }
+        },
+        "codeberg": {
+          "n": {
+            "m0": 9,
+            "m2-794bb4c0": 9
+          },
+          "to_page_load": -0.018125573976587584,
+          "to_wire": 1.7610761396001173,
+          "bo_total": 5.895896120847558,
+          "medians": {
+            "m0": {
+              "n": 9,
+              "bytes_total": 649678.0,
+              "bytes_up": 7211.0,
+              "bytes_down": 642447.0,
+              "packets": 505.0,
+              "page_load_ms": 4137.799999982119,
+              "duration_s": 5.01715612411499
+            },
+            "m2-794bb4c0": {
+              "n": 9,
+              "bytes_total": 4480112.0,
+              "bytes_up": 305528.0,
+              "bytes_down": 4174584.0,
+              "packets": 3094.0,
+              "page_load_ms": 4062.7999999821186,
+              "duration_s": 13.852750062942505
+            }
+          }
+        },
+        "debian": {
+          "n": {
+            "m0": 9,
+            "m2-794bb4c0": 9
+          },
+          "to_page_load": 0.06262338232524707,
+          "to_wire": 2.4672177304631897,
+          "bo_total": 12.269192792299103,
+          "medians": {
+            "m0": {
+              "n": 9,
+              "bytes_total": 2182499.0,
+              "bytes_up": 5328.0,
+              "bytes_down": 2177171.0,
+              "packets": 1643.0,
+              "page_load_ms": 5470.799999982119,
+              "duration_s": 5.769551992416382
+            },
+            "m2-794bb4c0": {
+              "n": 9,
+              "bytes_total": 28960000.0,
+              "bytes_up": 1891088.0,
+              "bytes_down": 27066016.0,
+              "packets": 20000.0,
+              "page_load_ms": 5813.4000000059605,
+              "duration_s": 20.004292964935303
+            }
+          }
+        },
+        "github": {
+          "n": {
+            "m0": 9,
+            "m2-794bb4c0": 9
+          },
+          "to_page_load": 0.390087162058799,
+          "to_wire": 4.180599244052639,
+          "bo_total": 6.591907697502325,
+          "medians": {
+            "m0": {
+              "n": 9,
+              "bytes_total": 3814588.0,
+              "bytes_up": 57060.0,
+              "bytes_down": 3758828.0,
+              "packets": 2944.0,
+              "page_load_ms": 2707.5999999940395,
+              "duration_s": 3.870850086212158
+            },
+            "m2-794bb4c0": {
+              "n": 9,
+              "bytes_total": 28960000.0,
+              "bytes_up": 1893984.0,
+              "bytes_down": 27060224.0,
+              "packets": 20000.0,
+              "page_load_ms": 3763.7999999821186,
+              "duration_s": 20.0533230304718
+            }
+          }
+        },
+        "go": {
+          "n": {
+            "m0": 9,
+            "m2-794bb4c0": 9
+          },
+          "to_page_load": 0.4026718303838128,
+          "to_wire": 2.7608822553669476,
+          "bo_total": 8.942423162278752,
+          "medians": {
+            "m0": {
+              "n": 9,
+              "bytes_total": 906163.0,
+              "bytes_up": 29068.0,
+              "bytes_down": 877875.0,
+              "packets": 790.0,
+              "page_load_ms": 5112.5999999940395,
+              "duration_s": 5.903826951980591
+            },
+            "m2-794bb4c0": {
+              "n": 9,
+              "bytes_total": 9009456.0,
+              "bytes_up": 1103376.0,
+              "bytes_down": 7906080.0,
+              "packets": 6222.0,
+              "page_load_ms": 7171.300000011921,
+              "duration_s": 22.203598022460938
+            }
+          }
+        },
+        "python": {
+          "n": {
+            "m0": 9,
+            "m2-794bb4c0": 9
+          },
+          "to_page_load": 0.7515951734055211,
+          "to_wire": 5.567079199107985,
+          "bo_total": 5.954060883764536,
+          "medians": {
+            "m0": {
+              "n": 9,
+              "bytes_total": 644244.0,
+              "bytes_up": 24604.0,
+              "bytes_down": 620217.0,
+              "packets": 548.0,
+              "page_load_ms": 1582.9000000059605,
+              "duration_s": 2.1093809604644775
+            },
+            "m2-794bb4c0": {
+              "n": 9,
+              "bytes_total": 4480112.0,
+              "bytes_up": 305528.0,
+              "bytes_down": 4174584.0,
+              "packets": 3094.0,
+              "page_load_ms": 2772.5999999940395,
+              "duration_s": 13.852471828460693
+            }
+          }
+        },
+        "rust": {
+          "n": {
+            "m0": 9,
+            "m2-794bb4c0": 9
+          },
+          "to_page_load": 1.0262861736238578,
+          "to_wire": 3.3294745530232444,
+          "bo_total": 4.920787942098194,
+          "medians": {
+            "m0": {
+              "n": 9,
+              "bytes_total": 167525.0,
+              "bytes_up": 10642.0,
+              "bytes_down": 156851.0,
+              "packets": 152.0,
+              "page_load_ms": 1244.0,
+              "duration_s": 1.353895902633667
+            },
+            "m2-794bb4c0": {
+              "n": 9,
+              "bytes_total": 991880.0,
+              "bytes_up": 156384.0,
+              "bytes_down": 835496.0,
+              "packets": 685.0,
+              "page_load_ms": 2520.699999988079,
+              "duration_s": 5.8616578578948975
+            }
+          }
+        },
+        "ubuntu": {
+          "n": {
+            "m0": 9,
+            "m2-794bb4c0": 9
+          },
+          "to_page_load": 0.5750171699728471,
+          "to_wire": 0.9162408142615629,
+          "bo_total": 3.5248459199805424,
+          "medians": {
+            "m0": {
+              "n": 9,
+              "bytes_total": 2055750.0,
+              "bytes_up": 58663.0,
+              "bytes_down": 1935387.0,
+              "packets": 1699.0,
+              "page_load_ms": 4804.9000000059605,
+              "duration_s": 12.579819202423096
+            },
+            "m2-794bb4c0": {
+              "n": 9,
+              "bytes_total": 9301952.0,
+              "bytes_up": 1168536.0,
+              "bytes_down": 8134864.0,
+              "packets": 6424.0,
+              "page_load_ms": 7567.800000011921,
+              "duration_s": 24.105962991714478
+            }
+          }
+        },
+        "wikipedia": {
+          "n": {
+            "m0": 9,
+            "m2-794bb4c0": 9
+          },
+          "to_page_load": 0.6603825136693449,
+          "to_wire": 6.317498339236614,
+          "bo_total": 9.131630734245856,
+          "medians": {
+            "m0": {
+              "n": 9,
+              "bytes_total": 91468.0,
+              "bytes_up": 3765.0,
+              "bytes_down": 87671.0,
+              "packets": 79.0,
+              "page_load_ms": 732.0,
+              "duration_s": 0.8003449440002441
+            },
+            "m2-794bb4c0": {
+              "n": 9,
+              "bytes_total": 926720.0,
+              "bytes_up": 156384.0,
+              "bytes_down": 770336.0,
+              "packets": 640.0,
+              "page_load_ms": 1215.4000000059605,
+              "duration_s": 5.856522798538208
+            }
+          }
+        }
+      },
+      "summary": {
+        "to_page_load": {
+          "mean_over_sites": 0.5405719551160856,
+          "median_over_sites": 0.533352320048174,
+          "n_sites": 12
+        },
+        "to_wire": {
+          "mean_over_sites": 2.979599890229655,
+          "median_over_sites": 2.614049992915069,
+          "n_sites": 12
+        },
+        "bo_total": {
+          "mean_over_sites": 7.491702816306319,
+          "median_over_sites": 6.272984290633431,
+          "n_sites": 12
+        }
+      }
+    }
+  }
+}
