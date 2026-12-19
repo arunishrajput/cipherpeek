@@ -9,6 +9,7 @@ import time
 from collections.abc import AsyncIterator
 from pathlib import Path
 
+import click
 import httpx
 import numpy as np
 import pytest
@@ -291,4 +292,5 @@ def test_serve_cli_validates_its_options() -> None:
     res = runner.invoke(cli_app, ["observer", "serve", "--source", "bogus"])
     assert res.exit_code != 0
     res = runner.invoke(cli_app, ["observer", "serve", "--playlist", "x.json"])
-    assert res.exit_code != 0 and "--source replay" in res.output
+    # on GitHub Actions rich forces colours, whose codes would split the text
+    assert res.exit_code != 0 and "--source replay" in click.unstyle(res.output)
