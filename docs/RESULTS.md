@@ -322,7 +322,7 @@ budget, and every load lasts at least as long as the template it follows.
   (flagged: no).
 
 - **Calibration rehearsal** (`results/calibration/calib-rehearsal.json`, LIVE,
-  the venue calibration workflow run over the same hotspot a day after training, env
+  the network calibration workflow run over the same hotspot a day after training, env
   `calib-rehearsal`): the last round is held out and each model's final verdicts are counted
   at its own threshold.
 
@@ -333,7 +333,7 @@ budget, and every load lasts at least as long as the template it follows.
   | `m2-794bb4c0` | 36 | 0.583 | 0.667 | 0.556 | 42.4 min | 1255.9 MB |
 
   Recommendation by the configured rule: **home**
-  (most correct final verdicts on the held-out venue round, pooled over modes; a change from home must gain at least 0.05 of them, else home).
+  (most correct final verdicts on the new network's held-out round, pooled over modes; a change from home must gain at least 0.05 of them, else home).
 
 ## Reproducibility
 

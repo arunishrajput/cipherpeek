@@ -342,8 +342,8 @@ budget, and every load lasts at least as long as the template it follows.
 {% if exists("results/calibration/calib-rehearsal.json") %}
 {% set CR = J("results/calibration/calib-rehearsal.json") %}
 - **Calibration rehearsal** (`results/calibration/calib-rehearsal.json`, {{ CR.provenance.label }},
-  the venue calibration workflow run over the same hotspot a day after training, env
-  `{{ CR.venue_env }}`): the last round is held out and each model's final verdicts are counted
+  the network calibration workflow run over the same hotspot a day after training, env
+  `{{ CR.target_env }}`): the last round is held out and each model's final verdicts are counted
   at its own threshold.
 
   | Mode | Held-out traces | Home | Home, no timing features | Home + new rounds | Collection | Through the tunnel |
