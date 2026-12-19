@@ -5,7 +5,7 @@
 
 ## Current status
 - **State:** ✅ the core project is complete (phases 0–11). Stretch phases S1–S3 are optional and not started.
-- **Next action:** none required. Open item: the GitHub Actions billing hold (below).
+- **Next action:** none required.
 - **Kickoff answers (user, 2026-12-14):** the demo network is only reachable at demo time (calibration is built and rehearsed at home; the timing-free model is the no-calibration option); phone hotspot available and testable now (rung A′); demo slot ~5 minutes; display unknown (document projector and laptop-only layouts).
 - **Last updated:** 2026-12-19 (finalized: neutral wording, new README, replay screenshots, explainer video updated)
 - **Screenshots:** the `docs/screenshots/p6-*` … `p11-*` files named in this log were removed on 2026-12-19 and remain in git history (commit `52872ab`). The committed set is `replay-*` and `results-*`.
@@ -13,7 +13,7 @@
 ## Phase tracker
 | Phase | Title | Status | Tag | Completed |
 |---|---|---|---|---|
-| 0 | Bootstrap & environment | ✅ (CI run deferred) | `phase-00-done` | 2026-12-12 |
+| 0 | Bootstrap & environment | ✅ | `phase-00-done` | 2026-12-12 |
 | 1 | Encrypted multiplexed tunnel (Mode 0) | ✅ | `phase-01-done` | 2026-12-13 |
 | 2 | Observer capture, trace schema, segmenter, threat-model tests | ✅ | `phase-02-done` | 2026-12-13 |
 | 3 | Collector + Mode 0 dataset | ✅ | `phase-03-done` | 2026-12-13 |
@@ -30,7 +30,7 @@
 | S3 | Stretch: leakage estimates + multi-tab | ⬜ | — | — |
 
 ## Pending manual actions (user)
-- [ ] **Fix the GitHub Actions billing hold** (`docs/SETUP.md` §3F). GitHub refuses to start CI jobs: "recent account payments have failed or your spending limit needs to be increased". Runs 49006302349 and 49007552551 were never started. Once fixed, tell Claude "billing fixed"; Claude then re-runs CI (`gh run rerun 49007552551` or a new push), confirms it's green with `gh run watch`, and ticks the Phase 0 CI criterion in `docs/BUILD_PLAN.md`. It doesn't block Phase 3: `make lint test` (exactly what CI runs) is green locally. The unit tests open loopback sockets and spawn small Python subprocesses only, so they should run on GitHub's runners too.
+- [x] **GitHub Actions billing hold:** gone as of 2026-12-19. The first real runs found two problems, both fixed: the `setup-uv` version didn't exist, and one test read coloured CLI output. CI is green (run 50465524549).
 - [x] **Sleep prevention for long runs** (`docs/SETUP.md` §3B): done 2026-12-13 with Raycast's Caffeinate. Verified: `caffeinate -dmi` under Raycast Backend asserts `PreventUserIdleSystemSleep` indefinitely. The AC `sleep` setting itself is still 1, which is fine while Raycast keeps caffeinate on. Long jobs also run under `caffeinate -i`.
 - [x] **At the start of Phase 3's background run (task 3.9):** charger connected and lid open. Checked 2026-12-13 before launch: `pmset -g batt` → AC Power; `pmset -g assertions` → Raycast's caffeinate active. Phases 7 and 9 did the same check before their long runs (P9: AC Power before each run).
 - [x] **Optional cleanup:** the 2-visit P3 smoke run (`data/probe/phase3/20261213T071949Z/`, `data/traces/home-wifi/probe-20261213T071949Z/`) deleted 2026-12-14 (P10, user OK). No index line or doc referenced it; afterwards `data report --mode-tag m0` gave the same data_hash with 0 missing files.
@@ -471,7 +471,7 @@
 - **`/idle` lags the wire by the pipeline delay** (< 2 ms when quiet, more under bulk load). Callers needing real silence take two readings (see handoff). `pipeline_lag_s.max` in `/status` is cumulative since the observer started.
 - **The observer depends on the client's netns.** If `client` is recreated without the observer, the observer loses its interfaces. `make up` recreates both; Compose `restart: on-failure` only covers a dying capture.
 - **`logs/` files can read as empty from a sandboxed shell** while a background job still holds them open; the job's real outputs are in `results/`.
-- **CI never ran** because of the GitHub billing hold (see Pending manual actions). The workflow file is untested on GitHub's runners, so the first real run may surface runner-specific issues (e.g. uv cache, `make` on ubuntu-latest).
+- **CI first ran on 2026-12-19** and is green (run 50465524549): lint, unit and threat-model tests on `ubuntu-latest`.
 - **The spike script wasn't re-run in P1.** `scripts/spike_mtu.sh` now builds the base image from the repo root (required by the P1 Dockerfile). Its logic is unchanged, but it hasn't been re-run since; the P0 result in `results/spike/` stands.
 - **Image size.** `docker image ls` reports ~3 GB; the venv is ~1 GB, and the reported figure counts compressed + unpacked layers. Fine on this machine. If it ever matters, split the ML deps into an extra.
 - **Lingering half-closed streams.** A stream can stay "active" at the exit after the browser closes, until the site closes its side. This is standard TCP-proxy semantics and costs one idle socket per stream. In the P2 probe, no packet arrived later than 1 s after the browser closed (0 stragglers in 15 visits), so it hasn't affected segmentation.
@@ -487,6 +487,7 @@
 - **README:** rewritten, with a results table that `test_readme_results_table_matches_the_results` ties to the JSON.
 - **Video:** header and end card simplified, scene 8 narration re-recorded (same voice, one clip), replay screenshot instead of a rehearsal one. `video/scripts/audio.sh` was missing its executable bit (fixed).
 - **11.8 dropped:** a screen recording is no longer needed; the explainer video is rung D.
+- **CI:** first green run (50465524549) after pinning `setup-uv@v10.4.2` and a colour-safe CLI test.
 - **Not run:** integration and live tests (Docker was off). No tunnel, capture or model code changed beyond names and comments.
 
 ### 2026-12-15 — Explainer video (not a phase task; Phase 11 stays 🟡 at 11.8)

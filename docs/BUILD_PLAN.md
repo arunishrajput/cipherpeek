@@ -94,7 +94,7 @@ Stretch phases start only after Phase 11 is ✅, unless the user explicitly reor
 ### Acceptance criteria
 - [x] `gh repo view --json name,visibility` → `cipherpeek`, `PRIVATE`; `main` pushed.
 - [x] `make doctor` → all PASS.
-- [ ] `make lint test` green locally; the first CI run on GitHub is green. _Local: green. CI: **deferred** (user decision, 2026-12-12). GitHub refused to start the job because of an account billing hold; see PROGRESS.md "Pending manual actions" and SETUP.md §3F._
+- [x] `make lint test` green locally; the first CI run on GitHub is green. (CI: run 50465524549, 2026-12-19, once the account billing hold was gone.)
 - [x] `uv run python scripts/smoke_browser.py` prints the title "Example Domain" and a Chromium version.
 - [x] `results/spike/mtu_offload.json` exists, and its offloads-off condition meets the pass condition in both directions. ADR-003 is updated with that file path.
 - [x] Tag `phase-00-done` is on origin.
