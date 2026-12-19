@@ -35,7 +35,7 @@ from cipherpeek.collector.plan import (
     round_number,
     slot_states,
 )
-from cipherpeek.collector.quality import Verdict, judge
+from cipherpeek.collector.quality import Verdict, assess
 from cipherpeek.collector.visit import (
     Segmenter,
     VisitOutcome,
@@ -233,7 +233,7 @@ def execute(
             if isinstance(exc, ModeMismatch):  # e.g. the tunnel restarted in Mode 0
                 ensure_mode(s.apis, *s.target)
             continue
-        verdict = judge(outcome.observation(s.seg.idle_gap_s), q, cfg.visit.launch_tolerance_s)
+        verdict = assess(outcome.observation(s.seg.idle_gap_s), q, cfg.visit.launch_tolerance_s)
         o = cfg.outage
         offline = (
             not verdict.ok

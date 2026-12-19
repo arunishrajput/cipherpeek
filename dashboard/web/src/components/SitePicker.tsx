@@ -1,4 +1,4 @@
-// The judge's site picker (FR-UI7): each button opens the site in a fresh browser through the
+// The site picker (FR-UI7): each button opens the site in a fresh browser through the
 // tunnel (the same launcher that collected the training data). Background sites the observer was
 // never trained to name are one menu away, to show the UNKNOWN answer.
 

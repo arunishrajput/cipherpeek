@@ -8,11 +8,11 @@
 |---|---|
 | macOS | 27.2.1, Apple M4 Pro (arm64), 24 GB RAM |
 | git | 2.54.0, default branch `main` |
-| GitHub CLI | gh 2.107.0, logged in (keyring), HTTPS protocol. Repo: private `cipherpeek` |
+| GitHub CLI | gh 2.107.0, logged in (keyring), HTTPS protocol. Repo: `cipherpeek` |
 | uv | 0.13.14 (Homebrew) |
 | Python | **3.12.14** (uv-managed, pinned by `.python-version` = `3.12`). Host also has 3.11 and 3.15, unused |
 | Key Python packages | from `uv.lock`: playwright 1.66.0, xgboost 3.4.1, pyarrow 26.0.1, scikit-learn 1.10.0, pandas 3.1.2, numpy 2.5.5, fastapi 0.168.0, pydantic 2.14.4, typer 0.29.3, pytest 9.2.0, ruff 0.17.7, hypothesis 6.173.2. All arm64 wheels installed with no pins needed |
-| Docker | Docker Desktop, engine **29.10.1**, Compose **v5.8.1**, VM kernel `7.0.14-linuxkit`. Resources: 12 CPUs, 15 360 MiB memory (`docker info` reports 14.6 GiB), disk limit left at the Docker Desktop default. "Start when you sign in" is **off** (turn it on before demo day, §3A step 6) |
+| Docker | Docker Desktop, engine **29.10.1**, Compose **v5.8.1**, VM kernel `7.0.14-linuxkit`. Resources: 12 CPUs, 15 360 MiB memory (`docker info` reports 14.6 GiB), disk limit left at the Docker Desktop default. "Start when you sign in" is **off** (turn it on before a demo, §3A step 6) |
 | Base image | `cipherpeek/base:dev` (arm64) from `python:3.12-slim-bookworm`: Python 3.12.16, TShark 4.0.17, iperf 3.12, ethtool 6.1, plus tcpdump, iproute2, procps, curl. Since P1 it also holds the cipherpeek package + locked deps (uv 0.13.14), built from the repo root by `make up`; the first build takes ~2.5 min |
 | tshark (host) | 5.0.0. Host capture isn't used; capture runs inside containers |
 | BPF permission | user is in `access_bpf` (ChmodBPF installed) |
@@ -41,7 +41,7 @@
    - **Swap:** 1 GB
    - **Virtual disk limit:** 64 GB or more
 5. Click **Apply & restart** and wait for "Engine running" again.
-6. *(Recommended for demo day)* Settings → **General** → tick **"Start Docker Desktop when you sign in to your computer"**.
+6. *(Recommended for demo time)* Settings → **General** → tick **"Start Docker Desktop when you sign in to your computer"**.
 7. Tell Claude "Docker is running". Claude will verify with `docker info`.
 
 ### B. Keep the Mac awake during long collection runs (Phases 3, 7, 9)
@@ -59,13 +59,13 @@
 - If macOS asks whether **Terminal / your IDE / Claude** may "find devices on your local network", click **Allow**. The dashboard and tunnel only use `127.0.0.1`, but some tools trigger the prompt anyway.
 - If macOS asks for permission for **Chromium** to accept incoming connections, click **Allow**.
 
-### E. Backup demo video (Phase 11)
+### E. Optional: record the demo screen
 1. Press **⌘⇧5** → choose **Record Entire Screen** → **Options** → pick a microphone if you want narration → **Record**.
 2. Run the demo following `DEMO_RUNBOOK.md`.
 3. Stop with the ■ button in the menu bar. The video is saved to the Desktop. Keep it outside the repo, or ask Claude to upload it as a release asset.
 
 ### F. GitHub Actions billing hold (only if CI runs are "not started")
-GitHub refuses to start Actions jobs on private repos while the account has a failed payment or a spending limit of $0 with no free minutes left.
+GitHub refuses to start Actions jobs while the account has a failed payment or a spending limit of $0 with no free minutes left.
 1. Open **github.com → your avatar (top right) → Settings → Billing and licensing** (or go to `https://github.com/settings/billing`).
 2. If a banner says a payment failed, click it and update the payment method, or remove the failed charge/plan.
 3. Under **Budgets and alerts** (or **Spending limits**), check that Actions isn't capped at $0 if the free minutes are used up. Private repos on the Free plan include 2 000 Actions minutes per month.
@@ -129,7 +129,7 @@ GitHub refuses to start Actions jobs on private repos while the account has a fa
 ### Phase 6 notes (2026-12-13)
 - **Dashboard toolchain:** Node v26.8.2 / npm 11.19.1 (already checked by `make doctor`). `dashboard/web` pins Vite 8.4, React 19.3, TypeScript 7.0 and the `@fontsource` fonts (B612, B612 Mono, Barlow Condensed) in `package-lock.json`; `make web` runs `npm ci` + `npm run build` (type-check + Vite) into `dashboard/web/dist/` (gitignored). No runtime CDN: fonts and assets are bundled.
 - **Run it:** `make up`, `make web`, then `uv run cipherpeek console serve` (or `make console`) and open `http://127.0.0.1:8080` in a normal browser tab (full screen on the projector). `make web-dev` serves the UI with hot reload on :5173 and proxies `/api`, `/ws`, `/results` to a running console.
-- **Judge visits from the site picker** open the headed demo Chromium on the Mac's main screen (one window per visit, closed automatically). The first visit after `console serve` takes a few seconds longer (the launcher preflight).
+- **Demo visits from the site picker** open the headed demo Chromium on the Mac's main screen (one window per visit, closed automatically). The first visit after `console serve` takes a few seconds longer (the launcher preflight).
 - **After this phase, `make up` once:** the client's `/status` gained `supported_modes` (the image must be rebuilt for the dashboard's mode buttons to read it; until then the console assumes the current mode only).
 - **Screenshots:** `uv run python scripts/dashboard_screens.py` (stack up, internet, ~3 min; two headed visits) rewrites `docs/screenshots/p6-*.png`; `--act1 github,rust,debian` repeats the Act 1 rehearsal → `results/phase6/act1_rehearsal.json`.
 

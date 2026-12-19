@@ -6,7 +6,7 @@
     "git_sha": "8260319eca6426b62023f4f5aea3780e7eda92d4",
     "n_visits": 10
   },
-  "what": "The show the way DEMO_RUNBOOK \u00a73 runs it (task 11.5): each act through the dashboard's Act row (configs/demo.yaml order), the same sites picked in the site picker for every act, then Reset for the next judge. Seconds from the act click to the state taking effect (mode at both ends + model), and from each pick to the early and final guesses (DOM polled every 0.15 s). Small n: rehearsal evidence, not an accuracy metric",
+  "what": "The show the way DEMO_RUNBOOK \u00a73 runs it (task 11.5): each act through the dashboard's Act row (configs/demo.yaml order), the same sites picked in the site picker for every act, then Reset demo. Seconds from the act click to the state taking effect (mode at both ends + model), and from each pick to the early and final guesses (DOM polled every 0.15 s). Small n: rehearsal evidence, not an accuracy metric",
   "acts": [
     {
       "act": "act1",
@@ -39,7 +39,7 @@
         "label": "github",
         "confidence": "81%",
         "truth_check": "match",
-        "truth_text": "GROUND TRUTH Judge opened github \u2713 match"
+        "truth_text": "GROUND TRUTH User opened github \u2713 match"
       },
       "page_load_ms": 1793.3999999761581,
       "nav_error": null,
@@ -49,7 +49,6 @@
         "attacker": "baseline",
         "algo": "rf"
       },
-      "screenshot": "docs/screenshots/p11-kiosk-act1-1-github-1920x1080.png",
       "act": "act1",
       "gauges": {
         "bo": 0.0,
@@ -68,7 +67,7 @@
         "label": "python",
         "confidence": "95%",
         "truth_check": "match",
-        "truth_text": "GROUND TRUTH Judge opened python \u2713 match"
+        "truth_text": "GROUND TRUTH User opened python \u2713 match"
       },
       "page_load_ms": 826.9000000059605,
       "nav_error": null,
@@ -78,7 +77,6 @@
         "attacker": "baseline",
         "algo": "rf"
       },
-      "screenshot": "docs/screenshots/p11-kiosk-act1-2-python-1920x1080.png",
       "act": "act1",
       "gauges": {
         "bo": 0.0,
@@ -97,7 +95,7 @@
         "label": null,
         "confidence": null,
         "truth_check": "miss",
-        "truth_text": "GROUND TRUTH Judge opened github \u2717 missed (unknown)"
+        "truth_text": "GROUND TRUTH User opened github \u2717 missed (unknown)"
       },
       "page_load_ms": 2121,
       "nav_error": null,
@@ -107,7 +105,6 @@
         "attacker": "baseline",
         "algo": "rf"
       },
-      "screenshot": "docs/screenshots/p11-kiosk-act2a-1-github-1920x1080.png",
       "act": "act2a",
       "gauges": {
         "bo": 0.08067996035879081,
@@ -126,7 +123,7 @@
         "label": null,
         "confidence": null,
         "truth_check": "miss",
-        "truth_text": "GROUND TRUTH Judge opened python \u2717 missed (unknown)"
+        "truth_text": "GROUND TRUTH User opened python \u2717 missed (unknown)"
       },
       "page_load_ms": 1019.6999999880791,
       "nav_error": null,
@@ -136,7 +133,6 @@
         "attacker": "baseline",
         "algo": "rf"
       },
-      "screenshot": "docs/screenshots/p11-kiosk-act2a-2-python-1920x1080.png",
       "act": "act2a",
       "gauges": {
         "bo": 0.18451364823902444,
@@ -155,7 +151,7 @@
         "label": "github",
         "confidence": "77%",
         "truth_check": "match",
-        "truth_text": "GROUND TRUTH Judge opened github \u2713 match"
+        "truth_text": "GROUND TRUTH User opened github \u2713 match"
       },
       "page_load_ms": 1948.300000011921,
       "nav_error": null,
@@ -165,7 +161,6 @@
         "attacker": "aware",
         "algo": "rf"
       },
-      "screenshot": "docs/screenshots/p11-kiosk-act2b-1-github-1920x1080.png",
       "act": "act2b",
       "gauges": {
         "bo": 0.08128055346567983,
@@ -184,7 +179,7 @@
         "label": "python",
         "confidence": "98%",
         "truth_check": "match",
-        "truth_text": "GROUND TRUTH Judge opened python \u2713 match"
+        "truth_text": "GROUND TRUTH User opened python \u2713 match"
       },
       "page_load_ms": 891.6000000238419,
       "nav_error": null,
@@ -194,7 +189,6 @@
         "attacker": "aware",
         "algo": "rf"
       },
-      "screenshot": "docs/screenshots/p11-kiosk-act2b-2-python-1920x1080.png",
       "act": "act2b",
       "gauges": {
         "bo": 0.22188768886556362,
@@ -213,7 +207,7 @@
         "label": null,
         "confidence": null,
         "truth_check": "miss",
-        "truth_text": "GROUND TRUTH Judge opened github \u2717 missed (unknown)"
+        "truth_text": "GROUND TRUTH User opened github \u2717 missed (unknown)"
       },
       "page_load_ms": 3554.7000000178814,
       "nav_error": null,
@@ -223,7 +217,6 @@
         "attacker": "baseline",
         "algo": "rf"
       },
-      "screenshot": "docs/screenshots/p11-kiosk-act3a-1-github-1920x1080.png",
       "act": "act3a",
       "gauges": {
         "bo": 6.181379938706204,
@@ -242,7 +235,7 @@
         "label": null,
         "confidence": null,
         "truth_check": "miss",
-        "truth_text": "GROUND TRUTH Judge opened python \u2717 missed (unknown)"
+        "truth_text": "GROUND TRUTH User opened python \u2717 missed (unknown)"
       },
       "page_load_ms": 2276.699999988079,
       "nav_error": null,
@@ -252,7 +245,6 @@
         "attacker": "baseline",
         "algo": "rf"
       },
-      "screenshot": "docs/screenshots/p11-kiosk-act3a-2-python-1920x1080.png",
       "act": "act3a",
       "gauges": {
         "bo": 5.799679645145392,
@@ -271,7 +263,7 @@
         "label": "github",
         "confidence": "95%",
         "truth_check": "match",
-        "truth_text": "GROUND TRUTH Judge opened github \u2713 match"
+        "truth_text": "GROUND TRUTH User opened github \u2713 match"
       },
       "page_load_ms": 2781.4000000059605,
       "nav_error": null,
@@ -281,7 +273,6 @@
         "attacker": "aware",
         "algo": "rf"
       },
-      "screenshot": "docs/screenshots/p11-kiosk-act3b-1-github-1920x1080.png",
       "act": "act3b",
       "gauges": {
         "bo": 6.395404926656768,
@@ -300,7 +291,7 @@
         "label": "arxiv",
         "confidence": "54%",
         "truth_check": "miss",
-        "truth_text": "GROUND TRUTH Judge opened python \u2717 wrong site"
+        "truth_text": "GROUND TRUTH User opened python \u2717 wrong site"
       },
       "page_load_ms": 2078.9000000059605,
       "nav_error": null,
@@ -310,7 +301,6 @@
         "attacker": "aware",
         "algo": "rf"
       },
-      "screenshot": "docs/screenshots/p11-kiosk-act3b-2-python-1920x1080.png",
       "act": "act3b",
       "gauges": {
         "bo": 3.8344886012379504,

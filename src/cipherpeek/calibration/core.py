@@ -1,13 +1,13 @@
 """Calibration evaluation and apply (task 11.4, ADR-019).
 
-Per demo mode, the venue's last round is held out and three final models (the live algorithm)
+Per demo mode, the new network's last round is held out and three final models (the live algorithm)
 are scored on it with their own open-world threshold τ:
 
   home            trained on the home data only: what the demo runs without calibration
   home_no_timing  the same without the timing feature group: the "no calibration" option
-  calibrated      home + the venue's other rounds (venue rounds are their own CV groups)
+  calibrated      home + the new network's other rounds (they are their own CV groups)
 
-`apply` then registers final + early models of one variant (calibrated: home + every venue
+`apply` then registers final + early models of one variant (calibrated: home + every new
 round; no-timing: home only) and points configs/live.yaml at them.
 """
 
@@ -103,19 +103,19 @@ def collection_summary(records: list[index.IndexRecord], env: str, tag: str) -> 
 
 def evaluate_mode(
     tag: str,
-    venue: str,
+    target: str,
     cfg: CalibrationConfig,
     mcfg: ModelsConfig,
     data: Path,
     cache: Path | None,
     log: Callable[[str], None] = print,
 ) -> dict[str, Any]:
-    both = load(Selector(f"{cfg.home_env}{ENV_SEP}{venue}", tag, KINDS), data, cache)
-    in_venue = np.char.startswith(both.rounds.astype(str), f"{venue}/")
-    rounds = sorted(set(both.rounds[in_venue].tolist()))
-    out: dict[str, Any] = {"venue_rounds": rounds, "n_venue_traces": int(in_venue.sum())}
+    both = load(Selector(f"{cfg.home_env}{ENV_SEP}{target}", tag, KINDS), data, cache)
+    in_target = np.char.startswith(both.rounds.astype(str), f"{target}/")
+    rounds = sorted(set(both.rounds[in_target].tolist()))
+    out: dict[str, Any] = {"target_rounds": rounds, "n_target_traces": int(in_target.sum())}
     if len(rounds) < 2:
-        out["skipped"] = "needs 2 venue rounds: one to train on, one held out"
+        out["skipped"] = "needs 2 rounds on the new network: one to train on, one held out"
         return out
     held = rounds[-1]
     home = load(Selector(cfg.home_env, tag, KINDS), data, cache)
@@ -161,8 +161,8 @@ def recommend(evaluation: dict[str, Any], min_gain: float = 0.0) -> dict[str, An
     if best not in (None, "home") and home is not None and pooled[best] - home < min_gain:
         best = "home"
     return {
-        "rule": "most correct final verdicts on the held-out venue round, pooled over modes; "
-        f"a change from home must gain at least {min_gain:g} of them, else home",
+        "rule": "most correct final verdicts on the new network's held-out round, pooled over "
+        f"modes; a change from home must gain at least {min_gain:g} of them, else home",
         "min_gain": min_gain,
         "pooled_correct": pooled,
         "n_monitored": totals["home"][1],
@@ -171,7 +171,7 @@ def recommend(evaluation: dict[str, Any], min_gain: float = 0.0) -> dict[str, An
 
 
 def fit(
-    venue: str,
+    target: str,
     cfg: CalibrationConfig,
     mcfg: ModelsConfig,
     data: Path,
@@ -181,15 +181,15 @@ def fit(
     """The whole evaluation -> the results/calibration/<env>.json document."""
     t0 = time.monotonic()
     records = index.read(index.index_path(data))
-    collection = {tag: collection_summary(records, venue, tag) for tag in cfg.collect.modes}
+    collection = {tag: collection_summary(records, target, tag) for tag in cfg.collect.modes}
     evaluation = {}
     for tag in cfg.collect.modes:
         if not collection[tag].get("ok"):
-            evaluation[tag] = {"skipped": "no OK venue traces for this mode"}
+            evaluation[tag] = {"skipped": "no OK traces on the new network for this mode"}
             continue
         try:
-            evaluation[tag] = evaluate_mode(tag, venue, cfg, mcfg, data, cache, log)
-        except (ValueError, FoldError) as exc:  # e.g. a venue round without some site
+            evaluation[tag] = evaluate_mode(tag, target, cfg, mcfg, data, cache, log)
+        except (ValueError, FoldError) as exc:  # e.g. a round without some site
             evaluation[tag] = {"error": f"{type(exc).__name__}: {exc}"}
             log(f"  {tag}: not evaluated ({exc})")
     done = [c for c in collection.values() if c.get("attempts")]
@@ -201,12 +201,12 @@ def fit(
     }
     return {
         "provenance": {
-            "experiment": "venue-calibration",
+            "experiment": "network-calibration",
             "label": "LIVE",
             "created_at": utc_now(),
             "git_sha": git_sha(),
             "data_selector": {
-                "env": [cfg.home_env, venue],
+                "env": [cfg.home_env, target],
                 "mode_tag": list(cfg.collect.modes),
                 "kind": list(KINDS),
                 "status": "ok",
@@ -216,11 +216,11 @@ def fit(
             "seeds": mcfg.seeds.model_dump(),
         },
         "what": (
-            "Venue calibration (task 11.4): a small collection on the venue network; its last "
+            "Network calibration (task 11.4): a small collection on a new network; its last "
             "round is held out and scored with the home model, a timing-free home model and a "
-            "home + venue model (open-world outcome at each model's own threshold)"
+            "home + new-network model (open-world outcome at each model's own threshold)"
         ),
-        "venue_env": venue,
+        "target_env": target,
         "config": cfg.model_dump(mode="json"),
         "collection": {"by_mode": collection, "total": totals},
         "evaluation": evaluation,
@@ -233,7 +233,7 @@ def apply(
     variant: Variant,
     cfg: CalibrationConfig,
     mcfg: ModelsConfig,
-    venue: str | None = None,
+    target: str | None = None,
     data: Path | None = None,
     log: Callable[[str], None] = print,
     root: Path | None = None,
@@ -242,12 +242,12 @@ def apply(
 ) -> list[registry.LiveEntry]:
     """Register final + early models of the variant for every demo mode and update
     configs/live.yaml (then `make up`; revert with `git checkout configs/live.yaml`)."""
-    if variant == "calibrated" and not venue:
-        raise ValueError("the calibrated variant needs the venue env")
+    if variant == "calibrated" and not target:
+        raise ValueError("the calibrated variant needs the new network's env")
     entries: list[registry.LiveEntry] = []
     for tag in cfg.collect.modes:
         if variant == "calibrated":
-            sel = Selector(f"{cfg.home_env}{ENV_SEP}{venue}", tag, KINDS)
+            sel = Selector(f"{cfg.home_env}{ENV_SEP}{target}", tag, KINDS)
             groups = None
         else:
             sel = Selector(cfg.home_env, tag, KINDS)

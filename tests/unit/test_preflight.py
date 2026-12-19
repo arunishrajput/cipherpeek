@@ -183,7 +183,7 @@ def test_eval_console_snapshot() -> None:
     assert len(C.eval_console_snapshot(unlinked, ["models"])) == 2
 
 
-# --- one judge visit on the console stream ------------------------------------------------
+# --- one demo visit on the console stream ------------------------------------------------
 
 
 def pred(seg: int, label: str = "python", stage: str = "final", source: str = "live") -> dict:

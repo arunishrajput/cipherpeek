@@ -801,7 +801,7 @@ select {
   background: var(--slate-2);
   border: 1px solid var(--rule);
   border-radius: var(--radius);
-  padding: 0.7rem 0.4rem; /* a judge clicks these from the booth (task 11.5) */
+  padding: 0.7rem 0.4rem; /* large targets: clicked standing up, at arm's length (task 11.5) */
   font-size: 1.08rem;
   font-weight: 700;
   cursor: pointer;

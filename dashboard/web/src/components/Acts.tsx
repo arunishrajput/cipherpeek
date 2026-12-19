@@ -1,6 +1,6 @@
 // Act presets + reset (task 11.5, configs/demo.yaml). One click sets an act's tunnel mode and
 // attacker; while replaying, it plays that act's recorded playlist against the act's attacker
-// instead. Reset returns to the Act 1 start and clears the dashboard for the next judge.
+// instead. Reset returns to the Act 1 start and clears the dashboard for the next run.
 
 import { useState } from "react";
 import { api } from "../lib/api";
@@ -71,7 +71,7 @@ export function Acts({ acts, status, model, visit, onError }: Props) {
         title={busy ? "Wait for the running visit's final verdict" : "Live source, Mode 0, baseline attacker; clears the screen"}
         onClick={() => go("reset", api.reset, null)}
       >
-        Reset for the next judge
+        Reset demo
       </button>
     </div>
   );

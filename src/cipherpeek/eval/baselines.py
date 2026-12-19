@@ -1,6 +1,6 @@
 """Live TO baseline (EXPERIMENTS §3.4) → results/baselines/page_load_m0.json.
 
-The dashboard's TO gauge compares a judge visit's page-load time (Navigation Timing
+The dashboard's TO gauge compares a demo visit's page-load time (Navigation Timing
 `loadEventEnd − startTime`, as the collector records it) with the median of the same site's OK
 Mode 0 traces. This file holds those medians, per site, with their n and provenance. It is a
 reference for the live gauge only: the fair, interleaved TO comes from the `overhead` dataset

@@ -2,7 +2,7 @@
 ground-truth binder, the live gauges and the attacker → model mapping. No I/O, no global state.
 
 Ground truth is operator-side knowledge: the console knows which site it asked the browser to
-open (a judge visit) or which stored trace the observer is replaying (joined from the index here,
+open (a demo visit) or which stored trace the observer is replaying (joined from the index here,
 never in the observer). It is shown beside the observer's guess and never sent to the observer.
 """
 

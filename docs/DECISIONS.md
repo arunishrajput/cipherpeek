@@ -25,7 +25,7 @@
 - **Status:** Accepted (user decision, 2026-12-12).
 - **Context:** There's one demo laptop (macOS, Apple M4 Pro). Captured sizes must reflect a realistic MTU of about 1500 (brief §6.1), but on macOS the host↔container path goes through Docker Desktop's userspace proxy and `lo0`, which distorts sizes.
 - **Decision:** The client, exit and observer run as Linux containers on a private internal bridge `tunnelnet` (MTU 1500, offloads off). The observer shares the client's network namespace. The browser, collector, console and ML tooling run on the host. All published ports are bound to `127.0.0.1`.
-- **Alternatives:** second laptop at the expo (more realistic link, but two machines and a dependency on the venue LAN); a cloud VPS exit (real WAN link, but costs money and needs the venue network); a UTM Linux VM (the fallback if Docker fails the spike).
+- **Alternatives:** a second laptop (more realistic link, but two machines and a dependency on the local network); a cloud VPS exit (real WAN link, but costs money and needs outside connectivity); a UTM Linux VM (the fallback if Docker fails the spike).
 - **Consequences:** portable, a one-command stack, and works offline (except the exit's internet access). The client↔exit RTT is near zero; an optional `tc netem` delay can add WAN realism. If a remote exit is added later, it's a config change (exit IP/port) plus the same offload handling.
 - **Evidence:** P0 spike PASS: `results/spike/mtu_offload.json` (realistic ≤ 1514-byte frames on an MTU-1500 Docker Desktop bridge once offloads are off; see ADR-003). The UTM fallback isn't needed.
 
@@ -82,8 +82,8 @@
 
 ## ADR-006 — Dashboard stack: FastAPI console on the host + React/Vite/TS static UI
 - **Status:** Accepted (planning).
-- **Context:** It must look like a polished security product, update live, survive venue Wi-Fi (no CDN), and be built across several sessions by Claude.
-- **Decision:** A host-side FastAPI console (aggregates the observer, client and exit; launches judge visits through the shared browser launcher), one WebSocket to the UI, and a React + Vite + TypeScript frontend built to static files served by the console. Canvas waveform; all assets bundled.
+- **Context:** It must look like a polished security product, update live, survive poor Wi-Fi (no CDN), and be built across several sessions by Claude.
+- **Decision:** A host-side FastAPI console (aggregates the observer, client and exit; launches demo visits through the shared browser launcher), one WebSocket to the UI, and a React + Vite + TypeScript frontend built to static files served by the console. Canvas waveform; all assets bundled.
 - **Alternatives:** no-build vanilla JS + Chart.js (fewer tools, but harder to keep coherent across many sessions); Streamlit (not real-time enough, generic look).
 - **Consequences:** needs Node at build time only. `make web` builds `dist/`, and preflight checks that it exists.
 
@@ -197,7 +197,7 @@
 
 ## ADR-011 — Browser: Playwright-bundled Chromium, same binary & mode for collection and demo
 - **Status:** Accepted (parity checked in P5, 2026-12-13).
-- **Context:** Judges need a visible (headed) browser, while collection is automated. Playwright's default headless mode uses a separate "headless shell" binary whose traffic can differ.
+- **Context:** Viewers need a visible (headed) browser, while collection is automated. Playwright's default headless mode uses a separate "headless shell" binary whose traffic can differ.
 - **Decision:** Use full Chromium (`channel="chromium"`) for both: new headless mode for collection, headed for the demo, with identical flags and prefs through one shared launcher. P5 measures headed-vs-collection parity on held-out visits. If parity is poor, either collect headed or fine-tune (a new ADR).
 - **Outcome (P5):** parity is good enough: no recollection or fine-tuning. Evidence: `results/phase5/parity_check.json` (LIVE, git `3da6750`, 72 parity traces, 12 monitored sites, collected 12:49–13:07 UTC, Chromium 160.0.8195.19), rounds alternating headed / headless (H L L H H L) in one session.
   - **RF final:** headed 34/36 correct at τ (2 unknown, 0 wrong site; top-1 36/36); headless control 36/36. The drop (0.0556) is below the pre-registered `flag_drop` 0.10, so the check is **not flagged**.
@@ -301,7 +301,7 @@
     - **p95 is within the 100 ms target for both stages; one final (bitbucket, 5271 packets) took 106.11 ms.**
     - Cutoff lag p50 311.4 ms, p95 355.8 ms: the 0.25 s tick lag plus the 0.1 s tick interval, by design.
     - Live calls take longer than the offline benchmark (`results/perf/inference_latency.json`, RF final p50 10.14 ms). A terminal-only check in the container (not saved) timed warm, back-to-back RF predictions like the offline figure. So the extra time comes from predicting "cold", once per page load after seconds of idle.
-    - **Fix plan if the max matters:** switch `inference.default_model.algo` to `xgb` (offline p50 0.33 ms; Exp 4 AUPRC 0.9963 vs RF 0.9970; FPR at τ higher, mostly for the early model). Or move predictions to a warm worker thread. Re-measure with `cipherpeek eval live-e2e` (P11 venue run).
+    - **Fix plan if the max matters:** switch `inference.default_model.algo` to `xgb` (offline p50 0.33 ms; Exp 4 AUPRC 0.9963 vs RF 0.9970; FPR at τ higher, mostly for the early model). Or move predictions to a warm worker thread. Re-measure with `cipherpeek eval live-e2e` (P11).
   - **Parity:** ADR-011 outcome above.
   - **Replay:** unit tests (`tests/unit/test_observer_replay.py`: replayed predictions equal offline predictions; segments equal the stored traces) and integration (`tests/integration/test_live_inference.py`: replay in the container, recording refused, back to live). Host-only replay was checked by hand with the stack down (0 containers): `observer serve --source replay` streamed early + final predictions labelled `replay` for a 3-trace playlist.
   - **Tests:** `make lint test` 388 passed; `make test-int` 19 passed (P5 added `test_live_inference.py`: 3).
@@ -310,7 +310,7 @@
 - **Status:** Accepted (P6, 2026-12-13).
 - **Context:** The dashboard has to run Act 1 on a projector, honestly. Five constraints:
   1. it shows the attacker's view and the operator's ground truth side by side, without ever handing a label to the observer (THREAT_MODEL §5.6);
-  2. judge visits must use the browser that collected the training data (ADR-011/012), and Playwright's sync API is single-threaded;
+  2. demo visits must use the browser that collected the training data (ADR-011/012), and Playwright's sync API is single-threaded;
   3. any component can be down during a demo;
   4. no number may appear before it is measured (CLAUDE.md rule 2), including BO/TO;
   5. it must read from about 3 m, at 1920×1080 and 1366×768, with no CDN.
@@ -321,7 +321,7 @@
   4. **Gauges from measured data only.**
      - BO = client counter deltas between launch and close (both directions), so 0 in Mode 0 by construction.
      - TO compares the visit with a **measured** per-site median: `cipherpeek eval baselines` → `results/baselines/page_load_m0.json` (median m0 Navigation Timing load over the 560 OK m0 traces, with provenance).
-     - The visit records its tunnel mode. In Mode 0 the TO caption says the number is only site/network variation, because a judge would otherwise read it as the tunnel's cost (rehearsal finding).
+     - The visit records its tunnel mode. In Mode 0 the TO caption says the number is only site/network variation, because a viewer would otherwise read it as the tunnel's cost (rehearsal finding).
   5. **Data-driven controls.** Mode buttons come from the client's new `supported_modes`; attacker/model buttons from the loaded `/models` pairs (defense-aware maps to `m<mode>`). Phases 7 and 9 need no UI change to enable them.
   6. **Visual direction A · Seismograph** (the user's pick from three):
      - the waveform is the hero, with each guess pinned onto the page load it was made from;
@@ -331,11 +331,11 @@
   7. **Results view from files.** `configs/console.yaml` lists files and JSON pointers, never values. Each value shows its `<file>#<pointer>` source and the card shows the file's provenance label.
 - **Consequences:**
   - Act 1 runs from the dashboard. Acts 2/3 need only new models and modes (P7/P9): the attacker switch, gauges and replay are already wired.
-  - The judge waits for the whole visit: a quiet tunnel first (`idle_gap_s` + margin), then the browser launch, the load and the cut. In the rehearsal the final guess appeared 7.35–13.39 s after the click (`results/phase6/act1_rehearsal.json`).
-  - The headed judge browser opens on the Mac's main screen. Where it opens relative to the projector is a P11 demo-setup item.
+  - The viewer waits for the whole visit: a quiet tunnel first (`idle_gap_s` + margin), then the browser launch, the load and the cut. In the rehearsal the final guess appeared 7.35–13.39 s after the click (`results/phase6/act1_rehearsal.json`).
+  - The headed demo browser opens on the Mac's main screen. Where it opens relative to the projector is a P11 demo-setup item.
 - **Evidence:**
   - Unit + threat-model tests: `tests/unit/test_console_stream.py`, `tests/unit/test_console_api.py`, `tests/threat_model/test_console_label_free.py` (`make test`: 424 passed; `make test-int`: 19 passed).
-  - Screenshots of every state, with no browser console errors or warnings: `docs/screenshots/p6-*.png` (`scripts/dashboard_screens.py`). The states are idle, live load, final, unknown (w3c, a background site: UNKNOWN, ground truth "correct: not a monitored site"), replay, component disconnected and results.
+  - Screenshots of every state, with no browser console errors or warnings (`scripts/dashboard_screens.py`; the committed set is now `docs/screenshots/replay-*` and `results-*`). The states are idle, live load, final, unknown (w3c, a background site: UNKNOWN, ground truth "correct: not a monitored site"), replay, component disconnected and results.
   - **Act 1 rehearsal** (`results/phase6/act1_rehearsal.json`, LIVE, git `78101af`, 3 site-picker visits): github 93 %, rust 77 %, debian 65 %. All three were final verdicts matching ground truth, with 0 browser console errors.
 
 ## ADR-016 — Shaping engine, live mode switching and Mode 1 (P7)
@@ -452,7 +452,7 @@
 - **Consequences:**
   - In Mode 2 every packet on the tunnel is 1448 B (integration test).
   - A load lasts at least its template, and page loads slow down in a closed loop, because every request waits for a slot. That is why TO is measured on the interleaved run.
-  - Judge visits in Act 3 take as long as the template.
+  - Demo visits in Act 3 take as long as the template.
 - **Evidence (LIVE, `results/exp3/metrics.json`, git `30b2395`, retrained attacker, nested LORO, mean ± std over folds):**
   - **Primary K3-P2-D500-q1** (`m2-794bb4c0`, 360 monitored traces, 5 rounds): top-1 0.5556 ± 0.0687 (RF; XGB 0.5389), set-level 1.0000, within-set 0.5556 vs chance 0.3333, BO 6.8234 vs m0. SIMULATED (P8) said top-1 0.3333 and BO 6.5698: the live gap is +0.2222 top-1, +0.2535 BO.
   - **K2-P4-D500-q0.9** (reduced, 144 traces, 3 rounds): top-1 0.8750 ± 0.0361, set-level 0.9931, within-set 0.8819 vs 0.5, BO 3.0694 (SIMULATED 0.6972 at 2.3882).
@@ -486,19 +486,19 @@
   9. **Poster notes hold no numbers** (`docs/POSTER_NOTES.md`): each message points to a RESULTS.md section and JSON pointer; a test keeps digits out.
 - **Consequences:** a fresh clone with the releases reproduces the committed results with one command, and the evidence is a file (`results/repro/clean_room.json`). Live-only evidence stays cited as stored and is marked so in the index and the results view. `make eval` rewrites `results/` and `docs/RESULTS.md`; commit them together. A new results file needs a registry group, or `make test` fails.
 
-## ADR-019 — Demo hardening: preflight, act presets, offline rungs and venue calibration (P11)
-- **Status:** Accepted (P11, 2026-12-14). User answers at kickoff: venue network only on demo day; the phone hotspot is available, and every dataset was collected over it; slot ~5 minutes; display unknown.
-- **Context:** the demo has to survive an unknown venue: a different or missing network, a broken Docker, a judge in front of the screen. Phase 11 asks for a preflight, a fallback ladder with one command per rung, labelled replay per act, a judge kiosk flow and a calibration workflow with a timing-free "no calibration" option.
+## ADR-019 — Demo hardening: preflight, act presets, offline rungs and network calibration (P11)
+- **Status:** Accepted (P11, 2026-12-14). User answers at kickoff: the demo network is only reachable at demo time; the phone hotspot is available, and every dataset was collected over it; slot ~5 minutes; display unknown.
+- **Context:** the demo has to survive an unknown location: a different or missing network, a broken Docker, a first-time viewer in front of the screen. Phase 11 asks for a preflight, a fallback ladder with one command per rung, labelled replay per act, a kiosk flow and a calibration workflow with a timing-free "no calibration" option.
 - **Decision:**
-  1. **Preflight drives the real demo path.** `cipherpeek preflight` checks each component, then makes one judge visit per mode *through the console* (mode + attacker switched as the act buttons do, the final verdict read from the UI WebSocket by the visit's truth-bound segment). A pass therefore means the dashboard path works, not just the containers. Profiles `live` / `replay` / `host` map onto the ladder rungs. The verdict's correctness is printed but doesn't decide PASS (a Mode 2 within-set confusion is expected).
+  1. **Preflight drives the real demo path.** `cipherpeek preflight` checks each component, then makes one demo visit per mode *through the console* (mode + attacker switched as the act buttons do, the final verdict read from the UI WebSocket by the visit's truth-bound segment). A pass therefore means the dashboard path works, not just the containers. Profiles `live` / `replay` / `host` map onto the ladder rungs. The verdict's correctness is printed but doesn't decide PASS (a Mode 2 within-set confusion is expected).
   2. **Act presets live in `configs/demo.yaml`** and are applied server-side (`POST /api/act`): live = tunnel mode + attacker; replay = the act's model, then the act's playlist. In replay the aware model's tag comes from the act, so rung C (no tunnel client) can still show the defense-aware acts. `POST /api/reset` returns to the Act 1 start and clears the dashboard.
-  3. **Act playlists replay the interleaved overhead session** (P9, kind `overhead`): the same tunnel configurations, never trained on. The console reports collection kinds (`overhead`, `parity`) as the site's own kind, so the verdict panel judges them as monitored sites.
+  3. **Act playlists replay the interleaved overhead session** (P9, kind `overhead`): the same tunnel configurations, never trained on. The console reports collection kinds (`overhead`, `parity`) as the site's own kind, so the verdict panel treats them as monitored sites.
   4. **Rung B starts the built image without building** (`make up-offline`): a cached `docker compose up --build` still resolves the base image's metadata on Docker Hub, and failed offline (measured with Wi-Fi off, `scripts/ladder_offline.sh`). The image must therefore be built the night before.
-  5. **The phone hotspot is the preferred uplink** (runbook rung A′ first): it is the network the models were trained on. The venue Wi-Fi is the alternative.
-  6. **Calibration** collects a small set per demo mode on the venue network under its own env tag (same mode tags, so the collector switches the tunnel as usual). Datasets may select several envs (`home-wifi+<venue>`); rounds are then qualified by env, so each network round is its own CV group. The venue's last round is held out and scored with three final models: home, home without the timing group, home + the other venue rounds. Background sites are visited at the venue too, so "venue traffic" can't become a proxy for "a monitored site". Applying a variant is a separate, explicit command (`calibrate apply --env` / `--no-timing`), because a calibrated model is not guaranteed to be better; `calibrate fit` prints the rule-based recommendation from the measured rates.
+  5. **The phone hotspot is the preferred uplink** (runbook rung A′ first): it is the network the models were trained on. Local Wi-Fi is the alternative.
+  6. **Calibration** collects a small set per demo mode on the new network under its own env tag (same mode tags, so the collector switches the tunnel as usual). Datasets may select several envs (`home-wifi+<env>`); rounds are then qualified by env, so each network round is its own CV group. The new network's last round is held out and scored with three final models: home, home without the timing group, home + the other new rounds. Background sites are visited there too, so "new-network traffic" can't become a proxy for "a monitored site". Applying a variant is a separate, explicit command (`calibrate apply --env` / `--no-timing`), because a calibrated model is not guaranteed to be better; `calibrate fit` prints the rule-based recommendation from the measured rates.
   7. **Timing-free models are ordinary registered models**: a column-picking pipeline in front of the estimator, so the live observer feeds every model the same feature vector and needs no change. The feature groups enter the model id only when given, so every existing model id is unchanged.
-- **Consequences:** `make preflight` takes about a minute live and seconds in replay. Switching models at the venue needs `make up` (configs are baked into the image), hence internet. The calibration rehearsal (`results/calibration/calib-rehearsal.json`) measures the collection time and data volume per mode, the input for deciding whether a venue calibration fits on demo day.
+- **Consequences:** `make preflight` takes about a minute live and seconds in replay. Switching models on site needs `make up` (configs are baked into the image), hence internet. The calibration rehearsal (`results/calibration/calib-rehearsal.json`) measures the collection time and data volume per mode, the input for deciding whether a calibration fits before a demo.
 - **Amendment (cold-start dry run, P11, 2026-12-15):** three console changes, each found on the dashboard path in the dry run (session log):
-  1. **A judge visit's truth binds at its navigation, not at its launch.** The demo visit reports a `navigating` stage right before `page.goto`. Segments between launch and navigation get `kind: after`. Bound at launch, the previous browser's stream closes (45 CLOSE frames, reaching the tunnel only as the next browser started) had taken wikipedia's truth, so its UNKNOWN was shown as wikipedia's verdict and the real, correct load was tagged `after`.
+  1. **A demo visit's truth binds at its navigation, not at its launch.** The demo visit reports a `navigating` stage right before `page.goto`. Segments between launch and navigation get `kind: after`. Bound at launch, the previous browser's stream closes (45 CLOSE frames, reaching the tunnel only as the next browser started) had taken wikipedia's truth, so its UNKNOWN was shown as wikipedia's verdict and the real, correct load was tagged `after`.
   2. **The after-load window is 10 s** (`stream.close_burst_window_s`, was 3 s). A site's leftover traffic starting 4 s after the browser closed had taken the verdict panel with an unlabelled UNKNOWN. The window may now outlast the quiet wait before the next visit, because that visit re-arms the binder at launch and binds its own page at navigation (unit test).
   3. **Source → Replay of an act's playlist switches to that act's model first**, as the act buttons do (the act with the attacker that is on, else the playlist's first act; the algorithm is kept). The Source control had replayed act1's Mode 0 traces against the Mode 1 defense-aware attacker, and every trace read UNKNOWN.

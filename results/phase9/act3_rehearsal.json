@@ -22,7 +22,7 @@
         "label": "github",
         "confidence": "93%",
         "truth_check": "match",
-        "truth_text": "GROUND TRUTH Judge opened github \u2713 match"
+        "truth_text": "GROUND TRUTH User opened github \u2713 match"
       },
       "page_load_ms": 1909.7999999821186,
       "nav_error": null,
@@ -32,7 +32,6 @@
         "attacker": "baseline",
         "algo": "rf"
       },
-      "screenshot": "docs/screenshots/p9-act1-1-github-1920x1080.png",
       "phase": "1",
       "gauges": {
         "bo": 0.0,
@@ -52,7 +51,7 @@
         "label": "python",
         "confidence": "64%",
         "truth_check": "match",
-        "truth_text": "GROUND TRUTH Judge opened python \u2713 match"
+        "truth_text": "GROUND TRUTH User opened python \u2713 match"
       },
       "page_load_ms": 3771.0999999940395,
       "nav_error": null,
@@ -62,7 +61,6 @@
         "attacker": "baseline",
         "algo": "rf"
       },
-      "screenshot": "docs/screenshots/p9-act1-2-python-1920x1080.png",
       "phase": "1",
       "gauges": {
         "bo": 0.0,
@@ -82,7 +80,7 @@
         "label": null,
         "confidence": null,
         "truth_check": "miss",
-        "truth_text": "GROUND TRUTH Judge opened github \u2717 missed (unknown)"
+        "truth_text": "GROUND TRUTH User opened github \u2717 missed (unknown)"
       },
       "page_load_ms": 2867.0999999940395,
       "nav_error": null,
@@ -92,7 +90,6 @@
         "attacker": "baseline",
         "algo": "rf"
       },
-      "screenshot": "docs/screenshots/p9-act2a-1-github-1920x1080.png",
       "phase": "2a",
       "gauges": {
         "bo": 0.10119899686242871,
@@ -112,7 +109,7 @@
         "label": null,
         "confidence": null,
         "truth_check": "miss",
-        "truth_text": "GROUND TRUTH Judge opened python \u2717 missed (unknown)"
+        "truth_text": "GROUND TRUTH User opened python \u2717 missed (unknown)"
       },
       "page_load_ms": 1304,
       "nav_error": null,
@@ -122,7 +119,6 @@
         "attacker": "baseline",
         "algo": "rf"
       },
-      "screenshot": "docs/screenshots/p9-act2a-2-python-1920x1080.png",
       "phase": "2a",
       "gauges": {
         "bo": 0.23943782934893965,
@@ -142,7 +138,7 @@
         "label": "github",
         "confidence": "98%",
         "truth_check": "match",
-        "truth_text": "GROUND TRUTH Judge opened github \u2713 match"
+        "truth_text": "GROUND TRUTH User opened github \u2713 match"
       },
       "page_load_ms": 1795,
       "nav_error": null,
@@ -152,7 +148,6 @@
         "attacker": "aware",
         "algo": "rf"
       },
-      "screenshot": "docs/screenshots/p9-act2b-1-github-1920x1080.png",
       "phase": "2b",
       "gauges": {
         "bo": 0.07869997975133149,
@@ -172,7 +167,7 @@
         "label": null,
         "confidence": null,
         "truth_check": "miss",
-        "truth_text": "GROUND TRUTH Judge opened python \u2717 missed (unknown)"
+        "truth_text": "GROUND TRUTH User opened python \u2717 missed (unknown)"
       },
       "page_load_ms": 10788.5,
       "nav_error": null,
@@ -182,7 +177,6 @@
         "attacker": "aware",
         "algo": "rf"
       },
-      "screenshot": "docs/screenshots/p9-act2b-2-python-1920x1080.png",
       "phase": "2b",
       "gauges": {
         "bo": 0.3227194492254733,
@@ -202,7 +196,7 @@
         "label": null,
         "confidence": null,
         "truth_check": "miss",
-        "truth_text": "GROUND TRUTH Judge opened github \u2717 missed (unknown)"
+        "truth_text": "GROUND TRUTH User opened github \u2717 missed (unknown)"
       },
       "page_load_ms": 34863.5,
       "nav_error": null,
@@ -212,7 +206,6 @@
         "attacker": "baseline",
         "algo": "rf"
       },
-      "screenshot": "docs/screenshots/p9-act3a-1-github-1920x1080.png",
       "phase": "3a",
       "gauges": {
         "bo": 8.86459477563491,
@@ -255,7 +248,7 @@
         "label": null,
         "confidence": null,
         "truth_check": "miss",
-        "truth_text": "GROUND TRUTH Judge opened python \u2717 missed (unknown)"
+        "truth_text": "GROUND TRUTH User opened python \u2717 missed (unknown)"
       },
       "page_load_ms": 2263.7000000178814,
       "nav_error": null,
@@ -265,7 +258,6 @@
         "attacker": "baseline",
         "algo": "rf"
       },
-      "screenshot": "docs/screenshots/p9-act3a-2-python-1920x1080.png",
       "phase": "3a",
       "gauges": {
         "bo": 5.840059679570902,
@@ -308,7 +300,7 @@
         "label": null,
         "confidence": null,
         "truth_check": "miss",
-        "truth_text": "GROUND TRUTH Judge opened github \u2717 missed (unknown)"
+        "truth_text": "GROUND TRUTH User opened github \u2717 missed (unknown)"
       },
       "page_load_ms": 3116.5999999940395,
       "nav_error": null,
@@ -318,7 +310,6 @@
         "attacker": "aware",
         "algo": "rf"
       },
-      "screenshot": "docs/screenshots/p9-act3b-1-github-1920x1080.png",
       "phase": "3b",
       "gauges": {
         "bo": 6.011151443688078,
@@ -361,7 +352,7 @@
         "label": "codeberg",
         "confidence": "40%",
         "truth_check": "miss",
-        "truth_text": "GROUND TRUTH Judge opened python \u2717 wrong site"
+        "truth_text": "GROUND TRUTH User opened python \u2717 wrong site"
       },
       "page_load_ms": 2317.5,
       "nav_error": null,
@@ -371,7 +362,6 @@
         "attacker": "aware",
         "algo": "rf"
       },
-      "screenshot": "docs/screenshots/p9-act3b-2-python-1920x1080.png",
       "phase": "3b",
       "gauges": {
         "bo": 5.844524096703078,

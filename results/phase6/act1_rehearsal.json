@@ -17,7 +17,7 @@
         "label": "github",
         "confidence": "93%",
         "truth_check": "match",
-        "truth_text": "GROUND TRUTH Judge opened github \u2713 match"
+        "truth_text": "GROUND TRUTH User opened github \u2713 match"
       },
       "page_load_ms": 2812.2000000029802,
       "nav_error": null,
@@ -25,8 +25,7 @@
         "mode_tag": "m0",
         "attacker": "baseline",
         "algo": "rf"
-      },
-      "screenshot": "docs/screenshots/p6-act1-1-github-1920x1080.png"
+      }
     },
     {
       "site_id": "rust",
@@ -37,7 +36,7 @@
         "label": "rust",
         "confidence": "77%",
         "truth_check": "match",
-        "truth_text": "GROUND TRUTH Judge opened rust \u2713 match"
+        "truth_text": "GROUND TRUTH User opened rust \u2713 match"
       },
       "page_load_ms": 3488.2000000029802,
       "nav_error": null,
@@ -45,8 +44,7 @@
         "mode_tag": "m0",
         "attacker": "baseline",
         "algo": "rf"
-      },
-      "screenshot": "docs/screenshots/p6-act1-2-rust-1920x1080.png"
+      }
     },
     {
       "site_id": "debian",
@@ -57,7 +55,7 @@
         "label": "debian",
         "confidence": "65%",
         "truth_check": "match",
-        "truth_text": "GROUND TRUTH Judge opened debian \u2713 match"
+        "truth_text": "GROUND TRUTH User opened debian \u2713 match"
       },
       "page_load_ms": 11060.59999999404,
       "nav_error": null,
@@ -65,8 +63,7 @@
         "mode_tag": "m0",
         "attacker": "baseline",
         "algo": "rf"
-      },
-      "screenshot": "docs/screenshots/p6-act1-3-debian-1920x1080.png"
+      }
     }
   ],
   "browser_console_errors": []

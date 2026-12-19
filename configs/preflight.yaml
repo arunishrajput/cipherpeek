@@ -1,7 +1,7 @@
 # Preflight check (task 11.1, `make preflight`, docs/DEMO_RUNBOOK.md): is the demo ready to run?
 # Every value here is a threshold, a timeout or a choice of what to load. None is a measured result.
 # Profiles map to the fallback ladder (DEMO_RUNBOOK §4):
-#   live   rungs A / A′ : the Docker stack + console + internet; one judge visit per mode
+#   live   rungs A / A′ : the Docker stack + console + internet; one demo visit per mode
 #   replay rung B       : the Docker stack + console, no internet needed; one replayed trace
 #   host   rung C       : no Docker; host-only observer (replay) + console; one replayed trace
 
@@ -32,7 +32,7 @@ playlists:                             # replay playlists for the three acts (ta
   speed: 4
   timeout_s: 60                        # until the replayed trace's final prediction
 
-test_loads:                            # live profile: one judge visit per mode through the console
+test_loads:                            # live profile: one demo visit per mode through the console
   site: python                         # a monitored site with a short load in every mode
   algo: rf                             # the live default (ADR-014)
   modes:

@@ -1,5 +1,5 @@
-"""Venue calibration (task 11.4): multi-env datasets, timing-free models, the held-out-round
-evaluation and apply, on synthetic home + venue data."""
+"""Network calibration (task 11.4): multi-env datasets, timing-free models, the held-out-round
+evaluation and apply, on synthetic home + new-network data."""
 
 from pathlib import Path
 
@@ -29,10 +29,10 @@ CFG = CalibrationConfig.model_validate(
 @pytest.fixture(scope="module")
 def world(tmp_path_factory: pytest.TempPathFactory) -> Path:
     root = tmp_path_factory.mktemp("calib")
-    # 8 background sites: the home + venue CV needs one group per round (5 + 2)
+    # 8 background sites: the home + office CV needs one group per round (5 + 2)
     make_dataset(root / "data", n_monitored=3, n_unmonitored=8, rounds=5, visits=2, env="home")
     make_dataset(
-        root / "data", n_monitored=3, n_unmonitored=8, rounds=2, visits=2, env="venue", seed=1
+        root / "data", n_monitored=3, n_unmonitored=8, rounds=2, visits=2, env="office", seed=1
     )
     return root
 
@@ -48,10 +48,10 @@ def test_the_repo_config_matches_the_demo() -> None:
 
 def test_multi_env_selection_qualifies_rounds(world: Path) -> None:
     home = load(Selector("home", "m0", KINDS), world / "data", world / "cache")
-    both = load(Selector("home+venue", "m0", KINDS), world / "data", world / "cache")
+    both = load(Selector("home+office", "m0", KINDS), world / "data", world / "cache")
     assert set(home.rounds) == {f"r{i:02d}" for i in range(1, 6)}  # single env: unchanged
     assert len(both) == len(home) + 3 * 2 * 2 + 8 * 2 * 2  # make_dataset: 2 background visits
-    assert {"home/r01", "venue/r02"} <= set(both.rounds)
+    assert {"home/r01", "office/r02"} <= set(both.rounds)
     assert len(set(both.rounds)) == 7
 
 
@@ -71,21 +71,21 @@ def test_timing_free_model_takes_the_full_vector_and_has_its_own_id(world: Path)
 
 
 def test_evaluate_mode_scores_three_variants_on_the_held_out_round(world: Path) -> None:
-    ev = evaluate_mode("m0", "venue", CFG, small_models_config(), world / "data", world / "cache")
-    assert ev["held_out_round"] == "venue/r02"
+    ev = evaluate_mode("m0", "office", CFG, small_models_config(), world / "data", world / "cache")
+    assert ev["held_out_round"] == "office/r02"
     assert set(ev["variants"]) == {"home", "home_no_timing", "calibrated"}
     for res in ev["variants"].values():
         assert res["n_monitored"] == 3 * 2 and res["n_unmonitored"] == 8 * 2
         total = res["correct"] + res["unknown"] + res["wrong_site"]
         assert total == pytest.approx(1.0)
     home_n = ev["variants"]["home"]["n_train"]
-    assert ev["variants"]["calibrated"]["n_train"] == home_n + 3 * 2 + 8 * 2  # + venue r01
+    assert ev["variants"]["calibrated"]["n_train"] == home_n + 3 * 2 + 8 * 2  # + office r01
 
 
-def test_one_venue_round_is_not_evaluated(tmp_path: Path) -> None:
+def test_one_new_round_is_not_evaluated(tmp_path: Path) -> None:
     make_dataset(tmp_path / "data", n_monitored=3, n_unmonitored=6, rounds=5, env="home")
-    make_dataset(tmp_path / "data", n_monitored=3, n_unmonitored=6, rounds=1, env="venue")
-    ev = evaluate_mode("m0", "venue", CFG, small_models_config(), tmp_path / "data", None)
+    make_dataset(tmp_path / "data", n_monitored=3, n_unmonitored=6, rounds=1, env="office")
+    ev = evaluate_mode("m0", "office", CFG, small_models_config(), tmp_path / "data", None)
     assert "skipped" in ev and "variants" not in ev
 
 
@@ -106,7 +106,7 @@ def test_recommend_is_a_rule_over_the_measured_rates() -> None:
 
 def test_collection_summary_counts_every_attempt(world: Path) -> None:
     recs = index.read(index.index_path(world / "data"))
-    s = collection_summary(recs, "venue", "m0")
+    s = collection_summary(recs, "office", "m0")
     assert (
         s["ok"] == 3 * 2 * 2 + 8 * 2 * 2 and s["attempts"] == s["ok"] + 1
     )  # + the quarantined line
@@ -116,10 +116,10 @@ def test_collection_summary_counts_every_attempt(world: Path) -> None:
 
 def test_fit_writes_a_labelled_document(world: Path) -> None:
     doc = fit(
-        "venue", CFG, small_models_config(), world / "data", world / "cache", log=lambda _: None
+        "office", CFG, small_models_config(), world / "data", world / "cache", log=lambda _: None
     )
     assert doc["provenance"]["label"] == "LIVE"
-    assert doc["provenance"]["data_selector"]["env"] == ["home", "venue"]
+    assert doc["provenance"]["data_selector"]["env"] == ["home", "office"]
     assert doc["recommendation"]["variant"] in ("home", "home_no_timing", "calibrated")
     assert doc["collection"]["total"]["attempts"] > 0
 
@@ -131,7 +131,7 @@ def test_apply_registers_and_points_live_yaml_at_the_variant(world: Path, varian
         variant,
         CFG,
         small_models_config(),
-        venue="venue",
+        target="office",
         data=world / "data",
         log=lambda _: None,
         root=world / "models",
@@ -141,7 +141,7 @@ def test_apply_registers_and_points_live_yaml_at_the_variant(world: Path, varian
     assert [(e.mode_tag, e.attacker, e.algo) for e in entries] == [("m0", "baseline", "rf")]
     cfg = registry.load_live_config(live)
     meta = registry.read_meta(cfg.models[0].final, world / "models")
-    assert (meta["data_selector"]["env"] == "home+venue") == (variant == "calibrated")
+    assert (meta["data_selector"]["env"] == "home+office") == (variant == "calibrated")
     assert ("feature_groups" in meta) == (variant == "no-timing")
     with pytest.raises(ValueError):
-        apply("calibrated", CFG, small_models_config(), venue=None, live=live)
+        apply("calibrated", CFG, small_models_config(), target=None, live=live)

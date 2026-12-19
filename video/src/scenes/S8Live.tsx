@@ -1,27 +1,24 @@
 import React from "react";
 import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame } from "remotion";
-import { Cursor } from "../components/icons";
 import { Kicker, Panel, Source } from "../components/ui";
 import { countUp, enter, ramp } from "../lib/anim";
 import { beatsFor } from "../lib/beats";
 import { num } from "../lib/data";
 import { C, EIO, F } from "../lib/theme";
 
-// Panel boxes in the 1920×1080 rehearsal screenshot (docs/screenshots/p11-kiosk-act1-1-github).
+// Panel boxes in the 1920×1080 replay screenshot (docs/screenshots/replay-act1).
 const BOX = {
-  pick: [1276, 585, 630, 312],
-  packets: [14, 178, 1892, 392],
-  sees: [14, 585, 540, 480],
-  guess: [570, 585, 690, 480],
-  github: [1595, 690, 142, 52],
+  pick: [1276, 607, 630, 313],
+  packets: [14, 221, 1892, 370],
+  sees: [14, 607, 540, 458],
+  guess: [570, 607, 690, 458],
 } as const;
 
 export const S8Live: React.FC = () => {
   const f = useCurrentFrame();
   const { beat } = beatsFor("s8_live");
   const bLive = beat("live.");
-  const bJudge = beat("judge");
-  const bSite = beat("site,");
+  const bPick = beat("Pick");
   const bDash = beat("dashboard");
   const bObs = beat("observer");
   const bEarly = beat("early");
@@ -48,14 +45,6 @@ export const S8Live: React.FC = () => {
     );
   };
 
-  // cursor travels to the "github" button and clicks
-  const [gx, gy, gw, gh] = BOX.github;
-  const cp = ramp(f, bJudge - 4, bSite - 4, EIO);
-  const cx = interpolate(cp, [0, 1], [X + 1500 * S, X + (gx + gw / 2) * S]);
-  const cy = interpolate(cp, [0, 1], [Y + 1100 * S, Y + (gy + gh / 2) * S]);
-  const cursorOn = ramp(f, bJudge - 6, bJudge) * (1 - ramp(f, bDash, bDash + 8));
-  const ripple = ramp(f, bSite, bSite + 14);
-
   const stats: { kick: string; big: string; sub: string; k: string; at: number }[] = [
     { kick: "Live, end to end", big: `${num("live_final_correct")} of ${num("live_final_n")}`, sub: "final verdicts correct · one headed visit per site (small n: a count, not a rate)", k: "live_final_correct", at: bMeas - 8 },
     { kick: "Verdict latency", big: `${num("live_final_p50_ms").toFixed(1)} ms`, sub: "median · page load cut → prediction on screen", k: "live_final_p50_ms", at: bMeas + 2 },
@@ -64,25 +53,18 @@ export const S8Live: React.FC = () => {
 
   return (
     <AbsoluteFill>
-      <Kicker style={{ position: "absolute", left: 160, top: 118, ...enter(f, Math.min(4, bLive - 30), { out: bEvery - 10 }) }}>The live dashboard · a rehearsal run</Kicker>
+      <Kicker style={{ position: "absolute", left: 160, top: 118, ...enter(f, Math.min(4, bLive - 30), { out: bEvery - 10 }) }}>The live dashboard · replaying a recorded load</Kicker>
       <div style={{ position: "absolute", left: X, top: Y, width: 1920 * S, height: 1080 * S, perspective: 1400 }}>
         <div style={{ width: "100%", height: "100%", rotate: `x ${tilt}deg`, borderRadius: 8, overflow: "hidden", border: `1px solid ${C.rule}`, boxShadow: "0 30px 90px rgba(0,0,0,0.6)", ...enter(f, 0, { dur: 20, dy: 40 }) }}>
-          <Img src={staticFile("shots/p11-kiosk-act1-1-github-1920x1080.png")} style={{ width: "100%", height: "100%" }} />
+          <Img src={staticFile("shots/replay-act1-1920x1080.png")} style={{ width: "100%", height: "100%" }} />
         </div>
       </div>
-      <div style={{ position: "absolute", left: X, top: Y + 1080 * S + 12, fontFamily: F.mono, fontSize: 15, color: C.dim, opacity: aside }}>docs/screenshots/p11-kiosk-act1-1-github · Mode 0, verdict github ✓</div>
+      <div style={{ position: "absolute", left: X, top: Y + 1080 * S + 12, fontFamily: F.mono, fontSize: 15, color: C.dim, opacity: aside }}>docs/screenshots/replay-act1 · REPLAY, Mode 0, verdict github ✓</div>
 
-      {callout(BOX.pick, "1 · A JUDGE PICKS A SITE", bJudge - 4, bDash - 4)}
+      {callout(BOX.pick, "1 · PICK A SITE", bPick - 4, bDash - 4)}
       {callout(BOX.packets, "2 · ENCRYPTED PACKETS, AS THEY HAPPEN", bDash - 2, bObs - 2, C.azure)}
       {callout(BOX.sees, "3 · ALL THE OBSERVER GETS", bObs - 2, bEarly - 4, C.azure)}
       {callout(BOX.guess, "4 · EARLY GUESS → FINAL VERDICT", bEarly - 4, bEvery - 8, C.alert)}
-
-      {cursorOn > 0 && (
-        <div style={{ position: "absolute", left: cx - 4, top: cy - 4, opacity: cursorOn }}>
-          {ripple > 0 && ripple < 1 && <div style={{ position: "absolute", left: 4 - 30 * ripple, top: 4 - 30 * ripple, width: 60 * ripple, height: 60 * ripple, borderRadius: "50%", border: `3px solid ${C.amber}`, opacity: 1 - ripple }} />}
-          <Cursor size={42} style={{ scale: f >= bSite && f < bSite + 4 ? "0.88" : "1" }} />
-        </div>
-      )}
 
       {/* the numbers */}
       <div style={{ position: "absolute", left: 1050, top: 232, width: 710 }}>

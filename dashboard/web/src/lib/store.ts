@@ -218,7 +218,7 @@ export class ConsoleStore {
       case "observer_link":
         this.set({ observerLink: { connected: m.connected, error: m.error } });
         break;
-      case "reset": // the kiosk's reset (task 11.5): an empty dashboard for the next judge
+      case "reset": // the demo reset (task 11.5): an empty dashboard for the next run
         this.resetStream(this.state.source);
         this.set({ visit: null });
         break;

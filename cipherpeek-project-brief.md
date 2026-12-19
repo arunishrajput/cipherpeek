@@ -2,8 +2,7 @@
 
 **Encrypted-Traffic Side-Channel Fingerprinting & Traffic-Morphing Defense**
 
-Team Secura · Cybersecurity Project Expo, Siddaganga Institute of Technology (SIT), Tumakuru
-Venue: Project Lab (Barracuda Centre of Excellence), Dept. of CSE · Expo domain: **Privacy, Forensics and Awareness**
+Domain: privacy, network forensics and security awareness. This is the original brief the project was built from.
 
 ---
 
@@ -13,7 +12,7 @@ This brief describes **what** CipherPeek must do, **why**, the research it rests
 
 - Start in **plan mode**. Read the whole brief before proposing anything.
 - Anything marked **MUST** is a hard requirement (usually because the demo or the threat model breaks without it). Anything marked **SUGGESTION** or "sketch" is a starting point you are free to replace with something better. Explain why if you do.
-- Section 13 lists design decisions that are explicitly yours to make. Section 14 lists questions you should ask the team before writing code.
+- Section 13 lists design decisions that are explicitly yours to make. Section 14 lists questions to settle before writing code.
 - Build in vertical slices: get one thing working end to end (browser → tunnel → capture → features → prediction) before widening any layer.
 - Never present a guessed number as a result. Every number shown on the dashboard, in plots or in the report must come from our own measurements.
 
@@ -28,18 +27,18 @@ CipherPeek has two halves:
 1. **Attack (Fingerprinter):** a passive observer that sees only encrypted tunnel traffic (no payloads, no DNS, no TLS SNI, no destination IPs) and uses machine learning to name the website being loaded, live.
 2. **Defense (Traffic-Morphing Tunnel):** a shaping tunnel that pads, injects cover traffic and reshapes timing so the classifier fails, with measured bandwidth and latency costs. It is evaluated against an attacker that **retrains on defended traffic**, not just a naive one.
 
-**~100-word summary (for the expo form):**
+**~100-word summary:**
 > Encryption like HTTPS and VPNs protects packet payloads, yet network metadata—packet sizes, directions, burst patterns, and inter-arrival timings—still leaks user activity. CipherPeek demonstrates a real-time website fingerprinting attack that identifies visited sites purely from encrypted traffic metadata without inspecting payloads, DNS, or TLS SNI, using machine learning trained on live packet traces. To counter this privacy threat, CipherPeek includes an active traffic-morphing proxy that pads packets, injects dummy traffic, and jitters timing. A live dashboard visualizes the attack, lets users toggle the defense in real time, and benchmarks accuracy reduction against latency and bandwidth overhead.
 
-**Why it fits a Barracuda (network security vendor) lab:** enterprise firewalls and secure web gateways handle encrypted TLS 1.3 / QUIC traffic constantly. CipherPeek shows both sides: what a passive on-path observer can learn with zero decryption, why naive padding is not enough, and what a stronger defense costs.
+**Why it matters for network security:** enterprise firewalls and secure web gateways handle encrypted TLS 1.3 / QUIC traffic constantly. CipherPeek shows both sides: what a passive on-path observer can learn with zero decryption, why naive padding is not enough, and what a stronger defense costs.
 
 ---
 
 ## 2. What success looks like: the live demo
 
-The finished product is a **live, judge-driven demo** (about 3 minutes), backed by reproducible experiments.
+The finished product is a **live, viewer-driven demo** (about 3 minutes), backed by reproducible experiments.
 
-**Act 1: Undefended attack.** A judge picks any site from our monitored list and opens it in the demo browser. The dashboard streams the encrypted packet flow (sizes, directions, timing only) and names the site with a confidence score and top-3 list.
+**Act 1: Undefended attack.** A viewer picks any site from our monitored list and opens it in the demo browser. The dashboard streams the encrypted packet flow (sizes, directions, timing only) and names the site with a confidence score and top-3 list.
 
 **Act 2: Naive padding fails.** Switch the tunnel to Mode 1 (naive padding). The baseline model gets confused. Then switch to the **defense-aware** model, which was retrained on padded traces, and it recognizes sites again, because total volume and burst structure still give them away.
 
@@ -51,11 +50,11 @@ Mode switching **MUST** work live, without restarting the browser or the tunnel.
 
 ## 3. Research foundation
 
-Use these to inform the design and evaluation. The team will cite them, so the citation details matter.
+Use these to inform the design and evaluation. They will be cited, so the citation details matter.
 
 | Work | What we take from it | Citation status |
 |---|---|---|
-| **Chameleon**: "Robust Defense Against Tor Website Fingerprinting via Many-to-Many Traffic Morphing" (Cui et al., 2026) | Many-to-many morphing: each site maps to shared target templates, so many sites look like the same few patterns. Our plan uses a radix trie over packet-direction prefixes (+1 out / −1 in) to pick and track templates mid-flow. Evaluated on Tor; CipherPeek adapts the idea to a live HTTPS tunnel. | Paper exists. **Team must confirm the arXiv ID (planned: 2608.20160) and whether the original actually uses a radix trie.** If it doesn't, call ours "radix-trie template matching, inspired by Chameleon." |
+| **Chameleon**: "Robust Defense Against Tor Website Fingerprinting via Many-to-Many Traffic Morphing" (Cui et al., 2026) | Many-to-many morphing: each site maps to shared target templates, so many sites look like the same few patterns. Our plan uses a radix trie over packet-direction prefixes (+1 out / −1 in) to pick and track templates mid-flow. Evaluated on Tor; CipherPeek adapts the idea to a live HTTPS tunnel. | Paper exists. **To confirm: the arXiv ID (planned: 2608.20160) and whether the original actually uses a radix trie.** If it doesn't, call ours "radix-trie template matching, inspired by Chameleon." |
 | **Understanding the Privacy-Preserving Potential of HTTP/2 Against Webpage Fingerprinting** (arXiv:2609.05119) | Our evaluation discipline: a benchmarking blueprint combining practical attacks, information-theoretic leakage estimates and overhead measurement; tune each defense, find the strongest tuned attacker, measure residual leakage. | Found on arXiv. CCS 2026 venue **not confirmed**; cite by arXiv ID unless verified. |
 | **Whisper Leak** (McDonald & Bar Or, Microsoft; arXiv:2511.03675, Nov 2025) | Streaming LLM responses over TLS leak prompt topics through packet sizes and timing; this motivates the optional LLM track. Several providers have since deployed mitigations. | Verified. |
 | **PromptEcho**: "From Length to Content: Token-Length Side-Channel Attacks on LLM API Merged Outputs" (USENIX Security '26) | Even when tokens are merged into chunks, response chunk sizes leak enough to reconstruct parts of the **response** text. Supports the claim that naive LLM traffic shaping is not enough. | Verified. Note: this paper is about reconstructing response content; the ">98% AUPRC topic inference" figure belongs to Whisper Leak, so don't attribute it here. |
@@ -113,7 +112,7 @@ Mode 2 design constraints you **MUST** respect:
 - Disable background noise: QUIC/HTTP3, component updates, Safe Browsing, sync/sign-in, prefetch where possible. Document what was disabled.
 - Collects for every mode (0/1/2), tagged by site, mode, collection round, and network environment.
 - Robust to failures (timeouts, captchas, consent pops): detect and discard bad traces rather than silently keeping them.
-- Target dataset (adjust if justified): **12 monitored sites × ≥30 traces per mode**, plus **~20 unmonitored sites** for open-world evaluation. Site list lives in a config file the team can edit. Prefer sites whose landing pages are reasonably stable and don't require login.
+- Target dataset (adjust if justified): **12 monitored sites × ≥30 traces per mode**, plus **~20 unmonitored sites** for open-world evaluation. Site list lives in an editable config file. Prefer sites whose landing pages are reasonably stable and don't require login.
 
 ### 5.4 Features & models
 
@@ -142,7 +141,7 @@ Must show, live:
 - **Top-3 predictions** with confidence bars, and an "unknown" state.
 - **Mode switch** (0 / 1 / 2) and **attacker switch** (baseline vs. defense-aware).
 - **BO and TO gauges** fed by the tunnel's live counters.
-- A clear "**what the observer can see**" panel stating that it sees only (time, direction, length), with no DNS, SNI or IPs, to make the threat model visible to judges.
+- A clear "**what the observer can see**" panel stating that it sees only (time, direction, length), with no DNS, SNI or IPs, to make the threat model visible to viewers.
 - A results view with the experiment plots (confusion matrices, accuracy-vs-overhead Pareto).
 
 It should look like a polished security product, readable from a few metres away on a projector or laptop screen. The stack is yours (the plan assumed FastAPI + WebSockets + Chart.js).
@@ -155,11 +154,11 @@ It should look like a polished security product, readable from a few metres away
 2. **Browser background noise:** see 5.3. Unclean profiles fingerprint the browser's housekeeping, not the site.
 3. **QUIC bypass:** make sure the browser isn't using HTTP/3 or doing anything that escapes the tunnel. Verify by checking that nothing except the tunnel leaves the client during a trace.
 4. **Page-load segmentation:** the live cutoff rule must exactly match the training cutoff.
-5. **Network drift:** the expo lab network will differ from wherever training data was collected. Support collecting a small calibration set on the venue network and quickly retraining or fine-tuning.
+5. **Network drift:** the network used for a demo will differ from wherever training data was collected. Support collecting a small calibration set on the new network and quickly retraining or fine-tuning.
 6. **Site drift:** sites change their content. Keep collection rounds tagged by date and allow re-collection.
 7. **Overfitting via splits:** split by round, not by trace.
 8. **Honest numbers:** never hard-code or display expected values; only measured ones.
-9. **Demo resilience:** venue Wi-Fi may block or throttle. Plan a fallback (e.g. exit node on the same laptop in a container, and a replay mode that streams recorded traces through the same dashboard, clearly labelled "replay").
+9. **Demo resilience:** local Wi-Fi may block or throttle. Plan a fallback (e.g. exit node on the same laptop in a container, and a replay mode that streams recorded traces through the same dashboard, clearly labelled "replay").
 
 ---
 
@@ -190,20 +189,20 @@ For experiment 5: commercial providers have added mitigations since Whisper Leak
 ## 9. Demo choreography & fallback
 
 - Pre-flight check script: tunnel up, exit reachable, capture running, models loaded, dashboard connected, a quick test load per mode.
-- Judge-facing flow as in section 2.
+- Viewer-facing flow as in section 2.
 - If the network fails: switch the exit to the local container; if that fails too, use the labelled replay mode.
 - A short recorded backup video of the full demo.
 
 ---
 
-## 10. Judge Q&A prep (answers must stay true to what we build)
+## 10. Questions and answers (answers must stay true to what we build)
 
 - **"Doesn't DNS or SNI already reveal the site?"** On plain HTTPS, yes. Our threat model is an encrypted tunnel (VPN, corporate proxy, or DoH + ECH), where DNS, SNI and destination IPs are hidden. Our observer is locked to the tunnel and structurally can't read hostnames.
 - **"Why didn't simple padding work?"** Bucket padding and random chaff keep a 1-to-1 link between a page and its total volume, burst structure and timing envelope. An attacker who retrains on padded traces learns that link again.
 - **"How does morphing work mid-flow?"** We index real traffic templates in a radix trie over packet-direction prefixes. As the first packets go out, the trie narrows the candidate templates, and the flow is shaped toward a template shared by several sites, adding only padding and delay.
 - **"Is the overhead practical?"** Constant-rate defenses can multiply bandwidth several times. Morphing toward realistic shared templates costs less, and we show the measured Pareto curve so an operator can choose the privacy/cost trade-off.
-- **"What are the limits?"** Closed world of 12 sites; single-tab browsing; set-level leakage in Mode 2; results tied to our network and browser setup. (Being upfront about these scores points.)
-- **"Why does this matter to Barracuda?"** Enterprise traffic is mostly TLS 1.3 and QUIC, including sensitive AI/LLM sessions. Understanding metadata side channels helps defenders protect confidential workflows from on-path surveillance and reason about what encrypted-traffic analytics can and can't see.
+- **"What are the limits?"** Closed world of 12 sites; single-tab browsing; set-level leakage in Mode 2; results tied to our network and browser setup. (Be upfront about these.)
+- **"Why does this matter for enterprise security?"** Enterprise traffic is mostly TLS 1.3 and QUIC, including sensitive AI/LLM sessions. Understanding metadata side channels helps defenders protect confidential workflows from on-path surveillance and reason about what encrypted-traffic analytics can and can't see.
 
 ---
 
@@ -217,7 +216,7 @@ For experiment 5: commercial providers have added mitigations since Whisper Leak
 - **Evaluation harness** that regenerates every number and plot with one command, outputting JSON + PNG.
 - **README:** setup on a fresh machine, how to collect, train, evaluate, and run the demo; the threat model; known limitations.
 - **Pre-flight script** and **replay mode** for demo resilience.
-- **Short write-up** of results (numbers only from the harness) the team can turn into a poster/slides.
+- **Short write-up** of results (numbers only from the harness) that can be turned into slides.
 
 ---
 
@@ -251,14 +250,14 @@ cipherpeek/
 
 ---
 
-## 14. Questions to ask the team before building
+## 14. Questions to settle before building
 
 1. What OS(es) will the demo laptop(s) run? Is a Linux environment available (native, dual-boot or VM)? (tshark on Windows needs Npcap; container networking differs per OS.)
-2. Will a second machine be available at the expo for the exit node, or must everything run on one laptop?
+2. Will a second machine be available for the exit node, or must everything run on one laptop?
 3. Which browser for the demo, and can it be fully automated (e.g. Playwright with Chromium)?
 4. The exact 12 monitored sites and ~20 unmonitored sites (or should you propose a list?).
-5. How many people are on the team, and should the work be split into parallel tracks?
-6. Will the venue network be available beforehand to collect a calibration set?
+5. Should the work be split into parallel tracks?
+6. Will the network used for demos be available beforehand to collect a calibration set?
 7. Is there a GPU anywhere (only matters for the CNN stretch)?
 8. Is the LLM track wanted at all, and if so, public API or self-hosted model?
 
@@ -266,10 +265,10 @@ cipherpeek/
 
 ## 15. Ethics & safety rules
 
-- Capture **only our own traffic**, on our own machines, in our own tunnel. Never sniff other users on shared networks, including the expo network.
+- Capture **only our own traffic**, on our own machines, in our own tunnel. Never sniff other users on shared networks.
 - Don't store payloads or anything identifying beyond the three allowed fields.
 - Respect site terms: modest automated browsing rates, public landing pages only, no login-protected content.
-- Frame the project as privacy awareness and defense evaluation (the expo domain), with the defense as the headline.
+- Frame the project as privacy awareness and defense evaluation with the defense as the headline.
 
 ---
 

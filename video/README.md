@@ -4,8 +4,8 @@ A narrated motion-graphics video (1920×1080, 30 fps, about 3:00) for first-time
 explains the idea (website fingerprinting), the research it builds on, what we built, and the three
 acts with our measured results. It is built with [Remotion](https://www.remotion.dev) (React → video).
 
-It is **not** the 11.8 backup video. That one is a screen recording of the live 3-act demo
-(DEMO_RUNBOOK §7, fallback rung D).
+The dashboard scene shows a recorded page load replayed through the live pipeline, labelled REPLAY
+on screen.
 
 ## Honest numbers
 
@@ -43,12 +43,12 @@ the music so its own fade-out ends with the video. The music ducks under speech 
 ```bash
 cd video
 npm ci
-./scripts/assets.sh                              # fonts, dashboard screenshots, sfx → public/
+./scripts/assets.sh                              # fonts, dashboard screenshot, sfx → public/
 (cd .. && uv run python video/scripts/extract.py)  # numbers + traces + narration text (needs data/)
 ./scripts/audio.sh                               # derived audio → public/
 npx remotion studio                              # preview
 npx remotion render CipherPeekDemo out/cipherpeek-demo.mp4 --codec=h264 --crf=17 --audio-bitrate=320k
-./scripts/master.sh out/cipherpeek-demo.mp4 out/CipherPeek-Demo-3min.mp4   # audio to -14 LUFS / -1.5 dBTP
+./scripts/master.sh out/cipherpeek-demo.mp4 out/CipherPeek-Explainer.mp4   # audio to -14 LUFS / -1.5 dBTP
 ```
 
 `CipherPeekDemoNoCaptions` renders the same video without burned-in captions.

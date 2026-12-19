@@ -222,7 +222,7 @@ def eval_console_snapshot(snapshot: dict[str, Any], need: Sequence[str]) -> list
     return problems
 
 
-# --- watching one judge visit / one replayed trace on the console's UI WebSocket ---------------
+# --- watching one demo visit / one replayed trace on the console's UI WebSocket ---------------
 
 
 @dataclass

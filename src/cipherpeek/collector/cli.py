@@ -263,12 +263,12 @@ def unpack_cmd(
 
 # --- cipherpeek demo … ---------------------------------------------------------------------------
 
-demo_app = typer.Typer(help="The judge demo: headed visits and replay playlists.")
+demo_app = typer.Typer(help="The live demo: headed visits and replay playlists.")
 
 
 @demo_app.callback(no_args_is_help=True)
 def demo_main() -> None:
-    """Judge demo: open a site in the shared headed browser; build replay playlists."""
+    """Live demo: open a site in the shared headed browser; build replay playlists."""
 
 
 @demo_app.command("visit")

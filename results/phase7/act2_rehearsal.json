@@ -18,7 +18,7 @@
         "label": null,
         "confidence": null,
         "truth_check": "miss",
-        "truth_text": "GROUND TRUTH Judge opened github \u2717 missed (unknown)"
+        "truth_text": "GROUND TRUTH User opened github \u2717 missed (unknown)"
       },
       "page_load_ms": 1331,
       "nav_error": null,
@@ -28,7 +28,6 @@
         "attacker": "baseline",
         "algo": "rf"
       },
-      "screenshot": "docs/screenshots/p7-act2a-1-github-1920x1080.png",
       "phase": "2a",
       "gauges": {
         "bo": 0.07855881255607988,
@@ -46,7 +45,7 @@
         "label": null,
         "confidence": null,
         "truth_check": "miss",
-        "truth_text": "GROUND TRUTH Judge opened python \u2717 missed (unknown)"
+        "truth_text": "GROUND TRUTH User opened python \u2717 missed (unknown)"
       },
       "page_load_ms": 1001.7999999970198,
       "nav_error": null,
@@ -56,7 +55,6 @@
         "attacker": "baseline",
         "algo": "rf"
       },
-      "screenshot": "docs/screenshots/p7-act2a-2-python-1920x1080.png",
       "phase": "2a",
       "gauges": {
         "bo": 0.23239568409330064,
@@ -74,7 +72,7 @@
         "label": "github",
         "confidence": "79%",
         "truth_check": "match",
-        "truth_text": "GROUND TRUTH Judge opened github \u2713 match"
+        "truth_text": "GROUND TRUTH User opened github \u2713 match"
       },
       "page_load_ms": 3425.9000000059605,
       "nav_error": null,
@@ -84,7 +82,6 @@
         "attacker": "aware",
         "algo": "rf"
       },
-      "screenshot": "docs/screenshots/p7-act2b-1-github-1920x1080.png",
       "phase": "2b",
       "gauges": {
         "bo": 0.09275684476585332,
@@ -102,7 +99,7 @@
         "label": "python",
         "confidence": "93%",
         "truth_check": "match",
-        "truth_text": "GROUND TRUTH Judge opened python \u2713 match"
+        "truth_text": "GROUND TRUTH User opened python \u2713 match"
       },
       "page_load_ms": 857.2999999970198,
       "nav_error": null,
@@ -112,7 +109,6 @@
         "attacker": "aware",
         "algo": "rf"
       },
-      "screenshot": "docs/screenshots/p7-act2b-2-python-1920x1080.png",
       "phase": "2b",
       "gauges": {
         "bo": 0.1942776458905491,

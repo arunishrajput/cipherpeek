@@ -216,9 +216,9 @@ groups:
   compare: none
   files: [results/phase11/kiosk_rehearsal.json]
 - id: calibration
-  title: Venue calibration · held-out round, collection time and data
+  title: Network calibration · held-out round, collection time and data
   kind: live-check
-  command: calibrate fit --env <venue>   # after `make calibrate ENV=<venue>` collected (P11)
+  command: calibrate fit --env <env>   # after `make calibrate ENV=<env>` collected (P11)
   make_eval: false
   compare: none
   files: [results/calibration/*.json]

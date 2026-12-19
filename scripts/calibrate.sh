@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Venue calibration (task 11.4, `make calibrate ENV=<venue>`): collect a small set per demo mode
+# Network calibration (task 11.4, `make calibrate ENV=<env>`): collect a small set per demo mode
 # on this network (sizes in configs/calibration.yaml), then evaluate on its held-out round and
 # register the calibrated models (`cipherpeek calibrate fit`). Resumable: re-run the same command
-# and finished slots are skipped. Nothing else may use the tunnel meanwhile (no judge visits,
+# and finished slots are skipped. Nothing else may use the tunnel meanwhile (no demo visits,
 # no preflight, no make up).
 #
 #   caffeinate -i ./scripts/calibrate.sh <env> [--collect-only] > logs/calibrate-<env>.log 2>&1

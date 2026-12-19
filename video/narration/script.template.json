@@ -36,7 +36,7 @@
     },
     {
       "id": "s8_live",
-      "text": "And it all runs live. A judge picks a site, and the dashboard shows what the observer sees, an early guess, then a final verdict. Every number here is our own measurement, and a clean copy of the project reproduced all {cr_n} result files exactly."
+      "text": "And it all runs live. Pick a site, and the dashboard shows what the observer sees, an early guess, then a final verdict. Every number here is our own measurement, and a clean copy of the project reproduced all {cr_n} result files exactly."
     },
     {
       "id": "s9_close",

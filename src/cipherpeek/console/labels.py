@@ -4,7 +4,7 @@ The observer never reads the index, and this lookup never travels back to it.
 
 Index kinds that name a collection's purpose rather than the site (`overhead`, `parity`: P5/P9
 traces the live models never trained on, which the act playlists replay) are reported as the
-site's own kind from `configs/sites.yaml`, so the dashboard judges them as monitored sites."""
+site's own kind from `configs/sites.yaml`, so the dashboard treats them as monitored sites."""
 
 from collections.abc import Mapping
 from pathlib import Path

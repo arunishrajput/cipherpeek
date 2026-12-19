@@ -45,7 +45,7 @@ Stretch phases start only after Phase 11 is ✅, unless the user explicitly reor
 | 2 Browser background noise | P3 flags/prefs + fresh profile + idle wait · P3 leak check |
 | 3 QUIC bypass | P1 SOCKS rejects UDP · P3 `--disable-quic` + net-log leak check |
 | 4 Segmentation mismatch | P2 one streaming segmenter + batch==stream property test · P3 armed recording |
-| 5 Network drift | P4 timing-ablation · P11 venue calibration |
+| 5 Network drift | P4 timing-ablation · P11 network calibration |
 | 6 Site drift | P3 rounds tagged by date/env, re-collection supported · P11 recalibration |
 | 7 Overfitting via splits | P4 leave-one-round-out + assertion tests |
 | 8 Honest numbers | CLAUDE.md rule 2 · UI "—" (P6) · generated RESULTS.md (P10) |
@@ -55,7 +55,7 @@ Stretch phases start only after Phase 11 is ✅, unless the user explicitly reor
 
 ## Phase 0 — Bootstrap & environment
 
-**Goal:** a versioned private GitHub repo; a working Python/Node/Docker toolchain; and **proof that this Mac can capture realistic (≤ 1514-byte) frames on a Docker bridge**. That last item is the assumption everything else rests on. No CipherPeek features yet.
+**Goal:** a versioned GitHub repo; a working Python/Node/Docker toolchain; and **proof that this Mac can capture realistic (≤ 1514-byte) frames on a Docker bridge**. That last item is the assumption everything else rests on. No CipherPeek features yet.
 
 **Prerequisites:** none. (Git is not initialised yet: the planning docs and the brief sit uncommitted in the project root.)
 
@@ -302,7 +302,7 @@ Repo on GitHub · `pyproject.toml`, `uv.lock`, `Makefile`, `scripts/doctor.sh`, 
 ### Tasks
 - [x] **6.1 Console backend** (`cipherpeek console serve`, host `:8080`): aggregates the observer WS, client `/status` and exit `/stats`; one UI WebSocket (packet batches ~20 Hz, counters ~2 Hz); REST endpoints from ARCHITECTURE §14; graceful "disconnected" states. Unit tests for the aggregation and rate limiting.
 - [x] **6.2 Frontend scaffold** (`dashboard/web`, Vite + React + TS): build output goes to `dist/`, served by the console. `make web` and `make web-dev`. Fonts and assets bundled locally, no CDN.
-- [x] **6.3 Panels** (ARCHITECTURE §14): waveform (canvas; rolling ~30 s; outgoing up, incoming down; segment markers) · predictions (top-3 bars, early/final badge, UNKNOWN state, latency) · "What the observer sees" (live sample rows of t/direction/length; DNS/SNI/IPs/payload/headers shown crossed out) · control strip (mode 0/1/2 with 1/2 disabled and a "coming in Phase 7/9" tooltip; attacker switch) · BO/TO gauges ("—" until data arrives) · judge site picker · results view (PNGs + key JSON values, each with its source path) · health bar · REPLAY banner.
+- [x] **6.3 Panels** (ARCHITECTURE §14): waveform (canvas; rolling ~30 s; outgoing up, incoming down; segment markers) · predictions (top-3 bars, early/final badge, UNKNOWN state, latency) · "What the observer sees" (live sample rows of t/direction/length; DNS/SNI/IPs/payload/headers shown crossed out) · control strip (mode 0/1/2 with 1/2 disabled and a "coming in Phase 7/9" tooltip; attacker switch) · BO/TO gauges ("—" until data arrives) · site picker · results view (PNGs + key JSON values, each with its source path) · health bar · REPLAY banner.
 - [x] **6.4 Visual quality:** dark SOC theme, large type, colour-blind-safe direction colours, high projector contrast, layouts for 1920×1080 and 1366×768, subtle motion only.
 - [x] **6.5 Verification:** Playwright screenshots of each state (idle, live load, final prediction, unknown, replay, component disconnected) → `docs/screenshots/`. Check that no console errors appear.
 - [x] **6.6 Act 1 rehearsal:** from the dashboard, the site picker launches 3 sites and their predictions appear. Note the issues found and fix them.
@@ -438,32 +438,31 @@ Repo on GitHub · `pyproject.toml`, `uv.lock`, `Makefile`, `scripts/doctor.sh`, 
 
 ## Phase 11 — Demo hardening & delivery
 
-**Goal:** the demo survives the venue. That means a preflight check, a fallback ladder, labelled replay, venue calibration, the final README and runbook, and a cold-start dry run.
+**Goal:** the demo survives any location. That means a preflight check, a fallback ladder, labelled replay, network calibration, the final README and runbook, and a cold-start dry run.
 
 **Prerequisites:** Phase 10 ✅.
 
 **Read first:** `DEMO_RUNBOOK.md` · `PRD.md` §5, NFR-4, NFR-6 · `brief §9–§10`.
 
-**Ask the user (at kickoff):** will they get access to the venue network before the demo (for calibration)? Can they bring a phone hotspot as a backup uplink? How long is the slot, and will there be a projector or only the laptop screen?
+**Ask the user (at kickoff):** is the network the demo will use reachable beforehand (for calibration)? Can they bring a phone hotspot as a backup uplink? How long is the demo, and is there a projector or only the laptop screen?
 
 ### Tasks
 - [x] **11.1 Preflight** (`make preflight` → `cipherpeek preflight`, `src/cipherpeek/preflight/`, `configs/preflight.yaml`; profiles live/replay/host for the ladder rungs): Docker up and healthy; tunnel connected; exit has internet egress; observer capturing on the right iface (MTU 1500, offloads off); all `configs/live.yaml` models load; console WS connected; one test load per mode (0/1/2) returns a prediction; disk space. Prints PASS/FAIL in roughly 2 minutes.
-- [x] **11.2 Fallback ladder** (documented and tested): (A) live via venue Wi-Fi → (A′) live via phone hotspot → (B) REPLAY in Docker → (C) REPLAY host-only (no Docker). One command per rung. (A/A′ `make preflight`; B `make up-offline` + `make preflight PROFILE=replay`; C `make replay-host` + `make preflight PROFILE=host`. B and C run with Wi-Fi off by `scripts/ladder_offline.sh`; a plain `make up` fails offline because the build asks the registry.)
+- [x] **11.2 Fallback ladder** (documented and tested): (A) live via local Wi-Fi → (A′) live via phone hotspot → (B) REPLAY in Docker → (C) REPLAY host-only (no Docker). One command per rung. (A/A′ `make preflight`; B `make up-offline` + `make preflight PROFILE=replay`; C `make replay-host` + `make preflight PROFILE=host`. B and C run with Wi-Fi off by `scripts/ladder_offline.sh`; a plain `make up` fails offline because the build asks the registry.)
 - [x] **11.3 Replay playlists** per act (mode-matched traces), with the REPLAY banner always visible. (`make playlists` = `cipherpeek demo playlists` from `configs/demo.yaml`: act1/act2/act3 from the interleaved overhead session, never trained on; the console reports `overhead`/`parity` traces as their site's kind.)
-- [x] **11.4 Venue calibration** (`make calibrate ENV=<venue>`): small collection (e.g. 2 rounds × 3 visits × 12 sites per mode needed for the demo), retrain or fine-tune with home + venue data, evaluate on the held-out calibration round → `results/calibration/<env>.json`. Measure how long it takes. A timing-free model variant is the "no calibration" option. (Venue only on demo day, so rehearsed at home over the same hotspot a day later: `results/calibration/calib-rehearsal.json`, all 3 modes, time and MB per mode; `make calibrate-apply` / `make models-no-timing` + `make up`; the timing-free models were run live through the preflight and reverted. ADR-019.)
-- [x] **11.5 Judge kiosk flow:** big site picker, one-click visit, act presets (mode + attacker per act), and a reset button. (Act row from `configs/demo.yaml`: `POST /api/act` — live: mode + attacker; replay: the act's playlist against its attacker, works without the tunnel client; `POST /api/reset` — live source, Mode 0, baseline, empty dashboard. `docs/screenshots/p11-kiosk-1920.png`.)
+- [x] **11.4 Network calibration** (`make calibrate ENV=<env>`): small collection (e.g. 2 rounds × 3 visits × 12 sites per mode needed for the demo), retrain or fine-tune with home + new data, evaluate on the held-out calibration round → `results/calibration/<env>.json`. Measure how long it takes. A timing-free model variant is the "no calibration" option. (Rehearsed at home over the same hotspot a day later: `results/calibration/calib-rehearsal.json`, all 3 modes, time and MB per mode; `make calibrate-apply` / `make models-no-timing` + `make up`; the timing-free models were run live through the preflight and reverted. ADR-019.)
+- [x] **11.5 Kiosk flow:** big site picker, one-click visit, act presets (mode + attacker per act), and a reset button. (Act row from `configs/demo.yaml`: `POST /api/act` — live: mode + attacker; replay: the act's playlist against its attacker, works without the tunnel client; `POST /api/reset` — live source, Mode 0, baseline, empty dashboard. `docs/screenshots/replay-act1-1920x1080.png`.)
 - [x] **11.6 README final:** overview, fresh-machine setup, collect/train/eval/demo commands, threat model summary, limitations, credits and citations. (Fresh clone from GitHub in a temp dir → `make setup` + `make test` green after two fixes it found: `/data/` ignore anchored to the root, a test's hidden-dir filter; `make restore-data` added.)
 - [x] **11.7 DEMO_RUNBOOK final:** a 3-minute script; Q&A answers **re-checked against what was actually built** (edit any that are no longer true); troubleshooting table. (A 5-minute script per the user's slot; the morphing / overhead / limits answers edited; hotspot first; both screen layouts.)
-- [ ] **11.8 Backup video** (👤 manual, guided): record the full 3-act demo per the runbook.
+- [ ] **11.8 Backup video:** dropped on 2026-12-19. The narrated explainer video (`video/`) is fallback rung D instead.
 - [x] **11.9 Cold-start dry run:** restart the Mac → follow only the runbook → all 3 acts. Log issues, fix them, repeat once. (2026-12-15: run 1 from a restarted Mac; four issues logged and fixed (ADR-019 amendment: truth bound at the navigation, after-load window 10 s, Source → Replay meets the act's model; runbook: always Reset, one act click then a pick, live UNKNOWNs); run 2 after `make down` with the user reading only the runbook: every act as scripted. Logs in `logs/dryrun-20261215/`, PROGRESS session log.)
 
 ### 👤 Manual steps
-- Record the backup video: press ⌘⇧5 → "Record Entire Screen" → Options: microphone if you want narration → Record → run the demo → stop from the menu bar. Store it outside git (or as a release asset).
-- If venue network access exists before the demo: run `make calibrate ENV=venue` there (Claude will walk you through it).
+- If the demo network is reachable beforehand: run `make calibrate ENV=<env>` there (Claude will walk you through it).
 
 ### Acceptance criteria
 - [x] `make preflight` all PASS from a cold start. (15/15 in 41 s, 3 min after a Mac restart with Docker auto-started: `logs/preflight/20261214T201314Z-live.json`; repeat run 15/15 in 35 s.)
-- [x] Every fallback rung demonstrated once (session-log evidence). (A′ in every live run, the Mac being on the hotspot; B and C with Wi-Fi off; D is the video of 11.8. Rung A is the same commands on the venue's Wi-Fi: only possible on demo day.)
+- [x] Every fallback rung demonstrated once (session-log evidence). (A′ in every live run, the Mac being on the hotspot; B and C with Wi-Fi off; D is the explainer video. Rung A is the same commands on local Wi-Fi.)
 - [x] README fresh-machine steps verified (at minimum: a fresh clone in a temp dir → `make setup test`). (Clone from GitHub, 582 passed + 1 skip after two fixes.)
 - [x] Dry run completed using only DEMO_RUNBOOK.md. (Run 2: the user followed the runbook on GitHub, §2 steps 4–5 and §3 to the Reset; the commands of §2 step 2 ran as written.)
 

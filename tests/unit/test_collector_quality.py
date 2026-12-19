@@ -5,7 +5,7 @@ import dataclasses
 import pytest
 
 from cipherpeek.collector.config import load_collector_config
-from cipherpeek.collector.quality import REASONS, Observation, judge
+from cipherpeek.collector.quality import REASONS, Observation, assess
 
 Q = load_collector_config().quality
 TOL = 0.25
@@ -30,7 +30,7 @@ GOOD = Observation(
 
 
 def j(**changes):
-    return judge(dataclasses.replace(GOOD, **changes), Q, TOL)
+    return assess(dataclasses.replace(GOOD, **changes), Q, TOL)
 
 
 def test_a_clean_visit_is_ok() -> None:
@@ -85,10 +85,10 @@ def test_cap_hit_policy() -> None:
     kept = j(cap_hit=True)
     assert kept.ok and kept.flags == ("cap_hit",)
     q = Q.model_copy(update={"cap_hit_policy": "quarantine"})
-    v = judge(dataclasses.replace(GOOD, cap_hit=True), q, TOL)
+    v = assess(dataclasses.replace(GOOD, cap_hit=True), q, TOL)
     assert v.reason == "cap_hit" and v.flags == ("cap_hit",)
 
 
 def test_consent_policy() -> None:
     q = Q.model_copy(update={"quarantine_consent": False})
-    assert judge(dataclasses.replace(GOOD, consent=True), q, TOL).ok
+    assert assess(dataclasses.replace(GOOD, consent=True), q, TOL).ok

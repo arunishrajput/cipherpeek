@@ -54,7 +54,7 @@ export const S9Close: React.FC<{ dur: number }> = ({ dur }) => {
           Website-fingerprinting attack · traffic-morphing tunnel · live SOC dashboard
         </div>
         <div style={{ marginTop: 14, fontFamily: F.mono, fontSize: 19, letterSpacing: "0.12em", color: C.mute, ...enter(f, bEnd + 10) }}>
-          TEAM SECURA · SIT CYBERSECURITY PROJECT EXPO · PRIVACY, FORENSICS AND AWARENESS
+          github.com/arunishrajput/cipherpeek
         </div>
       </AbsoluteFill>
       <div style={{ position: "absolute", left: 0, width: 1920, bottom: 64, textAlign: "center", fontFamily: F.mono, fontSize: 16, color: C.dim, ...enter(f, bEnd + 28) }}>

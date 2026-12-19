@@ -1,5 +1,5 @@
 """THREAT_MODEL §5.6–§5.7 for the console (P6): the console knows the ground truth (which site a
-judge visit opened, which trace a replay plays) but never hands a label, URL or host to the
+demo visit opened, which trace a replay plays) but never hands a label, URL or host to the
 observer, and the observer's packet stream reaches the UI as (t, direction, length) only.
 Never weaken this test to make a feature pass (CLAUDE.md rule 1)."""
 
@@ -60,7 +60,7 @@ def test_no_label_or_url_reaches_the_observer_api(tmp_path: Path) -> None:
     client = TestClient(
         create_console_app(CFG, hub, Control(CFG.endpoints, http), Worker(), SITES, tmp_path)
     )
-    for site in SITES.sites:  # every judge visit the picker can start
+    for site in SITES.sites:  # every demo visit the picker can start
         assert client.post("/api/visit", json={"site_id": site.id}).status_code == 202
         hub.visit = None
     client.post("/api/attacker", json={"attacker": "baseline", "algo": "rf"})

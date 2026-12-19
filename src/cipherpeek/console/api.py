@@ -9,7 +9,7 @@ POST /api/source       {kind: live} | {kind: replay, playlist, speed?, loop?}: t
 POST /api/act          {act_id, speed?}: an act preset (configs/demo.yaml). Live: tunnel mode +
                        attacker. Replay: attacker + that act's playlist (task 11.5)
 POST /api/reset        back to the Act 1 start: live source if possible, mode 0, baseline;
-                       clears the dashboard's history and last visit (the next judge)
+                       clears the dashboard's history and last visit (a fresh demo)
 GET  /api/playlists    replay playlists on disk (names only)
 GET  /api/results      results-view cards, read from results/ now
 GET  /api/results/index results/index.json (every figure + label + provenance), 404 until make eval

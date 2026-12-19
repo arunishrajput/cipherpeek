@@ -2,7 +2,7 @@
 over one WebSocket.
 
 Inputs: the observer's WebSocket (forwarded message for message, packets re-batched at ~20 Hz),
-the polled client `/status`, exit `/stats`, observer `/status` + `/models` (~2 Hz), and judge
+the polled client `/status`, exit `/stats`, observer `/status` + `/models` (~2 Hz), and demo
 visits from the browser worker. Every component can be down; its part of the state is then
 `null` with an error and the UI shows "disconnected" for that panel.
 
@@ -87,7 +87,7 @@ class Hub:
         self.hello: dict[str, Any] | None = None
         self.source: str | None = None  # from the observer stream (hello / source messages)
         self.replay_ref: str | None = None
-        self.visit: dict[str, Any] | None = None  # the current or last judge visit
+        self.visit: dict[str, Any] | None = None  # the current or last demo visit
         self.ui_dropped_total = 0
 
     # --- UI clients -------------------------------------------------------------------------
@@ -154,7 +154,7 @@ class Hub:
 
     def reset_view(self) -> None:
         """The kiosk's reset (task 11.5): forget the shown history and the last visit, so the
-        next judge starts from an empty dashboard. The API refuses it while a visit runs."""
+        next run starts from an empty dashboard. The API refuses it while a visit runs."""
         self.flush_packets()
         self._reset_stream(self.source)
         self.visit = None
@@ -177,7 +177,7 @@ class Hub:
     def set_component(self, name: str, data: dict[str, Any] | None, error: str | None) -> None:
         self.components[name].update(data, error, self.clock())
 
-    # --- judge visits (posted from the browser worker thread via call_soon_threadsafe) ------
+    # --- demo visits (posted from the browser worker thread via call_soon_threadsafe) ------
 
     def visit_busy(self) -> bool:
         return self.visit is not None and self.visit.get("stage") not in ("done", "error")

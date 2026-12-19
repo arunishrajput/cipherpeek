@@ -58,7 +58,7 @@ def test_resume_skips_ok_slots_and_counts_attempts() -> None:
         record(second, attempt=1, status="quarantined"),
         record(second, attempt=2, status="quarantined"),
         record(second, attempt=3, status="quarantined"),
-        record(third, attempt=1, status="ok", env="venue"),  # other env: doesn't count
+        record(third, attempt=1, status="ok", env="office"),  # other env: doesn't count
     ]
     states = slot_states(recs, "home-wifi", "m0")
     assert states[first.key] == SlotState(ok=True, attempts=2)

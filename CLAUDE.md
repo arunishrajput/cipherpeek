@@ -1,8 +1,8 @@
 # CipherPeek — Claude Code project memory
 
-CipherPeek is two things: (1) a live **website-fingerprinting attack** run by a passive observer that sees only `(time, direction, length)` of an encrypted tunnel, and (2) a **two-ended traffic-morphing tunnel** with Mode 0 (off), Mode 1 (naive padding) and Mode 2 (Chameleon-inspired morphing). The tunnel is evaluated against an attacker that retrains on defended traffic and is shown on a SOC-style live dashboard. Expo: SIT Cybersecurity Project Expo, Team Secura.
+CipherPeek is two things: (1) a live **website-fingerprinting attack** run by a passive observer that sees only `(time, direction, length)` of an encrypted tunnel, and (2) a **two-ended traffic-morphing tunnel** with Mode 0 (off), Mode 1 (naive padding) and Mode 2 (Chameleon-inspired morphing). The tunnel is evaluated against an attacker that retrains on defended traffic and is shown on a SOC-style live dashboard.
 
-**This is a solo project in which the user writes no code. Claude Code builds everything, one phase per session.**
+**Status: the core project is complete (phases 0–11).** Work from here is maintenance, or an optional stretch phase (S1–S3). The maintainer doesn't write code; Claude Code makes the changes, one phase or change per session.
 
 ## Where things are
 
@@ -18,7 +18,7 @@ CipherPeek is two things: (1) a live **website-fingerprinting attack** run by a 
 | Why things are the way they are (ADRs) | `docs/DECISIONS.md` |
 | Papers and citation status | `docs/RESEARCH.md` |
 | Machine setup + manual steps | `docs/SETUP.md` |
-| Demo choreography + judge Q&A | `docs/DEMO_RUNBOOK.md` |
+| Demo walkthrough + Q&A | `docs/DEMO_RUNBOOK.md` |
 | Original intent (source of truth) | `cipherpeek-project-brief.md` (cited as "brief §N") |
 
 To read only your phase: `grep -n '^## Phase' docs/BUILD_PLAN.md`, then Read with offset/limit.
@@ -57,7 +57,7 @@ To read only your phase: `grep -n '^## Phase' docs/BUILD_PLAN.md`, then Read wit
 3. **One shared segmenter and one shared feature extractor** for training and live use. Both carry versions (`SEGMENTER_VERSION`, `FEATURE_VERSION`). Changing either bumps its version and invalidates dependent models.
 4. **Split by collection round**, never by random trace.
 5. **Defenses only add** bytes, packets or delay. They never drop or reorder real data. Mode switching happens live, without restarting the browser or the tunnel.
-6. **Ethics.** Capture only our own tunnel traffic in our own containers. Visit public landing pages only, at modest rates. Never sniff the home or expo network.
+6. **Ethics.** Capture only our own tunnel traffic in our own containers. Visit public landing pages only, at modest rates. Never sniff a shared network.
 7. **Never commit** `data/`, `artifacts/`, `certs/`, pcaps, net-logs or secrets. Datasets and models are backed up as GitHub release assets (see `docs/DATASET.md`).
 8. Make no "first ever" claims, and cite papers exactly as `docs/RESEARCH.md` says.
 
@@ -118,7 +118,7 @@ The user relies on you for anything technical. When a human really is needed (GU
 | `caffeinate -i ./scripts/collect_parity.sh > logs/collect-parity.log 2>&1` · `uv run cipherpeek eval parity` | Headed vs headless parity rounds (kind `parity`, tag `parity-m0`, ~15 min, resumable) · score the live models on them → `results/phase5/parity_check.json` | P5 |
 | `uv run cipherpeek eval live-e2e --env home-wifi` | Every monitored site once through the headed demo launcher; live predictions vs truth + per-inference latency → `results/phase5/live_e2e_m0.json`, `results/perf/live_latency.json` (~3 min, needs `make up` + internet) | P5 |
 | `make web` · `make web-dev` | Build the dashboard (`npm ci` + type-check + Vite) into `dashboard/web/dist/` · Vite dev server on :5173 proxying the console | P6 |
-| `uv run cipherpeek console serve` (`make console`) | The dashboard at http://127.0.0.1:8080: observer WS + client/exit/observer status → one UI WebSocket, judge visits (shared headed launcher), mode/attacker/source switches, results view (needs `make up` + `make web`) | P6 |
+| `uv run cipherpeek console serve` (`make console`) | The dashboard at http://127.0.0.1:8080: observer WS + client/exit/observer status → one UI WebSocket, demo visits (shared headed launcher), mode/attacker/source switches, results view (needs `make up` + `make web`) | P6 |
 | `uv run cipherpeek eval baselines` | Median m0 page-load time per site → `results/baselines/page_load_m0.json` (the live TO gauge's reference) | P6 |
 | `uv run python scripts/dashboard_screens.py [--act1 github,rust,debian]` | Screenshots of every dashboard state → `docs/screenshots/p6-*.png` (fails on browser console errors) · Act 1 rehearsal from the site picker → `results/phase6/act1_rehearsal.json` (~3 min, needs `make up` + `make web` + internet) | P6 |
 | `curl -s -XPUT 127.0.0.1:7001/mode -H 'content-type: application/json' -d '{"mode":1}'` · `curl -s 127.0.0.1:7001/status` · `curl -s 127.0.0.1:7003/stats` | Switch both tunnel ends live (0 off, 1 naive padding; 409 unavailable/refused, 504 no ack) · `mode_client`/`mode_exit`/`mode_tag`/`synced`, counters incl. pad/dummy/delay · the exit's mode tag per session | P7 |
@@ -141,13 +141,14 @@ The user relies on you for anything technical. When a human really is needed (GU
 | `make eval` (= `uv run cipherpeek eval all`) | Every offline result from the stored traces in the order of `configs/results.yaml` (trains `configs/live.yaml` models a fresh clone lacks), then `results/index.json` + `docs/RESULTS.md`; per-step runtime → `results/repro/eval_runtime.json` (~4.5 min with the sweep cache; no stack). Commit `results/` + `docs/RESULTS.md` together | P10 |
 | `uv run cipherpeek eval index` · `uv run cipherpeek report` | `results/index.json` (every results file: label, provenance, command, regenerated or not) · `docs/RESULTS.md` from the JSON (never edit it by hand) | P10 |
 | `caffeinate -i uv run cipherpeek eval clean-room [--workdir D]` | Clone HEAD (tree must be clean) → `make setup` → restore every release in `configs/results.yaml` → `make eval` from scratch → compare canonical JSON hashes → `results/repro/clean_room.json` (~1 h; keeps the clone in `D/cleanroom-<run_id>`, delete it by hand) | P10 |
-| `uv run python scripts/dashboard_screens.py --results` | The results view only (no stack needed): every figure of `results/index.json` shown and loaded, 0 console errors → `docs/screenshots/p10-results-*` (needs `make web`) | P10 |
-| `make preflight [PROFILE=live\|replay\|host] [SITE=<id>]` (= `uv run cipherpeek preflight`) | Is the demo ready? PASS/FAIL per check; live = one judge visit per mode through the console (~1 min, needs `make up` + `make console` + internet), replay/host = one replayed trace (seconds) → `logs/preflight/<ts>-<profile>.json` | P11 |
+| `uv run python scripts/dashboard_screens.py --results` | The results view only (no stack needed): every figure of `results/index.json` shown and loaded, 0 console errors → `docs/screenshots/results-*` (needs `make web`) | P10 |
+| `uv run python scripts/dashboard_screens.py --replay [act1,act2a,…]` | The committed screenshots: each act replayed by a host-only observer (no Docker; port 7002 free; needs `make playlists` + `make web`) → `docs/screenshots/replay-<act>-1920x1080.png` (~2 min) | P11 |
+| `make preflight [PROFILE=live\|replay\|host] [SITE=<id>]` (= `uv run cipherpeek preflight`) | Is the demo ready? PASS/FAIL per check; live = one demo visit per mode through the console (~1 min, needs `make up` + `make console` + internet), replay/host = one replayed trace (seconds) → `logs/preflight/<ts>-<profile>.json` | P11 |
 | `make playlists` (= `uv run cipherpeek demo playlists`) | The act1/act2/act3 replay playlists from `configs/demo.yaml` (interleaved overhead session, never trained on) → `data/playlists/` | P11 |
 | `make up-offline` · `make replay-host ACT=act1` | Rung B: start the built image without building (works with no internet) · rung C: host-only observer replaying an act (no Docker; then `make console`) | P11 |
 | `./scripts/ladder_offline.sh` | Turns Wi-Fi OFF, checks rungs B and C with the preflight, turns Wi-Fi back on + `make up` (needs the console running; user OK first) → `logs/ladder-offline-<ts>.log` | P11 |
 | `curl -s -XPOST 127.0.0.1:8080/api/act -H 'content-type: application/json' -d '{"act_id":"act3b"}'` · `curl -s -XPOST 127.0.0.1:8080/api/reset` | An act preset (live: mode + attacker; replay: the act's playlist + attacker) · back to the Act 1 start, empty dashboard | P11 |
-| `make calibrate ENV=<venue>` (= `caffeinate -i ./scripts/calibrate.sh <venue> [--collect-only]`) · `uv run cipherpeek calibrate fit --env <venue>` | Collect per demo mode on this network (`configs/calibration.yaml`), then score home / timing-free / home+venue on the held-out venue round → `results/calibration/<venue>.json` (resumable; nothing else on the tunnel) | P11 |
-| `make calibrate-apply ENV=<venue>` · `make models-no-timing` | Register + put live the home+venue models · the timing-free home models (no venue data); then `make up`; revert `git checkout configs/live.yaml && make up` | P11 |
+| `make calibrate ENV=<env>` (= `caffeinate -i ./scripts/calibrate.sh <env> [--collect-only]`) · `uv run cipherpeek calibrate fit --env <env>` | Collect per demo mode on this network (`configs/calibration.yaml`), then score home / timing-free / home+new network on its held-out round → `results/calibration/<env>.json` (resumable; nothing else on the tunnel) | P11 |
+| `make calibrate-apply ENV=<env>` · `make models-no-timing` | Register + put live the home+new-network models · the timing-free home models (no new data); then `make up`; revert `git checkout configs/live.yaml && make up` | P11 |
 | `make restore-data` | Download + unpack every dataset release in `configs/results.yaml` → `data/` (fresh machine) | P11 |
-| `cd video && npm ci && ./scripts/assets.sh && (cd .. && uv run python video/scripts/extract.py) && ./scripts/audio.sh && npx remotion render CipherPeekDemo out/cipherpeek-demo.mp4 --codec=h264 --crf=17 --audio-bitrate=320k && ./scripts/master.sh` | The ~3-min narrated explainer video (Remotion; numbers read from `results/`, narration + music from ElevenLabs committed as mp3) → `video/out/` (gitignored). Not the 11.8 backup recording. See `video/README.md` | P11 |
+| `cd video && npm ci && ./scripts/assets.sh && (cd .. && uv run python video/scripts/extract.py) && ./scripts/audio.sh && npx remotion render CipherPeekDemo out/cipherpeek-demo.mp4 --codec=h264 --crf=17 --audio-bitrate=320k && ./scripts/master.sh` | The ~3-min narrated explainer video (Remotion; numbers read from `results/`, narration + music from ElevenLabs committed as mp3) → `video/out/` (gitignored). See `video/README.md` | P11 |

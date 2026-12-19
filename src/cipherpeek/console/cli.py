@@ -17,7 +17,7 @@ log = logging.getLogger(__name__)
 
 @console_app.callback(no_args_is_help=True)
 def main() -> None:
-    """The dashboard (aggregates the observer, client and exit; launches judge visits)."""
+    """The dashboard (aggregates the observer, client and exit; launches demo visits)."""
 
 
 @console_app.command("serve")

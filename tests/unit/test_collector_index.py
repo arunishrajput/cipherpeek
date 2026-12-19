@@ -36,7 +36,7 @@ def test_select() -> None:
         record(SLOT),
         record(SLOT, status="quarantined"),
         record(SLOT, mode_tag="m1-abcd1234", mode=1),
-        record(SLOT, env="venue"),
+        record(SLOT, env="office"),
     ]
     assert len(index.select(recs, mode_tag="m0")) == 3
     assert len(index.select(recs, mode_tag="m0", env="home-wifi", status="ok")) == 1

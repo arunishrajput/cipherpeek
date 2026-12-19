@@ -80,12 +80,12 @@ playlists: ## Write the act replay playlists (configs/demo.yaml) into data/playl
 replay-host: ## Rung C: host-only observer replaying an act playlist, no Docker (ACT=act1|act2|act3)
 	uv run cipherpeek observer serve --source replay --playlist data/playlists/$(or $(ACT),act1).json
 
-calibrate: ## Venue calibration: collect per demo mode on this network, then evaluate (ENV=<venue>)
-	@test -n "$(ENV)" || { echo "usage: make calibrate ENV=<venue>"; exit 2; }
+calibrate: ## Calibrate to this network: collect per demo mode, then evaluate (ENV=<env>)
+	@test -n "$(ENV)" || { echo "usage: make calibrate ENV=<env>"; exit 2; }
 	caffeinate -i ./scripts/calibrate.sh $(ENV)
 
-calibrate-apply: ## Put the home + venue models live (ENV=<venue>), then make up
-	@test -n "$(ENV)" || { echo "usage: make calibrate-apply ENV=<venue>"; exit 2; }
+calibrate-apply: ## Put the home + new-network models live (ENV=<env>), then make up
+	@test -n "$(ENV)" || { echo "usage: make calibrate-apply ENV=<env>"; exit 2; }
 	uv run cipherpeek calibrate apply --env $(ENV)
 
 models-no-timing: ## The no-calibration option: timing-free home models live, then make up

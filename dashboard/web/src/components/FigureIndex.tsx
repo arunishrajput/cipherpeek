@@ -16,7 +16,7 @@ function labelClass(label: string | null): string {
   return "prov";
 }
 
-// Experiments first (what a judge asks about), then live checks, then dataset reports.
+// Experiments first (the main questions), then live checks, then dataset reports.
 const KIND_ORDER = ["experiment", "live-check", "environment", "harness", "dataset"];
 
 export function FigureIndex({ index, onZoom }: { index: ResultsIndex; onZoom: (url: string) => void }) {

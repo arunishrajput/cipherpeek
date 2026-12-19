@@ -105,7 +105,7 @@ class LeakcheckConfig(StrictModel):
 
 class OutageConfig(StrictModel):
     """P9: the host's internet went away (the exit can't open any connection). Not part of
-    collector_version: it only decides when to wait, never how a visit is done or judged."""
+    collector_version: it only decides when to wait, never how a visit is done or assessed."""
 
     probe_port: int = Field(ge=1, le=65535)  # TCP connect to the site's host from this Mac
     probe_timeout_s: float = Field(gt=0)

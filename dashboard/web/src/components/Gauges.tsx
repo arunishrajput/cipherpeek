@@ -1,5 +1,5 @@
 // BO / TO gauges (FR-UI4, EXPERIMENTS §3.4): what the defense costs, measured on the current or
-// last judge visit. Both read "—" until a page load has been measured (CLAUDE.md rule 2).
+// last demo visit. Both read "—" until a page load has been measured (CLAUDE.md rule 2).
 
 import { DASH, isNum, ms, signedPct } from "../lib/format";
 import type { Status } from "../lib/types";

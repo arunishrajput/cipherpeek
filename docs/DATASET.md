@@ -15,7 +15,7 @@ One page load, as seen by the observer on the tunnel link: a sequence of `(t, di
 7. **Dwell adaptively** until the observer reports the recording finished (the segmenter's idle gap after the page's last packet, or a cap), at least `dwell_min_s` after `load` and at most `dwell_max_s` after navigation (> `max_trace_s` + `idle_gap_s`). So the browser-close burst never joins a trace, whatever the site's tail (ADR-012). After a navigation error the browser closes at once.
 8. Close the browser and delete the profile.
 9. Fetch the recording result (`GET /record/{trace_id}`, up to `record_finish_timeout_s`) and snapshot the counters again.
-10. Judge the visit (§5). An OK trace stays where the observer wrote it; a rejected one moves to `data/quarantine/…`.
+10. Assess the visit (§5). An OK trace stays where the observer wrote it; a rejected one moves to `data/quarantine/…`.
 11. Append the index line: `status: ok`, or `quarantined` with a reason (§7).
 
 Stack problems (tunnel down, observer not capturing or not idle, API errors) raise `InfraError`: the attempt is not counted, the runner waits up to `infra_wait_max_s` for the stack to be healthy again, and otherwise stops so the run can be resumed.
@@ -51,7 +51,7 @@ Verified on Chromium 160.0.8195.19 (Playwright 1.66) by the launcher preflight a
 - **Retries:** a failed attempt goes to the back of its round's queue, so retries are spread out in time, until the slot has used 1 + `max_retries` attempts. `--retry-exhausted` gives exhausted slots a fresh budget on top of their count.
 - **Politeness:** at least `min_site_gap_s` between two visits to the same site; the scheduler takes the next eligible slot meanwhile.
 - **Blocked sites:** a site with `site_block_after` failed attempts in a row is skipped for the rest of the run and reported (the run exits with status 2), so a site that starts blocking isn't hammered.
-- Each round is tagged with `env` (network environment, e.g. `home-wifi`, `venue`) and each line with its collection time. Collecting later rounds (site drift) appends `--first-round 6 …` without disturbing old ones.
+- Each round is tagged with `env` (network environment, e.g. `home-wifi`, `office`) and each line with its collection time. Collecting later rounds (site drift) appends `--first-round 6 …` without disturbing old ones.
 - Labels (`site_id`) come from the collector's slot plan, never from the traffic.
 - The P3 pilot used the tag `pilot-m0` (mode 0), kept apart from `m0`.
 - The P5 parity check (ADR-011/014) uses the tag `parity-m0` (mode 0) with `kind: parity`: 12 monitored sites × 1 visit per round, rounds alternating headed / headless in the order H L L H H L (`scripts/collect_parity.sh`, `collect run --kind parity [--headed]`). It is never trained on (training selects kinds monitored/unmonitored of one tag).
@@ -149,8 +149,8 @@ Details: `results/dataset/report_m0.json`, `results/dataset/report_m1-62992b9a.j
 
 ## 10. Drift & re-collection (brief §6.5–6.6)
 - Rounds carry dates and an `env`, so new rounds can be added without disturbing old ones. Evaluations select by env and date range.
-- **The `home-wifi` env is the user's phone hotspot** (confirmed by the user in P11): every dataset above was collected with the Mac on the same phone's personal hotspot. The tag name predates that note and is kept, because model ids and data hashes depend on it. At the venue, the same hotspot is the uplink closest to training conditions (DEMO_RUNBOOK §2).
-- **Venue calibration (P11, ADR-019):** `make calibrate ENV=<venue>` collects `configs/calibration.yaml` → `collect` (per demo mode: rounds × visits per monitored site + background visits) under env `<venue>` with the usual mode tags and kinds, then `cipherpeek calibrate fit` → `results/calibration/<venue>.json`. Training on home + venue selects `env="home-wifi+<venue>"` (rounds qualified by env). Calibration sets are small and are not released unless they are used for the demo.
+- **The `home-wifi` env is the user's phone hotspot** (confirmed by the user in P11): every dataset above was collected with the Mac on the same phone's personal hotspot. The tag name predates that note and is kept, because model ids and data hashes depend on it. Elsewhere, the same hotspot is the uplink closest to training conditions (DEMO_RUNBOOK §2).
+- **Network calibration (P11, ADR-019):** `make calibrate ENV=<env>` collects `configs/calibration.yaml` → `collect` (per demo mode: rounds × visits per monitored site + background visits) under env `<env>` with the usual mode tags and kinds, then `cipherpeek calibrate fit` → `results/calibration/<env>.json`. Training on home + the new network selects `env="home-wifi+<env>"` (rounds qualified by env). Calibration sets are small and are not released unless they are used live.
 
 ## 11. Ethics & rate limits (brief §15)
 - Only public landing pages, no login, no form submission.
@@ -163,7 +163,7 @@ Details: `results/dataset/report_m0.json`, `results/dataset/report_m1-62992b9a.j
 3. Reasonably stable content (avoid feeds that change every minute, autoplay video and persistent streaming connections).
 4. A range of page weights (small, medium and heavy).
 5. **Look-alike pairs or triples** (same category, CMS or framework, e.g. two documentation sites or two news front pages), so Mode 2 anonymity sets are realistic and the attack isn't trivially easy.
-6. Recognisable to judges, because they pick from the monitored list.
+6. Recognisable to viewers, because they pick from the monitored list.
 7. Unmonitored sites follow the same criteria and are disjoint from the monitored list.
 
 ### Approved list (user approval 2026-12-13, P3)

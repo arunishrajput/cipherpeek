@@ -1,4 +1,4 @@
-"""The single Chromium launcher, shared by the collector and the judge demo (ARCHITECTURE §11,
+"""The single Chromium launcher, shared by the collector and the live demo (ARCHITECTURE §11,
 ADR-011, DATASET.md §3).
 
 Every launch gets a fresh temporary profile (deleted on close) with the configured prefs, the

@@ -3,7 +3,7 @@
 Needs the stack (`make up`), internet (two real visits) and a built UI (`make web`). The script
 starts its own fresh console on --port (so the idle state really is idle) and, for the
 "component disconnected" state, a second console whose observer and exit endpoints point at
-dead ports. Visits are started by clicking the dashboard's own buttons, so the judge path is the
+dead ports. Visits are started by clicking the dashboard's own buttons, so the demo path is the
 one exercised. Every page's browser console is watched; any error or warning fails the run.
 
   uv run python scripts/dashboard_screens.py [--background-site w3c] [--playlist p5-host-replay]
@@ -29,15 +29,20 @@ dashboard's buttons. Verdicts, gauges, the operator's Mode 2 line and screenshot
 (docs/screenshots/p9-*) → results/phase9/act3_rehearsal.json.
 
 `--kiosk` (P11) is the show the way the runbook runs it: every act through the **Act** row
-(configs/demo.yaml order), the sites picked in the site picker for each, then **Reset for the next
-judge**, which must leave Mode 0, the baseline attacker and an empty dashboard. Per act: seconds
+(configs/demo.yaml order), the sites picked in the site picker for each, then **Reset
+demo**, which must leave Mode 0, the baseline attacker and an empty dashboard. Per act: seconds
 from the act click to the state taking effect, then the timed visits →
 results/phase11/kiosk_rehearsal.json + docs/screenshots/p11-kiosk-*.
 
 `--results` (P10, no stack needed): the results view only. It checks that every figure listed in
-results/index.json is shown and loads, and keeps docs/screenshots/p10-results-*.
+results/index.json is shown and loads, and keeps docs/screenshots/results-*.
 
-Headed Chromium windows (the judge browser) open on the Mac's screen during the visits.
+`--replay [act1,act2a,...]` (no Docker, no internet): starts a host-only observer (fallback rung
+C, port 7002 must be free), clicks the acts of configs/demo.yaml and keeps the first replayed
+verdict of each → docs/screenshots/replay-<act>-1920x1080.png. These are the committed screenshots;
+the other modes write theirs when run. Needs the act playlists (`make playlists`).
+
+Headed Chromium windows (the demo browser) open on the Mac's screen during the visits.
 """
 
 import argparse
@@ -84,8 +89,21 @@ def console(port: int, config: Path | None = None) -> Iterator[str]:
         proc.wait(10)
 
 
+@contextlib.contextmanager
+def host_observer(playlist: str) -> Iterator[None]:
+    """Fallback rung C: the observer on the host, replaying a playlist (`make replay-host`)."""
+    path = f"data/playlists/{playlist}.json"
+    cmd = ["uv", "run", "cipherpeek", "observer", "serve", "--source", "replay", "--playlist", path]
+    proc = subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        yield
+    finally:
+        proc.terminate()
+        proc.wait(10)
+
+
 class Shots:
-    def __init__(self, browser, url: str, prefix: str = "p6") -> None:
+    def __init__(self, browser, url: str, prefix: str = "p6-") -> None:
         self.prefix = prefix
         self.errors: list[str] = []
         self.pages: dict[str, Page] = {}
@@ -108,7 +126,7 @@ class Shots:
     def shoot(self, state: str, sizes: tuple[str, ...] = ("big", "small")) -> None:
         for name in sizes:
             w, h = SIZES[name]
-            path = OUT / f"{self.prefix}-{state}-{w}x{h}.png"
+            path = OUT / f"{self.prefix}{state}-{w}x{h}.png"
             self.pages[name].screenshot(path=path)
             print(f"  {path.relative_to(ROOT)}")
 
@@ -155,11 +173,15 @@ def replayed_final(p: Page) -> bool:
     return "replayed" in p.locator(".truth").inner_text().lower()
 
 
+def load_started(p: Page) -> bool:
+    return p.locator(".reading, .stage-early").count() > 0
+
+
 def wait_quiet(p: Page, timeout_s: float = 60) -> None:
     wait_for(p, lambda q: q.locator(".wave-quiet").is_visible(), timeout_s, "a quiet waveform")
 
 
-def judge_visit(s: Shots, site: str, mid_state: str | None, final_state: str) -> str:
+def demo_visit(s: Shots, site: str, mid_state: str | None, final_state: str) -> str:
     p = s.big
     if p.get_by_role("button", name=site, exact=True).count():
         p.get_by_role("button", name=site, exact=True).click()
@@ -233,7 +255,7 @@ def timed_visit(s: Shots, url: str, site: str, shot: str, settle_s: float = 0.8)
         "nav_error": v.get("nav_error"),
         "tunnel_mode": v.get("mode"),
         "model": (st.get("observer") or {}).get("model"),
-        "screenshot": f"docs/screenshots/{s.prefix}-{shot}-1920x1080.png",
+        "screenshot": f"docs/screenshots/{s.prefix}{shot}-1920x1080.png",
     }
     print(
         f"  {site}: early after {rec['click_to_early_s']} s, final after "
@@ -395,7 +417,7 @@ def kiosk(s: Shots, url: str, sites: list[str]) -> dict:
             rec = timed_visit(s, url, site, f"kiosk-{a['id']}-{i}-{site}", settle_s=3.0)
             rec |= {"act": a["id"], "gauges": gauges(url)}
             visits.append(rec)
-    p.get_by_role("button", name="Reset for the next judge").click()
+    p.get_by_role("button", name="Reset demo").click()
     wait_for(
         p,
         lambda q: applied(acts[0]) and "No visit yet" in q.locator(".visit-line").inner_text(),
@@ -423,13 +445,35 @@ def kiosk(s: Shots, url: str, sites: list[str]) -> dict:
         },
         "what": "The show the way DEMO_RUNBOOK §3 runs it (task 11.5): each act through the "
         "dashboard's Act row (configs/demo.yaml order), the same sites picked in the site picker "
-        "for every act, then Reset for the next judge. Seconds from the act click to the state "
+        "for every act, then Reset demo. Seconds from the act click to the state "
         "taking effect (mode at both ends + model), and from each pick to the early and final "
         "guesses (DOM polled every 0.15 s). Small n: rehearsal evidence, not an accuracy metric",
         "acts": switches,
         "visits": visits,
         "after_reset": after,
     }
+
+
+def replay_acts(s: Shots, url: str, only: list[str]) -> None:
+    """Each act's playlist against its attacker; the first replayed verdict of each is kept."""
+    p = s.big
+    for a in state(url)["acts"]:
+        if only and a["id"] not in only:
+            continue
+        want = ("m0" if a["attacker"] == "baseline" else a["mode_tag"], a["attacker"])
+        p.locator(".act", has_text=a["label"]).first.click()
+
+        def applied(_q: Page, want: tuple[str, str] = want) -> bool:
+            m = (state(url)["status"].get("observer") or {}).get("model") or {}
+            return (m.get("mode_tag"), m.get("attacker")) == want
+
+        wait_for(p, applied, 30, f"{a['id']} to take effect")
+        # the act restarts its playlist: wait for that load to begin, so the verdict is the new one
+        wait_for(p, load_started, 30, f"the {a['id']} replay")
+        wait_for(p, replayed_final, 60, f"a replayed final in {a['id']}")
+        time.sleep(0.8)
+        s.shoot(a["id"], ("big",))
+        print(f"  {a['label']} ({a['title']}): {verdict(p)}")
 
 
 def act2(s: Shots, url: str, sites: list[str]) -> dict:
@@ -540,14 +584,37 @@ def main() -> int:
         action="store_true",
         help="the results view only (no stack needed): every figure of results/index.json shown",
     )
+    ap.add_argument(
+        "--replay",
+        nargs="?",
+        const="all",
+        help="acts replayed by a host-only observer (no Docker): all, or comma-separated act ids",
+    )
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     errors: list[str] = []
+    if args.replay:
+        with sync_playwright() as pw, host_observer("act1"):
+            browser = pw.chromium.launch()
+            with console(args.port) as url:
+                obs = lambda: state(url)["status"].get("observer")  # noqa: E731
+                for _ in range(60):
+                    if (obs() or {}).get("model"):
+                        break
+                    time.sleep(0.5)
+                s = Shots(browser, url, prefix="replay-")
+                replay_acts(s, url, [] if args.replay == "all" else args.replay.split(","))
+                errors += s.errors
+                s.close()
+            browser.close()
+        if errors:
+            print("browser console errors/warnings:", *errors, sep="\n  ")
+        return 1 if errors else 0
     if args.results:
         with sync_playwright() as pw:
             browser = pw.chromium.launch()
             with console(args.port) as url:
-                s = Shots(browser, url, prefix="p10")
+                s = Shots(browser, url, prefix="")
                 shown = results_view(s)
                 errors += s.errors
                 s.close()
@@ -559,7 +626,7 @@ def main() -> int:
         with sync_playwright() as pw:
             browser = pw.chromium.launch()
             with console(args.port) as url:
-                s = Shots(browser, url, prefix="p11")
+                s = Shots(browser, url, prefix="p11-")
                 report = kiosk(s, url, [x.strip() for x in args.kiosk.split(",") if x.strip()])
                 errors += s.errors
                 s.close()
@@ -573,7 +640,7 @@ def main() -> int:
         with sync_playwright() as pw:
             browser = pw.chromium.launch()
             with console(args.port) as url:
-                s = Shots(browser, url, prefix="p9")
+                s = Shots(browser, url, prefix="p9-")
                 report = act3(s, url, [x.strip() for x in args.act3.split(",") if x.strip()])
                 errors += s.errors
                 s.close()
@@ -587,7 +654,7 @@ def main() -> int:
         with sync_playwright() as pw:
             browser = pw.chromium.launch()
             with console(args.port) as url:
-                s = Shots(browser, url, prefix="p7")
+                s = Shots(browser, url, prefix="p7-")
                 report = act2(s, url, [x.strip() for x in args.act2.split(",") if x.strip()])
                 errors += s.errors
                 s.close()
@@ -619,10 +686,10 @@ def main() -> int:
             wait_quiet(s.big)
             s.shoot("idle")
             print(f"live load + final ({args.site})")
-            print("  verdict:", judge_visit(s, args.site, "live-load", "final"))
+            print("  verdict:", demo_visit(s, args.site, "live-load", "final"))
             print(f"unknown ({args.background_site}, not in the training set)")
             wait_quiet(s.big)
-            verdict = judge_visit(s, args.background_site, None, "unknown")
+            verdict = demo_visit(s, args.background_site, None, "unknown")
             print("  verdict:", verdict)
             if not s.big.locator(".name-unknown").count():
                 print("  NOTE: the observer did not answer UNKNOWN for this site")

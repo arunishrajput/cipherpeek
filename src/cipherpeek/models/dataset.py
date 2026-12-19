@@ -4,8 +4,8 @@
 trace files through `tracestore` (3 columns only), and extracts features with the shared
 extractor, optionally on `truncate(trace, n)` (the early-prefix model).
 
-Venue calibration (P11, ADR-019) trains on several environments at once: `env="home-wifi+venue"`.
-Their rounds are then qualified by env (`venue/r01`), so rounds of different networks are
+Network calibration (P11, ADR-019) trains on several environments at once: `env="home-wifi+office"`.
+Their rounds are then qualified by env (`office/r01`), so rounds of different networks are
 different CV groups. A single env behaves exactly as before (same rows, ids and hashes).
 
 Features are cached under `artifacts/features/<FEATURE_VERSION>/<data_hash>[-n<k>].parquet`. The
@@ -30,7 +30,7 @@ from cipherpeek.features import tabular
 
 UNMONITORED = "unmonitored"  # the open-world background class (EXPERIMENTS §2.3)
 KINDS = ("monitored", "unmonitored")
-ENV_SEP = "+"  # Selector.env "a+b": the traces of several environments (venue calibration)
+ENV_SEP = "+"  # Selector.env "a+b": the traces of several environments (network calibration)
 
 
 @dataclass(frozen=True)

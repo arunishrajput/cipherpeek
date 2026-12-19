@@ -20,7 +20,7 @@
 | `m2-<cfg>` | primary point 5 rounds × 6; secondary points 3 rounds × 4 ("reduced") | P9 |
 | `parity` | demo-launcher (headed) visits, never used for training | P5 |
 | `overhead` | interleaved modes per site (see §3.4) for fair TO | P9 |
-| env `<venue>` (same mode tags) | small venue calibration set (`configs/calibration.yaml`; the last venue round is held out: home vs timing-free home vs home + venue, `results/calibration/<venue>.json`, ADR-019) | P11 |
+| env `<env>` (same mode tags) | small network calibration set (`configs/calibration.yaml`; the new network's last round is held out: home vs timing-free home vs home + new network, `results/calibration/<env>.json`, ADR-019) | P11 |
 
 ### 2.2 Closed-world split: leave-one-round-out (LORO)
 - 5 rounds → 5 folds. Each fold tests on one round and trains on the other four.

@@ -15,7 +15,7 @@ const DUR: Record<string, number> = {
   s5_act1: 14.638354,
   s6_act2: 20.94975,
   s7_act3: 35.596354,
-  s8_live: 16.618521,
+  s8_live: 15.770604,
   s9_close: 9.835188,
 };
 

@@ -22,9 +22,6 @@ export const HUD: React.FC = () => {
         <span style={{ width: 1, height: 22, background: C.rule, margin: "0 6px" }} />
         <span style={{ fontFamily: F.mono, fontSize: 17, letterSpacing: "0.14em", color: C.mute }}>{scramble(text, f, cur.from, cur.from + 14, cur.id)}</span>
       </div>
-      <div style={{ position: "absolute", right: 64, top: 44, fontFamily: F.mono, fontSize: 15, letterSpacing: "0.14em", color: C.dim, opacity: show }}>
-        TEAM SECURA · SIT CYBERSECURITY PROJECT EXPO
-      </div>
       <div style={{ position: "absolute", left: 0, bottom: 0, height: 3, width: `${(f / TOTAL_FRAMES) * 100}%`, background: C.amber, opacity: 0.55 }} />
     </AbsoluteFill>
   );

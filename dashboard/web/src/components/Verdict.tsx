@@ -9,7 +9,7 @@ interface Props {
   seg: Seg | null; // the newest segment with a guess
   open: { seg_id: number; packets: number; closing: boolean } | null; // a segment the observer is reading now
   recent: Seg[]; // earlier page loads with a final guess, newest first
-  loading: boolean; // a judge visit is loading a page right now
+  loading: boolean; // a demo visit is loading a page right now
   minPackets: number | null; // shorter segments are dropped as noise (the segmenter's rule)
 }
 
@@ -33,7 +33,7 @@ function unknownReason(p: Prediction): string {
 function TruthLine({ seg, pred }: { seg: Seg; pred: Prediction }) {
   const t = seg.truth;
   if (!t) return null;
-  const who = t.via === "visit" ? "Judge opened" : "Replayed trace was";
+  const who = t.via === "visit" ? "User opened" : "Replayed trace was";
   let verdict = "";
   if (seg.final) {
     if (t.kind !== "monitored") verdict = pred.unknown ? "correct: not a monitored site" : "false alarm";

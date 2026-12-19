@@ -19,12 +19,12 @@ Encryption (HTTPS, TLS 1.3, VPNs) hides packet *contents* but not traffic *shape
 ## 4. Users
 | User | Need |
 |---|---|
-| **Expo judges** | Understand the threat in about 3 minutes, from a few metres away; interact by picking a site |
-| **Operator (the student)** | Run, switch and recover the demo reliably, alone, with a runbook and preflight checks |
+| **Viewers** | Understand the threat in about 3 minutes, from a few metres away; interact by picking a site |
+| **Operator** | Run, switch and recover the demo reliably, alone, with a runbook and preflight checks |
 | **Reviewers / readers of the write-up** | Methodology, honest numbers, limitations, citations |
 
 ## 5. Demo scenario (brief §2)
-- **Act 1 — Undefended attack:** a judge picks a monitored site and it opens in the demo browser. The dashboard streams the encrypted packet waveform and names the site with confidence and a top-3 list.
+- **Act 1 — Undefended attack:** a viewer picks a monitored site and it opens in the demo browser. The dashboard streams the encrypted packet waveform and names the site with confidence and a top-3 list.
 - **Act 2 — Naive padding fails:** switch to Mode 1, and the baseline model is confused. Switch the attacker to the defense-aware model, and it recognises sites again.
 - **Act 3 — Morphing wins:** switch to Mode 2, and even the retrained attacker falls to about chance within a set, while the BO/TO gauges show the cost.
 - Mode switching happens **live**, without restarting the browser or tunnel.
@@ -89,7 +89,7 @@ Encryption (HTTPS, TLS 1.3, VPNs) hides packet *contents* but not traffic *shape
 | FR-UI4 | BO/TO gauges from live tunnel counters | P6, P7 |
 | FR-UI5 | "What the observer can see" panel | P6 |
 | FR-UI6 | Results view with experiment plots | P6, P10 |
-| FR-UI7 | Judge site picker (fresh browser per visit) | P6, P11 |
+| FR-UI7 | Site picker (fresh browser per visit) | P6, P11 |
 
 ### Evaluation & delivery (brief §5.6, §8, §9, §11)
 | ID | Requirement | Phase |
@@ -98,7 +98,7 @@ Encryption (HTTPS, TLS 1.3, VPNs) hides packet *contents* but not traffic *shape
 | FR-E2 | Experiments 1–4 (core) and 5 (stretch), per `EXPERIMENTS.md` | P4, P7, P9, P10, S2 |
 | FR-E3 | Results write-up generated from harness output | P10 |
 | FR-R1 | Preflight check script | P11 |
-| FR-R2 | Fallback ladder + venue calibration workflow | P11 |
+| FR-R2 | Fallback ladder + network calibration workflow | P11 |
 | FR-R3 | README: fresh-machine setup, collect, train, evaluate, demo, threat model, limitations | P11 |
 
 ## 7. Non-functional requirements
@@ -107,7 +107,7 @@ Encryption (HTTPS, TLS 1.3, VPNs) hides packet *contents* but not traffic *shape
 | NFR-1 | Inference < 100 ms after cutoff (target) | `results/perf/*.json` (P4, P5) |
 | NFR-2 | Pages load normally in every mode (slower or bigger, but never broken) | live browser tests (P1, P7, P9) |
 | NFR-3 | Mode switch takes effect without restarting the browser or tunnel; open downloads survive | integration test (P7) |
-| NFR-4 | Demo works without venue internet (replay) and without Docker (host replay) | preflight + dry run (P11) |
+| NFR-4 | Demo works without internet (replay) and without Docker (host replay) | preflight + dry run (P11) |
 | NFR-5 | Reproducible: fixed seeds, versioned segmenter/features, provenance in every result | clean-room run (P10) |
 | NFR-6 | Readable on a projector from ~3 m | screenshots + dry run (P6, P11) |
 | NFR-7 | Threat model enforced structurally and by tests | `tests/threat_model/` (P2, P4) |
@@ -138,8 +138,8 @@ Encryption (HTTPS, TLS 1.3, VPNs) hides packet *contents* but not traffic *shape
 ## 11. Assumptions & constraints
 - A single MacBook (Apple M4 Pro, 24 GB, macOS) runs everything. Client, exit and observer run in Docker Desktop (ADR-002).
 - The browser is Playwright-bundled Chromium (ADR-011).
-- One developer, the student, who writes no code: Claude Code builds it one phase per session.
-- The venue network is unknown and may throttle or block, so the plan includes a calibration workflow and a replay fallback.
+- One maintainer, working with Claude Code, one phase per session.
+- The network used for a demo is unknown and may throttle or block, so the plan includes a calibration workflow and a replay fallback.
 
 ## 12. Key risks
 | Risk | Mitigation |
@@ -149,5 +149,5 @@ Encryption (HTTPS, TLS 1.3, VPNs) hides packet *contents* but not traffic *shape
 | Sites change, block bots, or show consent walls | Probe + replace sites in P3; quarantine rules; re-collection by round |
 | Headless vs headed browser traffic differs | Same binary and mode policy (ADR-011); parity check in P5 |
 | Mode 2 too costly or too complex live | Offline simulator first (P8); choose feasible operating points |
-| Venue network drift | Size/order-heavy features, timing-ablation result, calibration workflow (P11) |
+| Network drift | Size/order-heavy features, timing-ablation result, calibration workflow (P11) |
 | Collection time | Resumable background runs; optional parallel lanes (P3) |

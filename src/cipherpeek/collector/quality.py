@@ -19,7 +19,7 @@ Rules run in a fixed order and the first failing one names the reason:
   cap_hit           max_trace_s / max_packets reached (only if cap_hit_policy is quarantine;
                     otherwise kept with the flag `cap_hit`)
 
-Set by the run, not by `judge` (P9): `offline` = the exit could not open the page's connection
+Set by the run, not by `assess` (P9): `offline` = the exit could not open the page's connection
 (net::ERR_SOCKS_CONNECTION_FAILED) and this Mac could not reach the site either: an internet
 outage, not the site's fault. Such an attempt does not use up its slot (`plan.slot_states`) or
 count toward blocking the site, and the run waits for the internet (`outage` in the config).
@@ -83,7 +83,7 @@ class Verdict:
         return self.status == "ok"
 
 
-def judge(o: Observation, q: QualityConfig, launch_tolerance_s: float) -> Verdict:
+def assess(o: Observation, q: QualityConfig, launch_tolerance_s: float) -> Verdict:
     flags = ("cap_hit",) if o.cap_hit else ()
 
     def bad(reason: str) -> Verdict:

@@ -150,3 +150,47 @@ def test_poster_notes_hold_no_numbers() -> None:
     text = ALLOWED_IN_TEMPLATE.sub("", text)
     text = re.sub(r"Act [1-3]", "", text)
     assert re.findall(r"\d+", text) == []
+
+
+def test_readme_results_table_matches_the_results() -> None:
+    """The README's headline table (the only numbers it quotes) equals the results JSON."""
+
+    def j(rel: str) -> dict:
+        return json.loads((ROOT / "results" / rel).read_text(encoding="utf-8"))
+
+    def acc(mean: float, std: float) -> str:
+        return report.plus_minus(mean, std, 3)
+
+    e1, e2, e3 = j("exp1/metrics.json"), j("exp2/metrics.json"), j("exp3/metrics.json")
+    point = e3["points"]["K3-P2-D500-q1"]
+    interleaved = j("exp3/overhead_interleaved.json")["modes"]
+    bo1 = report.pct(j("exp2/overhead_m1.json")["summary"]["bo_total"]["mean_over_sites"], 0)
+    bo2 = report.pct(point["overhead_vs_m0"]["summary"]["bo_total"]["mean_over_sites"], 0)
+    to1, to2 = (
+        report.pct(interleaved[tag]["summary"]["to_page_load"]["mean_over_sites"], 0)
+        for tag in ("m1-62992b9a", point["mode_tag"])
+    )
+    m0, static, aware = (
+        acc(r["mean"]["top1"], r["std"]["top1"])
+        for r in (
+            e1["results"]["rf"]["full"],
+            e2["results"]["rf"]["zero_shot"],
+            e2["results"]["rf"]["aware"],
+        )
+    )
+    m2 = acc(point["privacy"]["top1"], point["privacy_std"]["top1"])
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    for row in (
+        f"| **0 · Off** | trained on Mode 0 | {m0} | reference | reference |",
+        f"| **1 · Padding** | not retrained | {static} | {bo1} | {to1} |",
+        f"| **1 · Padding** | retrained on Mode 1 | {aware} | {bo1} | {to1} |",
+        f"| **2 · Morphing** | retrained on Mode 2 | {m2} | {bo2} | {to2} |",
+    ):
+        assert row in readme
+    chance = report.fixed(e1["controls"]["shuffled_labels"]["chance_top1"], 3)
+    within, third = (
+        report.fixed(v, 3) for v in (point["privacy"]["within_set"], point["chance_within_set"])
+    )
+    assert f"right {chance} of the time" in readme
+    assert f"it scores {within}, where chance is {third}" in readme
+    assert point["privacy"]["set_level"] == 1.0  # "finds the right group every time"

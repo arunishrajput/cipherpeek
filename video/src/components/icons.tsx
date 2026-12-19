@@ -63,9 +63,3 @@ export const TreeIcon: React.FC<P> = ({ size = 48, color = C.chalk, stroke = 2.5
     <path d="M21 11 L14 21 M27 11 L34 21 M10 28 L7 36.5 M14 28 L17 36.5 M34 28 L31 36.5 M38 28 L41 36.5" />
   </svg>
 );
-
-export const Cursor: React.FC<P> = ({ size = 40, style }) => (
-  <svg width={size} height={size} viewBox="0 0 40 40" style={style}>
-    <path d="M6 3 L6 32 L13.5 25 L19 37 L24 34.5 L18.5 23 L29 23 Z" fill={C.chalk} stroke={C.ink} strokeWidth={2} strokeLinejoin="round" />
-  </svg>
-);

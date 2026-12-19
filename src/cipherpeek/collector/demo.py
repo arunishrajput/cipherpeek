@@ -1,4 +1,4 @@
-"""The judge demo launcher (task 5.5) and replay playlists (task 5.3, operator side).
+"""The demo launcher (task 5.5) and replay playlists (task 5.3, operator side).
 
 `demo visit <site_id|url>` opens the page in the **shared** launcher, headed, with a fresh profile
 (ADR-011/012: same binary, flags, prefs and UA as collection). Like a collection visit it waits for

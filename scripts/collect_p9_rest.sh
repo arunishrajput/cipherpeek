@@ -8,7 +8,7 @@
 #
 #   caffeinate -i ./scripts/collect_p9_rest.sh > logs/collect-p9-rest.log 2>&1
 #
-# Nothing else may use the tunnel meanwhile (no make up, make test-int, live tests or judge visits).
+# Nothing else may use the tunnel meanwhile (no make up, make test-int, live tests or demo visits).
 set -u
 cd "$(dirname "$0")/.."
 ENV_TAG=${ENV_TAG:-home-wifi}

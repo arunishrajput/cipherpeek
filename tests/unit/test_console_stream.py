@@ -462,7 +462,7 @@ async def test_mode2_details_reach_the_operator_status_but_never_the_observer_pa
 
 
 def test_replay_truth_reports_collection_kinds_as_the_sites_kind(tmp_path) -> None:  # noqa: ANN001
-    """P11 act playlists replay `overhead` traces (never trained on): the dashboard must judge
+    """P11 act playlists replay `overhead` traces (never trained on): the dashboard must treat
     them as the monitored site they are, not as a background site."""
     from collector_fakes import record
 

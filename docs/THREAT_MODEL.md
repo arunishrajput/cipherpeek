@@ -1,6 +1,6 @@
 # CipherPeek — Threat Model
 
-> Written to be readable by judges as well as builders. Implements brief §4 and §15.
+> Written for readers as well as builders. Implements brief §4 and §15.
 > **Rule for builders:** if you're unsure whether something is allowed into the observer path, it isn't.
 
 ## 1. One-paragraph summary
@@ -59,7 +59,7 @@ The observer **does not** see the browser↔SOCKS hop, which is local to the use
 | `test_no_forbidden_in_artifacts.py` | No host from `configs/sites.yaml` (URLs, final hosts, spares; with and without `www.`) and no URL pattern appears in results JSON, `configs/live.yaml`, model meta or model pickles, or in feature caches (decoded), and (P8) in the Mode 2 sets and template books under `artifacts/mode2/`; site *labels* have no dots | P4 (P8) |
 | `test_replay_label_free.py` | A replay playlist's schema holds trace paths only (no label/host fields); items can only name OK trace files under `data/traces/`; the operator-side writer drops the labels its caller knows. The import checks above also cover the P5 observer modules (`inference`, `replay`): none reaches the label index | P5 |
 | `test_import_boundaries.py` (P8 addition) | `cipherpeek.morph` (Mode 2 sets and template books, built from labels) is operator-side: the observer path never imports it | P8 |
-| `test_console_label_free.py` | The console (P6) never hands the observer a label, URL or host: every judge visit the picker can start plus attacker/source switches send the observer only `/model` and `/source` bodies with allowed keys and no site label (mutation-checked); the packets it forwards to the UI are `[t, direction, length]` only | P6 |
+| `test_console_label_free.py` | The console (P6) never hands the observer a label, URL or host: every demo visit the picker can start plus attacker/source switches send the observer only `/model` and `/source` bodies with allowed keys and no site label (mutation-checked); the packets it forwards to the UI are `[t, direction, length]` only | P6 |
 
 These tests are never weakened to make a feature pass (CLAUDE.md hard rule 1).
 
@@ -83,7 +83,7 @@ These tests are never weakened to make a feature pass (CLAUDE.md hard rule 1).
 - Browser fingerprinting, cookies and other application-layer tracking.
 
 ## 9. Ethics & safety (brief §15)
-- We capture **only our own traffic**, in our own tunnel, inside our own containers. Nothing on the home or expo network is ever sniffed. The capture process physically listens on our private Docker bridge only.
+- We capture **only our own traffic**, in our own tunnel, inside our own containers. Nothing on any shared network is ever sniffed. The capture process physically listens on our private Docker bridge only.
 - We store only `(t, direction, length)`, with no payloads. Chromium net-logs used for leak checks contain hostnames, so they stay local, are gitignored, and are deleted after the check.
 - We browse public landing pages only, with no logins, at modest automated rates.
 - The project is framed as privacy awareness and defense evaluation, with the defense as the headline.

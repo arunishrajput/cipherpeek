@@ -1,4 +1,4 @@
-"""Judge visits from the dashboard (FR-UI7, task 6.1): the site picker's button opens the page in
+"""Demo visits from the dashboard (FR-UI7, task 6.1): the site picker's button opens the page in
 the **shared** launcher, headed, with a fresh profile (ARCHITECTURE §11, ADR-011/012), exactly
 like `cipherpeek demo visit`.
 
@@ -58,7 +58,7 @@ class VisitWorker:
         self.post = post
         self._queue: queue.Queue[VisitRequest | None] = queue.Queue()
         self._busy = threading.Lock()
-        self._thread = threading.Thread(target=self._run, name="judge-visits", daemon=True)
+        self._thread = threading.Thread(target=self._run, name="demo-visits", daemon=True)
 
     def start(self) -> None:
         self._thread.start()
@@ -101,7 +101,7 @@ class VisitWorker:
                         session = stack.enter_context(self.session_factory())
                     final = ("done", self._visit(session, req))
                 except Exception as exc:  # noqa: BLE001 - any failure ends this visit, not the worker
-                    log.warning("judge visit %s failed: %s", req.visit_id, exc)
+                    log.warning("demo visit %s failed: %s", req.visit_id, exc)
                     final = ("error", {"error": (str(exc) or type(exc).__name__)[:300]})
                     session = None
                     with contextlib.suppress(Exception):

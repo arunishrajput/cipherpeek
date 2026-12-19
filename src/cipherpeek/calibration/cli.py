@@ -1,10 +1,10 @@
-"""`cipherpeek calibrate fit|apply` (task 11.4; `make calibrate ENV=<venue>` collects first)."""
+"""`cipherpeek calibrate fit|apply` (task 11.4; `make calibrate ENV=<env>` collects first)."""
 
 from typing import Annotated
 
 import typer
 
-calibrate_app = typer.Typer(help="Venue calibration: evaluate on a held-out venue round, apply.")
+calibrate_app = typer.Typer(help="Network calibration: evaluate on a held-out round, apply.")
 
 NEXT = (
     "Then rebuild the observer image with the new mapping: `make up` (needs internet). "
@@ -14,14 +14,14 @@ NEXT = (
 
 @calibrate_app.callback(no_args_is_help=True)
 def main() -> None:
-    """Venue calibration (collect with `make calibrate ENV=<venue>` first)."""
+    """Network calibration (collect with `make calibrate ENV=<env>` first)."""
 
 
 @calibrate_app.command("fit")
 def fit_command(
-    env: Annotated[str, typer.Option(help="the venue's environment tag (as collected)")],
+    env: Annotated[str, typer.Option(help="the new network's environment tag (as collected)")],
 ) -> None:
-    """Score home / timing-free / home+venue models on the venue's held-out round ->
+    """Score home / timing-free / home+new models on the new network's held-out round ->
     results/calibration/<env>.json. Changes no live model."""
     from cipherpeek.calibration.config import load_calibration_config
     from cipherpeek.calibration.core import fit
@@ -31,7 +31,7 @@ def fit_command(
 
     cfg = load_calibration_config()
     if env == cfg.home_env:
-        raise typer.BadParameter("the venue env must differ from the home env")
+        raise typer.BadParameter("the calibrated env must differ from the home env")
     doc = fit(env, cfg, load_models_config(), data_dir(), log=typer.echo)
     out = results_dir() / "calibration" / f"{env}.json"
     write_json(out, doc)
@@ -55,10 +55,10 @@ def fit_command(
 @calibrate_app.command("apply")
 def apply_command(
     env: Annotated[
-        str | None, typer.Option(help="venue env: train on home + every venue round")
+        str | None, typer.Option(help="new network's env: train on home + all its rounds")
     ] = None,
     no_timing: Annotated[
-        bool, typer.Option("--no-timing", help="home data, no timing features (no venue data)")
+        bool, typer.Option("--no-timing", help="home data, no timing features (no new data)")
     ] = False,
 ) -> None:
     """Register the chosen variant's final + early models for every demo mode and point
@@ -68,13 +68,13 @@ def apply_command(
     from cipherpeek.models.config import load_models_config
 
     if (env is None) == (not no_timing):
-        raise typer.BadParameter("give exactly one of --env <venue> or --no-timing")
+        raise typer.BadParameter("give exactly one of --env <env> or --no-timing")
     cfg = load_calibration_config()
     entries = apply(
         "no-timing" if no_timing else "calibrated",
         cfg,
         load_models_config(),
-        venue=env,
+        target=env,
         log=typer.echo,
     )
     if not entries:

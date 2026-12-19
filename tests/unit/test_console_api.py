@@ -1,4 +1,4 @@
-"""Task 6.1: console config, results cards, REST/WS API (with fake stack APIs) and the judge-visit
+"""Task 6.1: console config, results cards, REST/WS API (with fake stack APIs) and the demo-visit
 worker (with a fake browser session)."""
 
 import contextlib
